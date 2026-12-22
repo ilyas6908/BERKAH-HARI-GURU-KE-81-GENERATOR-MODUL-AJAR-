@@ -74,11 +74,17 @@ class HomeDashboardScreenTest {
 
         composeTestRule.waitForIdle()
 
+        composeTestRule.onNodeWithTag("typing_hero_banner").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("profile_summary_card"))
         composeTestRule.onNodeWithTag("profile_summary_card").assertIsDisplayed()
         composeTestRule.onNodeWithText("Ilyas, S.Pd.").assertIsDisplayed()
         composeTestRule.onNodeWithText("NIP. 196908052007011026").assertIsDisplayed()
+        composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("stat_total_docs"))
         composeTestRule.onNodeWithText("SMPN 1 GONDANG KAB. MOJOKERTO (NPSN: 20502646)").assertIsDisplayed()
         composeTestRule.onNodeWithText("Jalan Raya Karangkuten, Kec. Gondang, Kab. Mojokerto, 61372").assertIsDisplayed()
+
+        composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("calendar_agenda_section"))
+        composeTestRule.onNodeWithTag("calendar_agenda_section").assertIsDisplayed()
 
         composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("quick_action_generator"))
         composeTestRule.onNodeWithTag("quick_action_generator").performClick()

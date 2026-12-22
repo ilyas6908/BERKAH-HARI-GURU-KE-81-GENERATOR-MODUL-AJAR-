@@ -36,8 +36,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.isSystemInDarkTheme
+import android.content.Context
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +59,9 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.data.agenda.AgendaEntryType
+import com.example.data.agenda.CalendarAgendaItem
+import com.example.data.agenda.LocalAgendaStore
 import com.example.data.ai.AiStudioRepository
 import com.example.data.ai.CurriculumAiRepository
 import com.example.data.ai.LessonPlanAiRepository
@@ -92,12 +100,29 @@ class MainActivity : ComponentActivity() {
 
         enableEdgeToEdge()
         setContent {
-            AjarMerdekaTheme {
+            val prefs = remember { getSharedPreferences("ajarmerdeka_ui_prefs", Context.MODE_PRIVATE) }
+            val systemDark = isSystemInDarkTheme()
+            var isDarkTheme by remember {
+                mutableStateOf(
+                    if (prefs.contains("dark_theme")) prefs.getBoolean("dark_theme", systemDark)
+                    else systemDark
+                )
+            }
+            val toggleTheme: () -> Unit = {
+                val next = !isDarkTheme
+                isDarkTheme = next
+                prefs.edit().putBoolean("dark_theme", next).apply()
+            }
+
+            AjarMerdekaTheme(darkTheme = isDarkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    AppNavigation()
+                    AppNavigation(
+                        isDarkTheme = isDarkTheme,
+                        onToggleTheme = toggleTheme
+                    )
                 }
             }
         }
@@ -120,7 +145,11 @@ private val navTabs = listOf(
 )
 
 @Composable
-fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
+fun AppNavigation(
+    auth: FirebaseAuth = Firebase.auth,
+    isDarkTheme: Boolean = isSystemInDarkTheme(),
+    onToggleTheme: () -> Unit = {}
+) {
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(
         initialValue = auth.currentUser
     )
@@ -132,7 +161,9 @@ fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
             AuthenticatedAppShell(
                 currentUserId = user.uid,
                 userEmail = user.email,
-                userName = user.displayName
+                userName = user.displayName,
+                isDarkTheme = isDarkTheme,
+                onToggleTheme = onToggleTheme
             )
         }
     }
@@ -142,11 +173,19 @@ fun AppNavigation(auth: FirebaseAuth = Firebase.auth) {
 private fun AuthenticatedAppShell(
     currentUserId: String,
     userEmail: String?,
-    userName: String?
+    userName: String?,
+    isDarkTheme: Boolean,
+    onToggleTheme: () -> Unit
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val credentialManager = remember(context) { CredentialManager.create(context) }
+    val agendaStore = remember(context) { LocalAgendaStore(context.filesDir) }
+    var agendaItems by remember(currentUserId) { mutableStateOf<List<CalendarAgendaItem>>(emptyList()) }
+
+    LaunchedEffect(currentUserId) {
+        agendaItems = agendaStore.loadItems(currentUserId)
+    }
 
     val viewModel: MainViewModel = viewModel(
         key = currentUserId,
@@ -408,7 +447,27 @@ private fun AuthenticatedAppShell(
                             onNavigateToCollection = { navigateToTab("koleksi") },
                             onNavigateToBackup = { navigateToTab("backup") },
                             activeDraftsCount = activeDrafts.size,
-                            onNavigateToProgress = { navigateToTab("progress_analytics") }
+                            onNavigateToProgress = { navigateToTab("progress_analytics") },
+                            isDarkTheme = isDarkTheme,
+                            onToggleTheme = onToggleTheme,
+                            agendaItems = agendaItems,
+                            onAddAgendaItem = { dateIso, title, note, type ->
+                                val newItem = CalendarAgendaItem(
+                                    id = "evt_${System.currentTimeMillis()}_${agendaItems.size}",
+                                    dateIso = dateIso,
+                                    title = title,
+                                    note = note,
+                                    type = type
+                                )
+                                val updated = agendaItems + newItem
+                                agendaItems = updated
+                                scope.launch { agendaStore.saveItems(currentUserId, updated) }
+                            },
+                            onDeleteAgendaItem = { id ->
+                                val updated = agendaItems.filterNot { it.id == id }
+                                agendaItems = updated
+                                scope.launch { agendaStore.saveItems(currentUserId, updated) }
+                            }
                         )
                     }
 

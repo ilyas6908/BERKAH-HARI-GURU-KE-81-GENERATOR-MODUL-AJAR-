@@ -1,0 +1,1685 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AjarMerdeka — SMPN 1 Gondang Kab. Mojokerto</title>
+  <meta name="description" content="Generator perangkat mengajar sesuai Kurikulum Merdeka dan Deep Learning Kemendikdasmen untuk SMPN 1 Gondang Kab. Mojokerto." />
+  <link rel="icon" type="image/jpeg" href="app/src/main/res/drawable/img_smpn1_gondang_logo.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    @property --magic-angle {
+      syntax: "<angle>";
+      initial-value: 0deg;
+      inherits: false;
+    }
+
+    :root {
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --font-serif: "Playfair Display", Georgia, "Times New Roman", serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+      --transition: background-color 0.35s ease, color 0.35s ease, border-color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    html[data-theme="dark"] {
+      --bg: #081110;
+      --bg-elevated: #0e1a18;
+      --surface: #111f1d;
+      --surface-soft: #162825;
+      --border: rgba(110, 211, 200, 0.18);
+      --border-strong: rgba(110, 211, 200, 0.38);
+      --text: #eaf4f2;
+      --text-muted: #9eb7b3;
+      --accent: #6ed3c8;
+      --accent-2: #fbbf24;
+      --accent-3: #60a5fa;
+      --accent-contrast: #04201e;
+      --card-shadow: 0 20px 50px rgba(0, 0, 0, 0.38);
+      --pill-bg: rgba(110, 211, 200, 0.12);
+      --mono-bg: #0a1f24;
+      --mono-border: rgba(96, 165, 250, 0.32);
+      --mono-text: #a5f3fc;
+      --danger: #f87171;
+      --agenda-bg: rgba(110, 211, 200, 0.14);
+      --pengumuman-bg: rgba(251, 191, 36, 0.16);
+    }
+
+    html[data-theme="light"] {
+      --bg: #faf8f3;
+      --bg-elevated: #ffffff;
+      --surface: #ffffff;
+      --surface-soft: #eef3f0;
+      --border: rgba(13, 79, 75, 0.14);
+      --border-strong: rgba(13, 79, 75, 0.34);
+      --text: #16201f;
+      --text-muted: #4a5b59;
+      --accent: #0d4f4b;
+      --accent-2: #b45309;
+      --accent-3: #1e40af;
+      --accent-contrast: #ffffff;
+      --card-shadow: 0 14px 36px rgba(13, 79, 75, 0.08);
+      --pill-bg: rgba(13, 79, 75, 0.09);
+      --mono-bg: #0d2629;
+      --mono-border: rgba(13, 79, 75, 0.25);
+      --mono-text: #a7f3d0;
+      --danger: #b91c1c;
+      --agenda-bg: rgba(13, 79, 75, 0.1);
+      --pengumuman-bg: rgba(180, 83, 9, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      transition: var(--transition);
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      backdrop-filter: blur(14px);
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border-bottom: 1px solid var(--border);
+      transition: var(--transition);
+    }
+
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 12px 0;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-logo {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: #fff;
+      padding: 3px;
+      object-fit: contain;
+      border: 1px solid var(--border);
+    }
+
+    .brand-title {
+      font-weight: 800;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+      display: block;
+    }
+
+    .brand-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .topbar-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .nav-link {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-decoration: none;
+      padding: 6px 10px;
+      border-radius: 8px;
+      transition: color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .nav-link:hover {
+      color: var(--text);
+      background: var(--pill-bg);
+    }
+
+    /* Theme Toggle Button */
+    .theme-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 999px;
+      transition: var(--transition), transform 0.15s ease;
+    }
+
+    .theme-toggle:hover {
+      transform: translateY(-1px);
+      border-color: var(--accent);
+    }
+
+    .theme-toggle svg {
+      width: 17px;
+      height: 17px;
+    }
+
+    .icon-sun { display: none; }
+    .icon-moon { display: block; }
+    html[data-theme="light"] .icon-sun { display: block; }
+    html[data-theme="light"] .icon-moon { display: none; }
+
+    /* Hero Typing Text Banner */
+    .hero-section {
+      padding: 36px 0 24px;
+    }
+
+    .hero-banner {
+      position: relative;
+      overflow: hidden;
+      border-radius: 28px;
+      padding: 48px 36px;
+      background: linear-gradient(135deg, #071312 0%, #0d2624 55%, #09181d 100%);
+      border: 1px solid rgba(110, 211, 200, 0.24);
+      color: #eef7f5;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.42);
+    }
+
+    /* Soft glow top-right corner */
+    .hero-banner::before {
+      content: "";
+      position: absolute;
+      top: -110px;
+      right: -90px;
+      width: 390px;
+      height: 390px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(110, 211, 200, 0.42) 0%, rgba(56, 189, 248, 0.2) 38%, transparent 72%);
+      filter: blur(28px);
+      pointer-events: none;
+    }
+
+    .hero-banner::after {
+      content: "";
+      position: absolute;
+      bottom: -140px;
+      left: -80px;
+      width: 320px;
+      height: 320px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(251, 191, 36, 0.22) 0%, transparent 70%);
+      filter: blur(30px);
+      pointer-events: none;
+    }
+
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      max-width: 780px;
+    }
+
+    .hero-kicker {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(110, 211, 200, 0.14);
+      border: 1px solid rgba(110, 211, 200, 0.34);
+      color: #9ff0e7;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+
+    .hero-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      box-shadow: 0 0 10px #4ade80;
+    }
+
+    /* Animated Gradient Text Effect (background-clip: text) */
+    .gradient-text-hero {
+      font-size: clamp(2.15rem, 5.2vw, 3.8rem);
+      font-weight: 800;
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      background: linear-gradient(
+        110deg,
+        #6ed3c8 0%,
+        #38bdf8 22%,
+        #c084fc 44%,
+        #fbbf24 68%,
+        #34d399 88%,
+        #6ed3c8 100%
+      );
+      background-size: 260% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: gradientShift 7s ease-in-out infinite;
+      margin-bottom: 14px;
+    }
+
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .typing-row {
+      font-size: clamp(1.15rem, 2.6vw, 1.55rem);
+      font-weight: 600;
+      color: #d8ece9;
+      min-height: 2.2em;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+
+    .typing-target {
+      color: #fbbf24;
+      font-weight: 700;
+    }
+
+    .typing-cursor {
+      display: inline-block;
+      width: 3px;
+      height: 1.2em;
+      background: #6ed3c8;
+      margin-left: 2px;
+      vertical-align: -0.18em;
+      animation: blinkCursor 0.85s steps(1) infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 50% { opacity: 1; }
+      50.01%, 100% { opacity: 0; }
+    }
+
+    .hero-desc {
+      font-size: 1rem;
+      color: #b4cec9;
+      max-width: 660px;
+      margin-bottom: 24px;
+    }
+
+    .hero-cta-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: none;
+      cursor: pointer;
+      text-decoration: none;
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      color: #03221f;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 12px 20px;
+      border-radius: 14px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px rgba(20, 184, 166, 0.35);
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid rgba(110, 211, 200, 0.38);
+      background: rgba(255, 255, 255, 0.06);
+      color: #e6f4f2;
+      font-weight: 600;
+      font-size: 0.92rem;
+      text-decoration: none;
+      padding: 12px 20px;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: background-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .btn-secondary:hover {
+      background: rgba(110, 211, 200, 0.14);
+      transform: translateY(-2px);
+    }
+
+    /* Section Spacing */
+    section {
+      padding: 28px 0;
+    }
+
+    .section-head {
+      margin-bottom: 18px;
+    }
+
+    .section-kicker {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      font-weight: 600;
+      margin-bottom: 4px;
+    }
+
+    .section-title {
+      font-size: clamp(1.35rem, 2.8vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .section-sub {
+      color: var(--text-muted);
+      font-size: 0.94rem;
+      margin-top: 4px;
+    }
+
+    /* Summary & Stats + Dark/Light Card */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--card-shadow);
+      transition: var(--transition), transform 0.2s ease;
+    }
+
+    .stat-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .stat-value {
+      font-size: 1.85rem;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      margin-top: 4px;
+      color: var(--accent);
+    }
+
+    .stat-note {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .theme-summary-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 20px 22px;
+      box-shadow: var(--card-shadow);
+      transition: var(--transition);
+    }
+
+    .theme-summary-info h3 {
+      font-size: 1.05rem;
+      margin-bottom: 4px;
+    }
+
+    .theme-summary-info p {
+      font-size: 0.88rem;
+      color: var(--text-muted);
+    }
+
+    /* Calendar + Agenda Section (placed directly BELOW Statistics) */
+    .calendar-agenda-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: var(--card-shadow);
+      transition: var(--transition);
+    }
+
+    .cal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .cal-month-title {
+      font-size: 1.08rem;
+      font-weight: 700;
+      text-transform: capitalize;
+    }
+
+    .cal-nav-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: var(--transition);
+    }
+
+    .cal-nav-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .cal-weekdays,
+    .cal-days {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 6px;
+    }
+
+    .cal-weekday {
+      text-align: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      padding-bottom: 6px;
+    }
+
+    .cal-day-btn {
+      position: relative;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .cal-day-btn:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .cal-day-btn.is-empty {
+      background: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .cal-day-btn.is-today {
+      border-color: var(--accent-2);
+    }
+
+    .cal-day-btn.is-selected {
+      background: var(--accent);
+      color: var(--accent-contrast);
+      border-color: var(--accent);
+      font-weight: 800;
+    }
+
+    .cal-event-dot {
+      position: absolute;
+      bottom: 5px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-2);
+    }
+
+    .cal-day-btn.is-selected .cal-event-dot {
+      background: var(--accent-contrast);
+    }
+
+    .cal-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 12px;
+    }
+
+    .agenda-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 14px;
+      background: var(--surface-soft);
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+
+    .agenda-form-row {
+      display: grid;
+      grid-template-columns: 1fr 120px;
+      gap: 8px;
+    }
+
+    .input,
+    .select,
+    .textarea {
+      width: 100%;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      color: var(--text);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+      outline: none;
+      transition: border-color 0.2s ease, background-color 0.35s ease, color 0.35s ease;
+    }
+
+    .input:focus,
+    .select:focus,
+    .textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .agenda-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      max-height: 290px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+
+    .agenda-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .agenda-badge {
+      display: inline-block;
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      padding: 3px 8px;
+      border-radius: 999px;
+      margin-bottom: 4px;
+    }
+
+    .agenda-badge.agenda {
+      background: var(--agenda-bg);
+      color: var(--accent);
+    }
+
+    .agenda-badge.pengumuman {
+      background: var(--pengumuman-bg);
+      color: var(--accent-2);
+    }
+
+    .agenda-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+    }
+
+    .agenda-meta {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .btn-delete {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--danger);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 9px;
+      cursor: pointer;
+    }
+
+    .btn-delete:hover {
+      background: rgba(248, 113, 113, 0.14);
+    }
+
+    /* Linear Magic Border Conic-Gradient Cards */
+    .magic-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .magic-border-card {
+      position: relative;
+      padding: 1.5px;
+      border-radius: 22px;
+      background: conic-gradient(
+        from var(--magic-angle),
+        rgba(110, 211, 200, 0.14) 0deg,
+        rgba(110, 211, 200, 0.14) 110deg,
+        #6ed3c8 165deg,
+        #38bdf8 210deg,
+        #c084fc 255deg,
+        #fbbf24 300deg,
+        rgba(110, 211, 200, 0.14) 360deg
+      );
+      animation: rotateMagic 5.5s linear infinite;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+
+    @keyframes rotateMagic {
+      to { --magic-angle: 360deg; }
+    }
+
+    .magic-card-inner {
+      height: 100%;
+      border-radius: 20.5px;
+      background: linear-gradient(160deg, #0b1615 0%, #0f1e1c 100%);
+      color: #eaf4f2;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .magic-tag {
+      display: inline-block;
+      align-self: flex-start;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: #6ed3c8;
+      background: rgba(110, 211, 200, 0.12);
+      border: 1px solid rgba(110, 211, 200, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .magic-card-inner h3 {
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+
+    .magic-card-inner p {
+      font-size: 0.88rem;
+      color: #a6bfbb;
+      line-height: 1.55;
+    }
+
+    /* Editorial Font Family Mix (2 columns) */
+    .editorial-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+      gap: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px;
+      box-shadow: var(--card-shadow);
+      transition: var(--transition);
+    }
+
+    .editorial-serif {
+      font-family: var(--font-serif);
+      font-size: clamp(1.75rem, 3.6vw, 2.55rem);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .editorial-serif em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .editorial-sans {
+      font-family: var(--font-sans);
+      font-size: 0.96rem;
+      color: var(--text-muted);
+      max-width: 56ch;
+    }
+
+    .editorial-mono-block {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      line-height: 1.72;
+      background: var(--mono-bg);
+      color: var(--mono-text);
+      border: 1px solid var(--mono-border);
+      border-radius: 18px;
+      padding: 18px;
+      overflow-x: auto;
+    }
+
+    .mono-comment { color: #7dd3fc; opacity: 0.85; }
+    .mono-key { color: #fbbf24; }
+    .mono-val { color: #86efac; }
+
+    /* Avatar Initials Generator */
+    .avatar-gen-card {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      flex-wrap: wrap;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 24px 28px;
+      box-shadow: var(--card-shadow);
+      transition: var(--transition);
+    }
+
+    .avatar-preview-wrap {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      min-width: 240px;
+    }
+
+    .avatar-circle {
+      width: 82px;
+      height: 82px;
+      flex-shrink: 0;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0d9488 0%, #2563eb 52%, #a855f7 100%);
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.9rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      box-shadow: 0 12px 28px rgba(37, 99, 235, 0.34);
+      border: 3px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .avatar-controls {
+      flex: 1;
+      min-width: 240px;
+    }
+
+    .avatar-controls label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--text-muted);
+    }
+
+    /* Infinite Logo Slider (Marquee with gradient mask & pause on hover) */
+    .marquee-wrap {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      padding: 18px 0;
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 10%, #000 90%, transparent 100%);
+    }
+
+    .marquee-track {
+      display: flex;
+      width: max-content;
+      gap: 18px;
+      animation: marqueeScroll 24s linear infinite;
+    }
+
+    .marquee-wrap:hover .marquee-track {
+      animation-play-state: paused;
+    }
+
+    @keyframes marqueeScroll {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+
+    .partner-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      white-space: nowrap;
+      padding: 12px 20px;
+      border-radius: 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: var(--card-shadow);
+      transition: var(--transition);
+    }
+
+    .partner-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 24px;
+      border-top: 1px solid var(--border);
+      padding: 28px 0 92px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    footer strong {
+      color: var(--text);
+    }
+
+    /* Floating WhatsApp CTA */
+    .wa-widget {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 12px;
+    }
+
+    .wa-bubble {
+      width: 285px;
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.32);
+      transform: translateY(12px) scale(0.95);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .wa-widget.is-open .wa-bubble {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    .wa-bubble-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .wa-bubble-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .wa-close-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-muted);
+      font-size: 1.15rem;
+      cursor: pointer;
+      padding: 2px 6px;
+    }
+
+    .wa-bubble p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .wa-send-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: #25d366;
+      color: #052e16;
+      font-weight: 800;
+      font-size: 0.86rem;
+      text-decoration: none;
+    }
+
+    .wa-fab {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      border: none;
+      background: #25d366;
+      color: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 12px 30px rgba(37, 211, 102, 0.44);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .wa-fab:hover {
+      transform: scale(1.06);
+      box-shadow: 0 16px 34px rgba(37, 211, 102, 0.56);
+    }
+
+    .wa-fab svg {
+      width: 30px;
+      height: 30px;
+    }
+
+    @media (max-width: 920px) {
+      .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .magic-grid { grid-template-columns: 1fr; }
+      .calendar-agenda-grid { grid-template-columns: 1fr; }
+      .editorial-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 560px) {
+      .hero-banner { padding: 32px 22px; }
+      .stats-grid { grid-template-columns: 1fr; }
+      .agenda-form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#beranda">
+        <img class="brand-logo" src="app/src/main/res/drawable/img_smpn1_gondang_logo.jpg" alt="Logo SMPN 1 Gondang" />
+        <div>
+          <span class="brand-title">AjarMerdeka</span>
+          <span class="brand-sub">SMPN 1 GONDANG KAB. MOJOKERTO • NPSN 20502646</span>
+        </div>
+      </a>
+      <div class="topbar-actions">
+        <a class="nav-link" href="#statistik">Statistik</a>
+        <a class="nav-link" href="#agenda">Agenda</a>
+        <a class="nav-link" href="#fitur">Fitur</a>
+        <a class="nav-link" href="#avatar">Avatar</a>
+        <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Ganti mode terang atau gelap">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <span id="themeToggleLabel">Mode Terang</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="beranda" class="container">
+    <!-- Hero Banner Typing Text Effect + Gradient Text Effect -->
+    <section class="hero-section">
+      <div class="hero-banner">
+        <div class="hero-content">
+          <div class="hero-kicker">
+            <span class="hero-dot"></span>
+            Powered by Ilyas Auliya Alqarany @2026
+          </div>
+          <h1 class="gradient-text-hero">AjarMerdeka Studio</h1>
+          <div class="typing-row">
+            <span>Asisten Guru untuk</span>
+            <span><span id="typingText" class="typing-target"></span><span class="typing-cursor" aria-hidden="true"></span></span>
+          </div>
+          <p class="hero-desc">
+            Portal resmi perangkat mengajar Kurikulum Merdeka &amp; Pembelajaran Mendalam (Deep Learning)
+            SMPN 1 Gondang Kab. Mojokerto. Kelola RPP+, LKPD Pro+, ilustrasi materi, ekspor PDF berkop sekolah, serta agenda harian dalam satu ekosistem modern.
+          </p>
+          <div class="hero-cta-row">
+            <a href="#agenda" class="btn-primary">Buka Kalender &amp; Agenda</a>
+            <a href="#fitur" class="btn-secondary">Lihat Fitur Unggulan</a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Statistics Section -->
+    <section id="statistik">
+      <div class="section-head">
+        <div class="section-kicker">Ringkasan Portal</div>
+        <h2 class="section-title">Statistik Perangkat Mengajar &amp; Tema</h2>
+        <p class="section-sub">Pantau kesiapan dokumen RPP+, LKPD, cadangan cloud, dan sesuaikan kenyamanan tampilan siang/malam.</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">Modul Generator</div>
+          <div class="stat-value">7</div>
+          <div class="stat-note">CP/ATP, RPP+, LKPD, Asesmen, Prosem, P5, Jurnal</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Agenda Tercatat</div>
+          <div class="stat-value" id="statAgendaCount">0</div>
+          <div class="stat-note">Klik tanggal kalender untuk menambah</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Format Ekspor</div>
+          <div class="stat-value">PDF A4</div>
+          <div class="stat-note">Kop resmi sekolah &amp; pengesahan otomatis</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">NPSN Sekolah</div>
+          <div class="stat-value" style="font-size:1.5rem;">20502646</div>
+          <div class="stat-note">SMPN 1 Gondang Kab. Mojokerto</div>
+        </div>
+      </div>
+
+      <div class="theme-summary-card">
+        <div class="theme-summary-info">
+          <h3 id="themeCardTitle">Mode Gelap Malam Aktif</h3>
+          <p id="themeCardDesc">Kontras rendah cahaya untuk kenyamanan menyusun perangkat ajar di malam hari. Klik tombol untuk beralih ke tema terang siang.</p>
+        </div>
+        <button id="themeCardToggleBtn" class="theme-toggle" type="button">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
+          </svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="1" y1="12" x2="3" y2="12"/>
+            <line x1="21" y1="12" x2="23" y2="12"/>
+          </svg>
+          <span id="themeCardBtnLabel">Beralih ke Terang</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Interactive Calendar Grid & Agenda/Pengumuman (Right BELOW Statistics) -->
+    <section id="agenda">
+      <div class="section-head">
+        <div class="section-kicker">Kalender Akademik &amp; Agenda</div>
+        <h2 class="section-title">Agenda &amp; Pengumuman</h2>
+        <p class="section-sub">Pilih tanggal pada kalender 1 bulan untuk menambahkan agenda mengajar atau pengumuman sekolah secara langsung.</p>
+      </div>
+
+      <div class="calendar-agenda-grid">
+        <div class="panel-card">
+          <div class="cal-header">
+            <button id="prevMonthBtn" class="cal-nav-btn" type="button" aria-label="Bulan sebelumnya">&larr;</button>
+            <div id="calMonthTitle" class="cal-month-title">Desember 2026</div>
+            <button id="nextMonthBtn" class="cal-nav-btn" type="button" aria-label="Bulan berikutnya">&rarr;</button>
+          </div>
+          <div class="cal-weekdays" aria-hidden="true">
+            <div class="cal-weekday">Min</div>
+            <div class="cal-weekday">Sen</div>
+            <div class="cal-weekday">Sel</div>
+            <div class="cal-weekday">Rab</div>
+            <div class="cal-weekday">Kam</div>
+            <div class="cal-weekday">Jum</div>
+            <div class="cal-weekday">Sab</div>
+          </div>
+          <div id="calDaysGrid" class="cal-days"></div>
+          <p class="cal-hint">Tip: Titik amber menandakan tanggal memiliki agenda/pengumuman. Klik tanggal untuk memilih &amp; menambah catatan.</p>
+        </div>
+
+        <div class="panel-card">
+          <h3 style="margin-bottom:4px;">Tambah Agenda / Pengumuman</h3>
+          <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:12px;">
+            Tanggal dipilih: <strong id="selectedDateLabel" style="color:var(--accent);"></strong>
+          </p>
+
+          <form id="agendaForm" class="agenda-form">
+            <div class="agenda-form-row">
+              <input id="agendaTitleInput" class="input" type="text" placeholder="Judul agenda atau pengumuman..." required maxlength="90" />
+              <select id="agendaTypeSelect" class="select" aria-label="Jenis catatan">
+                <option value="agenda">Agenda</option>
+                <option value="pengumuman">Pengumuman</option>
+              </select>
+            </div>
+            <textarea id="agendaNoteInput" class="textarea" rows="2" placeholder="Keterangan singkat (opsional, mis. jam atau ruang)..." maxlength="220"></textarea>
+            <button class="btn-primary" type="submit" style="align-self:flex-start;padding:9px 16px;">+ Simpan ke Tanggal Ini</button>
+          </form>
+
+          <h4 style="font-size:0.88rem;color:var(--text-muted);margin-bottom:8px;">Daftar Agenda &amp; Pengumuman</h4>
+          <div id="agendaList" class="agenda-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Linear Magic Border Cards -->
+    <section id="fitur">
+      <div class="section-head">
+        <div class="section-kicker">Sorotan Unggulan</div>
+        <h2 class="section-title">Fitur Utama dengan Linear Magic Border</h2>
+        <p class="section-sub">Lapisan cahaya conic-gradient yang terus berputar lembut mengelilingi kartu gelap elegan.</p>
+      </div>
+
+      <div class="magic-grid">
+        <article class="magic-border-card">
+          <div class="magic-card-inner">
+            <span class="magic-tag">RPP+ Deep Learning</span>
+            <h3>Studio Modul Ajar Terstruktur</h3>
+            <p>Menyusun Capaian Pembelajaran, Tujuan, Aktivitas Memahami–Mengaplikasi–Merefleksi, serta Rubrik KKTP otomatis siap cetak.</p>
+          </div>
+        </article>
+        <article class="magic-border-card">
+          <div class="magic-card-inner">
+            <span class="magic-tag">LKPD Pro+</span>
+            <h3>Lembar Kerja Bergambar Tema</h3>
+            <p>Generator LKPD interaktif lengkap dengan ilustrasi animasi sesuai materi pelajaran, ceklis penilaian diri, dan kolom jawaban bergaris.</p>
+          </div>
+        </article>
+        <article class="magic-border-card">
+          <div class="magic-card-inner">
+            <span class="magic-tag">PDF A4 Resmi</span>
+            <h3>Ekspor &amp; Kop Surat Sekolah</h3>
+            <p>Cetak atau bagikan file PDF langsung berlogo SMPN 1 Gondang, NPSN 20502646, serta kolom pengesahan Kepala Sekolah dan guru.</p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Editorial Font Family Mix -->
+    <section id="tipografi">
+      <div class="section-head">
+        <div class="section-kicker">Sistem Tipografi Editorial</div>
+        <h2 class="section-title">Komposisi Font Family Mix 2 Kolom</h2>
+      </div>
+      <div class="editorial-grid">
+        <div>
+          <h3 class="editorial-serif">Mewujudkan Pembelajaran <em>Bermakna</em>, Berkesadaran, dan Menggembirakan</h3>
+          <p class="editorial-sans">
+            AjarMerdeka memadukan karakter <strong>Serif klasik (Playfair Display)</strong> untuk wibawa judul editorial,
+            <strong>Sans-Serif modern (Plus Jakarta Sans)</strong> agar nyaman dibaca pada perangkat ajar, serta
+            <strong>Monospace presisi (JetBrains Mono)</strong> untuk kode dokumen, metadata sekolah, dan struktur JSON backup.
+          </p>
+        </div>
+        <pre class="editorial-mono-block"><code><span class="mono-comment">// Identitas Resmi Sekolah</span>
+<span class="mono-key">"sekolah"</span>: <span class="mono-val">"SMPN 1 GONDANG KAB. MOJOKERTO"</span>,
+<span class="mono-key">"npsn"</span>:    <span class="mono-val">"20502646"</span>,
+<span class="mono-key">"guru"</span>:    <span class="mono-val">"Ilyas, S.Pd."</span>,
+<span class="mono-key">"nip"</span>:     <span class="mono-val">"196908052007011026"</span>,
+<span class="mono-key">"kepsek"</span>:  <span class="mono-val">"Subai, S.Pd."</span>,
+<span class="mono-key">"kurikulum"</span>: <span class="mono-val">"Merdeka • Deep Learning"</span></code></pre>
+      </div>
+    </section>
+
+    <!-- Avatar Initials Generator -->
+    <section id="avatar">
+      <div class="section-head">
+        <div class="section-kicker">Generator Identitas Guru</div>
+        <h2 class="section-title">Avatar Initials Generator Real-Time</h2>
+        <p class="section-sub">Ketik nama lengkap untuk mengambil maksimal dua huruf inisial secara otomatis dalam lencana gradien.</p>
+      </div>
+
+      <div class="avatar-gen-card">
+        <div class="avatar-preview-wrap">
+          <div id="avatarBadge" class="avatar-circle" aria-live="polite">RP</div>
+          <div>
+            <div id="avatarDisplayName" style="font-size:1.05rem;font-weight:700;">Raka Pratama</div>
+            <div id="avatarMeta" style="font-size:0.82rem;color:var(--text-muted);">Inisial otomatis: RP</div>
+          </div>
+        </div>
+        <div class="avatar-controls">
+          <label for="avatarNameInput">Nama Lengkap Guru / Siswa</label>
+          <input id="avatarNameInput" class="input" type="text" value="Raka Pratama" placeholder="Contoh: Raka Pratama atau Ilyas, S.Pd." maxlength="64" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Infinite Logo Slider -->
+    <section id="mitra">
+      <div class="section-head">
+        <div class="section-kicker">Ekosistem &amp; Mitra</div>
+        <h2 class="section-title">Platform &amp; Kolaborasi Pendidikan</h2>
+        <p class="section-sub">Arahkan kursor ke slider untuk menjeda animasi marquee.</p>
+      </div>
+
+      <div class="marquee-wrap" aria-label="Daftar mitra dan platform pendidikan">
+        <div class="marquee-track">
+          <div class="partner-pill"><span class="partner-dot" style="background:#0ea5e9;"></span>Kemendikdasmen</div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#14b8a6;"></span>Kurikulum Merdeka</div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#f59e0b;"></span>SMPN 1 Gondang</div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#8b5cf6;"></span>Deep Learning Studio</div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#10b981;"></span>Firebase Cloud</div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#3b82f6;"></span>Android Jetpack Compose</div>
+          <div class="partner-pill"><span class="partner-dot" style="background:#ec4899;"></span>PDF Kop Resmi A4</div>
+          <!-- Duplicate for seamless loop -->
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#0ea5e9;"></span>Kemendikdasmen</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#14b8a6;"></span>Kurikulum Merdeka</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#f59e0b;"></span>SMPN 1 Gondang</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#8b5cf6;"></span>Deep Learning Studio</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#10b981;"></span>Firebase Cloud</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#3b82f6;"></span>Android Jetpack Compose</div>
+          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#ec4899;"></span>PDF Kop Resmi A4</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <p><strong>Powered by Ilyas Auliya Alqarany @2026</strong></p>
+      <p>SMPN 1 GONDANG KAB. MOJOKERTO • NPSN: 20502646 • Jalan Raya Karangkuten, Kec. Gondang, Kab. Mojokerto, 61372</p>
+      <p>Guru: Ilyas, S.Pd. (NIP. 196908052007011026) • Kepala Sekolah: Subai, S.Pd. (NIP. 196812071997031003)</p>
+    </div>
+  </footer>
+
+  <!-- Floating WhatsApp CTA -->
+  <div id="waWidget" class="wa-widget">
+    <div class="wa-bubble" role="dialog" aria-label="Sapaan WhatsApp">
+      <div class="wa-bubble-head">
+        <span class="wa-bubble-title">Halo! Tim AjarMerdeka</span>
+        <button id="waCloseBtn" class="wa-close-btn" type="button" aria-label="Tutup pesan">&times;</button>
+      </div>
+      <p>Ada pertanyaan tentang RPP+, LKPD Pro+, atau penggunaan aplikasi SMPN 1 Gondang? Silakan kirim pesan lewat WhatsApp.</p>
+      <a class="wa-send-link" href="https://wa.me/?text=Halo%20Admin%20AjarMerdeka%20SMPN%201%20Gondang%2C%20saya%20ingin%20bertanya." target="_blank" rel="noopener noreferrer">
+        Mulai Chat WhatsApp
+      </a>
+    </div>
+    <button id="waFabBtn" class="wa-fab" type="button" aria-label="Buka sapaan WhatsApp" aria-expanded="false">
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.12c-.24.68-1.4 1.3-1.93 1.38-.5.08-1.12.11-1.8-.11-.42-.13-.95-.31-1.63-.6-2.87-1.24-4.74-4.13-4.88-4.32-.14-.19-1.17-1.55-1.17-2.96s.74-2.1 1-2.38c.26-.29.57-.36.76-.36h.55c.18 0 .42-.07.65.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.29 1.42.29.14.45.12.62-.07.17-.19.71-.83.9-1.12.19-.29.38-.24.64-.14.26.1 1.67.79 1.95.93.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/>
+      </svg>
+    </button>
+  </div>
+
+  <script>
+    (function () {
+      // 1. Dark / Light Mode Toggle
+      const htmlEl = document.documentElement;
+      const toggleBtns = [
+        document.getElementById("themeToggleBtn"),
+        document.getElementById("themeCardToggleBtn")
+      ];
+      const topLabel = document.getElementById("themeToggleLabel");
+      const cardTitle = document.getElementById("themeCardTitle");
+      const cardDesc = document.getElementById("themeCardDesc");
+      const cardBtnLabel = document.getElementById("themeCardBtnLabel");
+
+      function applyTheme(theme) {
+        const isDark = theme !== "light";
+        htmlEl.setAttribute("data-theme", isDark ? "dark" : "light");
+        topLabel.textContent = isDark ? "Mode Terang" : "Mode Gelap";
+        cardTitle.textContent = isDark ? "Mode Gelap Malam Aktif" : "Mode Terang Siang Aktif";
+        cardDesc.textContent = isDark
+          ? "Kontras rendah cahaya untuk kenyamanan menyusun perangkat ajar di malam hari. Klik tombol untuk beralih ke tema terang siang."
+          : "Tampilan bersih dan cerah seperti kertas editorial untuk aktivitas siang hari. Klik tombol untuk beralih ke tema gelap malam.";
+        cardBtnLabel.textContent = isDark ? "Beralih ke Terang" : "Beralih ke Gelap";
+        try { localStorage.setItem("ajarmerdeka_theme", isDark ? "dark" : "light"); } catch (e) {}
+      }
+
+      let savedTheme = "dark";
+      try { savedTheme = localStorage.getItem("ajarmerdeka_theme") || "dark"; } catch (e) {}
+      applyTheme(savedTheme);
+
+      toggleBtns.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const next = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
+          applyTheme(next);
+        });
+      });
+
+      // 2. Typing Text Effect
+      const phrases = [
+        "RPP+ Deep Learning",
+        "LKPD Pro+ Bergambar Tema",
+        "Ekspor PDF Kop Sekolah",
+        "Asesmen & Rubrik KKTP",
+        "Kalender Agenda Harian"
+      ];
+      const typingEl = document.getElementById("typingText");
+      let pIdx = 0;
+      let cIdx = 0;
+      let deleting = false;
+
+      function tickTyping() {
+        const phrase = phrases[pIdx];
+        if (!deleting) {
+          cIdx++;
+          typingEl.textContent = phrase.slice(0, cIdx);
+          if (cIdx === phrase.length) {
+            deleting = true;
+            setTimeout(tickTyping, 1650);
+            return;
+          }
+          setTimeout(tickTyping, 72);
+        } else {
+          cIdx--;
+          typingEl.textContent = phrase.slice(0, cIdx);
+          if (cIdx === 0) {
+            deleting = false;
+            pIdx = (pIdx + 1) % phrases.length;
+            setTimeout(tickTyping, 320);
+            return;
+          }
+          setTimeout(tickTyping, 38);
+        }
+      }
+      tickTyping();
+
+      // 3. Avatar Initials Generator
+      const avatarInput = document.getElementById("avatarNameInput");
+      const avatarBadge = document.getElementById("avatarBadge");
+      const avatarDisplayName = document.getElementById("avatarDisplayName");
+      const avatarMeta = document.getElementById("avatarMeta");
+
+      function computeInitials(name) {
+        const parts = (name || "")
+          .split(/[\s,]+/)
+          .map(function (s) { return s.replace(/[^a-zA-Z0-9]/g, "").trim(); })
+          .filter(Boolean);
+        if (parts.length === 0) return "AM";
+        if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+        return (parts[0][0] + parts[1][0]).toUpperCase();
+      }
+
+      function updateAvatar() {
+        const val = avatarInput.value.trim();
+        const initials = computeInitials(val);
+        avatarBadge.textContent = initials;
+        avatarDisplayName.textContent = val || "Nama Belum Diisi";
+        avatarMeta.textContent = "Inisial otomatis: " + initials;
+      }
+      avatarInput.addEventListener("input", updateAvatar);
+      updateAvatar();
+
+      // 4. Interactive Calendar Grid + Agenda/Pengumuman
+      const STORAGE_KEY = "ajarmerdeka_agenda_v1";
+      const monthNames = [
+        "Januari", "Februari", "Maret", "April", "Mei", "Juni",
+        "Juli", "Agustus", "September", "Oktober", "November", "Desember"
+      ];
+
+      const today = new Date();
+      let viewYear = today.getFullYear();
+      let viewMonth = today.getMonth();
+      let selectedIso = formatIso(today.getFullYear(), today.getMonth(), today.getDate());
+
+      function formatIso(y, m, d) {
+        return y + "-" + String(m + 1).padStart(2, "0") + "-" + String(d).padStart(2, "0");
+      }
+
+      function formatDisplayDate(iso) {
+        const parts = iso.split("-");
+        if (parts.length !== 3) return iso;
+        const mIdx = Math.max(0, Math.min(11, parseInt(parts[1], 10) - 1));
+        return parseInt(parts[2], 10) + " " + monthNames[mIdx] + " " + parts[0];
+      }
+
+      function loadAgendas() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) return parsed;
+          }
+        } catch (e) {}
+        return [
+          {
+            id: "seed-1",
+            date: selectedIso,
+            type: "agenda",
+            title: "Penyusunan Modul Ajar Deep Learning",
+            note: "Ruang Guru SMPN 1 Gondang • Pukul 09.00 WIB"
+          },
+          {
+            id: "seed-2",
+            date: selectedIso,
+            type: "pengumuman",
+            title: "Batas Pengumpulan Perangkat Semester",
+            note: "Pengesahan Kepala Sekolah: Subai, S.Pd."
+          }
+        ];
+      }
+
+      let agendas = loadAgendas();
+
+      function saveAgendas() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(agendas)); } catch (e) {}
+      }
+
+      const calMonthTitle = document.getElementById("calMonthTitle");
+      const calDaysGrid = document.getElementById("calDaysGrid");
+      const selectedDateLabel = document.getElementById("selectedDateLabel");
+      const agendaListEl = document.getElementById("agendaList");
+      const statAgendaCount = document.getElementById("statAgendaCount");
+
+      function renderCalendar() {
+        calMonthTitle.textContent = monthNames[viewMonth] + " " + viewYear;
+        calDaysGrid.textContent = "";
+
+        const firstDay = new Date(viewYear, viewMonth, 1).getDay();
+        const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+        const todayIso = formatIso(today.getFullYear(), today.getMonth(), today.getDate());
+        const datesWithEvents = new Set(agendas.map(function (a) { return a.date; }));
+
+        for (let i = 0; i < firstDay; i++) {
+          const empty = document.createElement("div");
+          empty.className = "cal-day-btn is-empty";
+          calDaysGrid.appendChild(empty);
+        }
+
+        for (let d = 1; d <= daysInMonth; d++) {
+          const iso = formatIso(viewYear, viewMonth, d);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cal-day-btn";
+          if (iso === todayIso) btn.classList.add("is-today");
+          if (iso === selectedIso) btn.classList.add("is-selected");
+          btn.textContent = String(d);
+          btn.setAttribute("aria-label", "Pilih tanggal " + formatDisplayDate(iso));
+
+          if (datesWithEvents.has(iso)) {
+            const dot = document.createElement("span");
+            dot.className = "cal-event-dot";
+            btn.appendChild(dot);
+          }
+
+          btn.addEventListener("click", function () {
+            selectedIso = iso;
+            renderCalendar();
+            renderAgendas();
+          });
+          calDaysGrid.appendChild(btn);
+        }
+      }
+
+      function renderAgendas() {
+        selectedDateLabel.textContent = formatDisplayDate(selectedIso);
+        statAgendaCount.textContent = String(agendas.length);
+        agendaListEl.textContent = "";
+
+        const sorted = agendas.slice().sort(function (a, b) {
+          if (a.date === selectedIso && b.date !== selectedIso) return -1;
+          if (b.date === selectedIso && a.date !== selectedIso) return 1;
+          return a.date.localeCompare(b.date);
+        });
+
+        if (sorted.length === 0) {
+          const empty = document.createElement("p");
+          empty.style.fontSize = "0.86rem";
+          empty.style.color = "var(--text-muted)";
+          empty.textContent = "Belum ada agenda atau pengumuman. Klik tanggal dan isi formulir di atas.";
+          agendaListEl.appendChild(empty);
+          return;
+        }
+
+        sorted.forEach(function (item) {
+          const row = document.createElement("div");
+          row.className = "agenda-item";
+
+          const info = document.createElement("div");
+          const badge = document.createElement("span");
+          badge.className = "agenda-badge " + (item.type === "pengumuman" ? "pengumuman" : "agenda");
+          badge.textContent = item.type === "pengumuman" ? "Pengumuman" : "Agenda";
+
+          const title = document.createElement("div");
+          title.className = "agenda-title";
+          title.textContent = item.title;
+
+          const meta = document.createElement("div");
+          meta.className = "agenda-meta";
+          meta.textContent = formatDisplayDate(item.date) + (item.note ? " • " + item.note : "");
+
+          info.appendChild(badge);
+          info.appendChild(title);
+          info.appendChild(meta);
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "btn-delete";
+          delBtn.textContent = "Hapus";
+          delBtn.addEventListener("click", function () {
+            agendas = agendas.filter(function (a) { return a.id !== item.id; });
+            saveAgendas();
+            renderCalendar();
+            renderAgendas();
+          });
+
+          row.appendChild(info);
+          row.appendChild(delBtn);
+          agendaListEl.appendChild(row);
+        });
+      }
+
+      document.getElementById("prevMonthBtn").addEventListener("click", function () {
+        viewMonth--;
+        if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+        renderCalendar();
+      });
+
+      document.getElementById("nextMonthBtn").addEventListener("click", function () {
+        viewMonth++;
+        if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+        renderCalendar();
+      });
+
+      document.getElementById("agendaForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        const titleInput = document.getElementById("agendaTitleInput");
+        const noteInput = document.getElementById("agendaNoteInput");
+        const typeSelect = document.getElementById("agendaTypeSelect");
+        const title = titleInput.value.trim();
+        if (!title) return;
+
+        agendas.push({
+          id: "evt-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          date: selectedIso,
+          type: typeSelect.value === "pengumuman" ? "pengumuman" : "agenda",
+          title: title,
+          note: noteInput.value.trim()
+        });
+        saveAgendas();
+        titleInput.value = "";
+        noteInput.value = "";
+        renderCalendar();
+        renderAgendas();
+      });
+
+      renderCalendar();
+      renderAgendas();
+
+      // 5. Floating WhatsApp CTA Toggle
+      const waWidget = document.getElementById("waWidget");
+      const waFabBtn = document.getElementById("waFabBtn");
+      const waCloseBtn = document.getElementById("waCloseBtn");
+
+      function setWaOpen(open) {
+        waWidget.classList.toggle("is-open", open);
+        waFabBtn.setAttribute("aria-expanded", open ? "true" : "false");
+      }
+
+      waFabBtn.addEventListener("click", function () {
+        setWaOpen(!waWidget.classList.contains("is-open"));
+      });
+      waCloseBtn.addEventListener("click", function () {
+        setWaOpen(false);
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") setWaOpen(false);
+      });
+    })();
+  </script>
+</body>
+</html>

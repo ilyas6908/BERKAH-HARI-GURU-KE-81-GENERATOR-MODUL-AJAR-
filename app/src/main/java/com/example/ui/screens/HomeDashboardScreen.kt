@@ -88,6 +88,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
+import com.example.data.agenda.AgendaEntryType
+import com.example.data.agenda.CalendarAgendaItem
+import com.example.data.agenda.CalendarDateUtils
 import com.example.data.backup.LocalBackupEntry
 import com.example.data.model.AiStudioTab
 import com.example.data.model.CloudBackupSnapshot
@@ -95,9 +98,17 @@ import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
 import com.example.data.model.TeacherProfile
 import com.example.data.model.TeachingDocument
+import com.example.ui.components.AvatarInitialsGeneratorCard
+import com.example.ui.components.DarkLightModeToggleCard
 import com.example.ui.components.DocTypeBadge
+import com.example.ui.components.FloatingWhatsAppCta
+import com.example.ui.components.FontFamilyMixEditorialCard
+import com.example.ui.components.InfiniteLogoSlider
+import com.example.ui.components.InteractiveCalendarAgendaSection
+import com.example.ui.components.LinearMagicBorderCard
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
+import com.example.ui.components.TypingHeroBanner
 import com.example.ui.viewmodel.UiState
 
 @Composable
@@ -116,6 +127,11 @@ fun HomeDashboardScreen(
     onNavigateToBackup: () -> Unit,
     activeDraftsCount: Int = 0,
     onNavigateToProgress: () -> Unit = {},
+    isDarkTheme: Boolean = false,
+    onToggleTheme: () -> Unit = {},
+    agendaItems: List<CalendarAgendaItem> = emptyList(),
+    onAddAgendaItem: (dateIso: String, title: String, note: String, type: AgendaEntryType) -> Unit = { _, _, _, _ -> },
+    onDeleteAgendaItem: (id: String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -144,13 +160,17 @@ fun HomeDashboardScreen(
                 .widthIn(max = 900.dp)
                 .fillMaxSize()
                 .testTag("dashboard_list"),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 88.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             item {
                 PoweredByHeaderBanner(
                     subtitle = "${profile.teacherName} • ${profile.schoolName}"
                 )
+            }
+
+            item {
+                TypingHeroBanner(schoolName = profile.schoolName)
             }
 
             item {
@@ -164,6 +184,22 @@ fun HomeDashboardScreen(
                     onEditProfile = onNavigateToBackup,
                     onOpenCollection = onNavigateToCollection,
                     onOpenBackup = onNavigateToBackup
+                )
+            }
+
+            item {
+                DarkLightModeToggleCard(
+                    isDarkTheme = isDarkTheme,
+                    onToggleTheme = onToggleTheme
+                )
+            }
+
+            // Agenda & Pengumuman + Calendar Grid directly BELOW Statistics
+            item {
+                InteractiveCalendarAgendaSection(
+                    items = agendaItems,
+                    onAddItem = onAddAgendaItem,
+                    onDeleteItem = onDeleteAgendaItem
                 )
             }
 
@@ -437,6 +473,34 @@ fun HomeDashboardScreen(
             }
 
             item {
+                LinearMagicBorderCard(
+                    tag = "SOROTAN • MAGIC BORDER",
+                    title = "Ekspor PDF Resmi & Studio Deep Learning",
+                    description = "Buat perangkat ajar lengkap dengan kop surat SMPN 1 Gondang, tabel rubrik KKTP, dan lembar pengesahan otomatis.",
+                    onClick = onNavigateToLessonPlan
+                )
+            }
+
+            item {
+                FontFamilyMixEditorialCard(profile = profile)
+            }
+
+            item {
+                AvatarInitialsGeneratorCard(defaultName = "Raka Pratama")
+            }
+
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        text = "Ekosistem & Mitra Pendidikan",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                    InfiniteLogoSlider()
+                }
+            }
+
+            item {
                 DeepLearningGuideCard(
                     expanded = showGuideExpanded,
                     onToggle = { showGuideExpanded = !showGuideExpanded }
@@ -447,6 +511,12 @@ fun HomeDashboardScreen(
                 PoweredByFooter()
             }
         }
+
+        FloatingWhatsAppCta(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 16.dp)
+        )
     }
 }
 
