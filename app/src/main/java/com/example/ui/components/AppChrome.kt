@@ -24,12 +24,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -38,6 +40,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.model.TeacherProfile
+import java.util.Calendar
 
 @Composable
 fun PoweredByHeaderBanner(
@@ -116,6 +119,10 @@ fun PoweredByHeaderBanner(
 
 @Composable
 fun PoweredByFooter(modifier: Modifier = Modifier) {
+    val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
+    val appName = stringResource(id = R.string.app_name)
+    val footerText = stringResource(id = R.string.powered_by_footer, appName, currentYear)
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -138,7 +145,7 @@ fun PoweredByFooter(modifier: Modifier = Modifier) {
             )
             Spacer(modifier = Modifier.width(6.dp))
             Text(
-                text = TeacherProfile.POWERED_BY_ATTRIBUTION,
+                text = footerText,
                 style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center

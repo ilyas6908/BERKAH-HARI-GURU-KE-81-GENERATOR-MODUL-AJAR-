@@ -1,7 +1,7 @@
 <resources>
     <string name="app_name">AjarMerdeka</string>
     <string name="app_tagline">Generator Perangkat Mengajar Kurikulum Merdeka &amp; Deep Learning Kemendikdasmen</string>
-    <string name="powered_by_footer">Powered by Ilyas Auliya Alqarany @2026</string>
+    <string name="powered_by_footer">%1$s by Ilyas Auliya Alqarany @%2$d</string>
     <string name="default_teacher_name">Ilyas, S.Pd.</string>
     <string name="default_teacher_nip">196908052007011026</string>
     <string name="default_school_name">SMPN 1 GONDANG KAB. MOJOKERTO</string>

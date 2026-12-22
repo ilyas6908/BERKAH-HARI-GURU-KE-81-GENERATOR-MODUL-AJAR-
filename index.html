@@ -1339,7 +1339,7 @@
 
   <footer>
     <div class="container">
-      <p><strong>Powered by Ilyas Auliya Alqarany @2026</strong></p>
+      <p><strong id="footerAttribution">AjarMerdeka by Ilyas Auliya Alqarany @2026</strong></p>
       <p>SMPN 1 GONDANG KAB. MOJOKERTO • NPSN: 20502646 • Jalan Raya Karangkuten, Kec. Gondang, Kab. Mojokerto, 61372</p>
       <p>Guru: Ilyas, S.Pd. (NIP. 196908052007011026) • Kepala Sekolah: Subai, S.Pd. (NIP. 196812071997031003)</p>
     </div>
@@ -1679,6 +1679,12 @@
       document.addEventListener("keydown", function (e) {
         if (e.key === "Escape") setWaOpen(false);
       });
+
+      // 6. Dynamic Footer Year
+      const footerAttribution = document.getElementById("footerAttribution");
+      if (footerAttribution) {
+        footerAttribution.textContent = "AjarMerdeka by Ilyas Auliya Alqarany @" + new Date().getFullYear();
+      }
     })();
   </script>
 </body>
