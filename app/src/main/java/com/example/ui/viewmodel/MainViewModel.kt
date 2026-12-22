@@ -157,6 +157,9 @@ class MainViewModel(
     private val _aiState = MutableStateFlow<AiGenState>(AiGenState.Idle)
     val aiState: StateFlow<AiGenState> = _aiState.asStateFlow()
 
+    private val _generatorDraftUpdatedAtMillis = MutableStateFlow<Long?>(null)
+    val generatorDraftUpdatedAtMillis: StateFlow<Long?> = _generatorDraftUpdatedAtMillis.asStateFlow()
+
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -254,6 +257,7 @@ class MainViewModel(
                 }
                 if (accumulated.isNotBlank()) {
                     _aiState.value = AiGenState.Success(accumulated.toString())
+                    _generatorDraftUpdatedAtMillis.value = System.currentTimeMillis()
                 } else {
                     _aiState.value = AiGenState.Error("Model AI tidak mengembalikan konten. Silakan coba lagi.")
                 }
@@ -261,6 +265,7 @@ class MainViewModel(
                 Log.e(TAG, "AI generation timed out", e)
                 if (accumulated.isNotBlank()) {
                     _aiState.value = AiGenState.Success(accumulated.toString())
+                    _generatorDraftUpdatedAtMillis.value = System.currentTimeMillis()
                     _messages.tryEmit("Waktu respons melebihi 60 detik; hasil parsial ditampilkan.")
                 } else {
                     _aiState.value = AiGenState.Error("Waktu pembuatan melebihi 60 detik. Periksa koneksi lalu coba lagi.")
@@ -282,7 +287,12 @@ class MainViewModel(
             _aiState.value = AiGenState.Idle
         } else if (_aiState.value is AiGenState.Streaming) {
             val partial = (_aiState.value as AiGenState.Streaming).text
-            _aiState.value = if (partial.isNotBlank()) AiGenState.Success(partial) else AiGenState.Idle
+            _aiState.value = if (partial.isNotBlank()) {
+                _generatorDraftUpdatedAtMillis.value = System.currentTimeMillis()
+                AiGenState.Success(partial)
+            } else {
+                AiGenState.Idle
+            }
         }
     }
 
@@ -317,6 +327,7 @@ class MainViewModel(
             repository.createTeachingDoc(currentUserId, newDoc)
                 .onSuccess { docId ->
                     _aiState.value = successState.copy(savedDocId = docId)
+                    _generatorDraftUpdatedAtMillis.value = null
                     _messages.tryEmit("Berhasil disimpan ke Koleksi & Cloud Firestore.")
                     onSaved(docId)
                 }

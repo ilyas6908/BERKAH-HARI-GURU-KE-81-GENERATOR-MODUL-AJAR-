@@ -31,9 +31,12 @@ class HomeDashboardScreenTest {
     @Test
     fun `dashboard renders profile summary, school identity, and triggers quick access module clicks`() {
         var selectedDocType: DocType? = null
+        var openedLessonPlan = false
+        val openedStudioTabs = mutableListOf<com.example.data.model.AiStudioTab>()
         var openedGenerator = false
         var openedCollection = false
         var openedBackup = false
+        var openedProgress = false
 
         val profile = TeacherProfile.sampleDefault(userId = "u1")
         val sampleDocs = listOf(
@@ -58,9 +61,13 @@ class HomeDashboardScreenTest {
                     userEmail = "ilyas@sekolah.id",
                     userName = "Ilyas",
                     onSelectMenuForGeneration = { selectedDocType = it },
+                    onNavigateToLessonPlan = { openedLessonPlan = true },
+                    onOpenAiStudioTab = { openedStudioTabs.add(it) },
                     onNavigateToGenerator = { openedGenerator = true },
                     onNavigateToCollection = { openedCollection = true },
-                    onNavigateToBackup = { openedBackup = true }
+                    onNavigateToBackup = { openedBackup = true },
+                    activeDraftsCount = 2,
+                    onNavigateToProgress = { openedProgress = true }
                 )
             }
         }
@@ -82,6 +89,31 @@ class HomeDashboardScreenTest {
 
         composeTestRule.onNodeWithTag("quick_action_backup").performClick()
         assertTrue(openedBackup)
+
+        composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("quick_action_progress"))
+        composeTestRule.onNodeWithTag("quick_action_progress").performClick()
+        assertTrue(openedProgress)
+
+        composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("quick_action_lkpd"))
+        composeTestRule.onNodeWithTag("quick_action_lkpd").performClick()
+
+        composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("quick_action_illustration"))
+        composeTestRule.onNodeWithTag("quick_action_illustration").performClick()
+        composeTestRule.onNodeWithTag("quick_action_chat").performClick()
+        composeTestRule.onNodeWithTag("quick_action_voice").performClick()
+        assertEquals(
+            listOf(
+                com.example.data.model.AiStudioTab.LKPD_PRO,
+                com.example.data.model.AiStudioTab.ILLUSTRATION,
+                com.example.data.model.AiStudioTab.TEACHER_CHAT,
+                com.example.data.model.AiStudioTab.VOICE_DICTATION
+            ),
+            openedStudioTabs
+        )
+
+        composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("quick_action_lesson_plan"))
+        composeTestRule.onNodeWithTag("quick_action_lesson_plan").performClick()
+        assertTrue(openedLessonPlan)
 
         composeTestRule.onNodeWithTag("dashboard_list").performScrollToNode(hasTestTag("menu_card_modul_ajar"))
         composeTestRule.onNodeWithTag("menu_card_modul_ajar").performClick()

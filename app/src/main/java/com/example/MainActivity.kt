@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.FolderCopy
 import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Backup
+import androidx.compose.material.icons.outlined.Brush
 import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material3.Icon
@@ -52,18 +54,29 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.example.data.ai.AiStudioRepository
 import com.example.data.ai.CurriculumAiRepository
+import com.example.data.ai.LessonPlanAiRepository
+import com.example.data.analytics.DraftProgressItem
 import com.example.data.backup.LocalBackupStore
+import com.example.data.model.AiStudioTab
+import com.example.data.model.DocType
 import com.example.data.repository.CurriculumRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOut
+import com.example.ui.screens.AiStudioHubScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BackupAndProfileScreen
 import com.example.ui.screens.CollectionScreen
 import com.example.ui.screens.GeneratorScreen
 import com.example.ui.screens.HomeDashboardScreen
+import com.example.ui.screens.LessonPlanModuleScreen
+import com.example.ui.screens.ProgressAnalyticsScreen
 import com.example.ui.theme.AjarMerdekaTheme
+import com.example.ui.viewmodel.AiGenState
+import com.example.ui.viewmodel.AiStudioViewModel
+import com.example.ui.viewmodel.LessonPlanViewModel
 import com.example.ui.viewmodel.MainViewModel
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -100,9 +113,10 @@ private data class NavTabItem(
 
 private val navTabs = listOf(
     NavTabItem("beranda", "Beranda", Icons.Filled.Home, Icons.Outlined.Home),
-    NavTabItem("generator", "Generator", Icons.Filled.AutoAwesome, Icons.Outlined.AutoAwesome),
+    NavTabItem("studio_ai", "Studio AI", Icons.Filled.Brush, Icons.Outlined.Brush),
+    NavTabItem("lesson_plan", "RPP+", Icons.AutoMirrored.Filled.MenuBook, Icons.AutoMirrored.Outlined.MenuBook),
     NavTabItem("koleksi", "Koleksi", Icons.Filled.FolderCopy, Icons.Outlined.FolderCopy),
-    NavTabItem("backup", "Backup & Profil", Icons.Filled.Backup, Icons.Outlined.Backup)
+    NavTabItem("backup", "Backup", Icons.Filled.Backup, Icons.Outlined.Backup)
 )
 
 @Composable
@@ -153,6 +167,42 @@ private fun AuthenticatedAppShell(
         }
     )
 
+    val lessonPlanViewModel: LessonPlanViewModel = viewModel(
+        key = "lesson_plan_$currentUserId",
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) {
+                    "APPLICATION_KEY missing from CreationExtras"
+                }
+                val databaseId = app.getString(R.string.firestore_database_id)
+                val db = FirebaseFirestore.getInstance(databaseId)
+                LessonPlanViewModel(
+                    repository = CurriculumRepository(db),
+                    aiRepository = LessonPlanAiRepository(),
+                    currentUserId = currentUserId
+                )
+            }
+        }
+    )
+
+    val aiStudioViewModel: AiStudioViewModel = viewModel(
+        key = "ai_studio_$currentUserId",
+        factory = viewModelFactory {
+            initializer {
+                val app = checkNotNull(this[APPLICATION_KEY]) {
+                    "APPLICATION_KEY missing from CreationExtras"
+                }
+                val databaseId = app.getString(R.string.firestore_database_id)
+                val db = FirebaseFirestore.getInstance(databaseId)
+                AiStudioViewModel(
+                    curriculumRepository = CurriculumRepository(db),
+                    aiStudioRepository = AiStudioRepository(),
+                    currentUserId = currentUserId
+                )
+            }
+        }
+    )
+
     val docsState by viewModel.docsState.collectAsStateWithLifecycle()
     val profileState by viewModel.profileState.collectAsStateWithLifecycle()
     val backupLogsState by viewModel.backupLogsState.collectAsStateWithLifecycle()
@@ -166,9 +216,101 @@ private fun AuthenticatedAppShell(
     val pendingRestoreBundle by viewModel.pendingRestoreBundle.collectAsStateWithLifecycle()
     val isBusyBackup by viewModel.isBusyBackup.collectAsStateWithLifecycle()
 
+    val lessonFormState by lessonPlanViewModel.formState.collectAsStateWithLifecycle()
+    val lessonGenState by lessonPlanViewModel.genState.collectAsStateWithLifecycle()
+    val activeLessonPlan by lessonPlanViewModel.activePlan.collectAsStateWithLifecycle()
+    val lessonSavedDocId by lessonPlanViewModel.savedDocId.collectAsStateWithLifecycle()
+    val isSavingLesson by lessonPlanViewModel.isSaving.collectAsStateWithLifecycle()
+    val lessonDraftUpdatedAt by lessonPlanViewModel.draftUpdatedAtMillis.collectAsStateWithLifecycle()
+
+    val studioTab by aiStudioViewModel.selectedTab.collectAsStateWithLifecycle()
+    val lkpdForm by aiStudioViewModel.lkpdForm.collectAsStateWithLifecycle()
+    val lkpdGenState by aiStudioViewModel.lkpdGenState.collectAsStateWithLifecycle()
+    val activeLkpd by aiStudioViewModel.activeLkpd.collectAsStateWithLifecycle()
+    val lkpdIllustrationState by aiStudioViewModel.lkpdIllustrationState.collectAsStateWithLifecycle()
+    val lkpdSavedDocId by aiStudioViewModel.lkpdSavedDocId.collectAsStateWithLifecycle()
+    val isSavingLkpd by aiStudioViewModel.isSavingLkpd.collectAsStateWithLifecycle()
+    val lkpdDraftUpdatedAt by aiStudioViewModel.lkpdDraftUpdatedAtMillis.collectAsStateWithLifecycle()
+    val generatorDraftUpdatedAt by viewModel.generatorDraftUpdatedAtMillis.collectAsStateWithLifecycle()
+
+    val activeDrafts = remember(
+        lessonSavedDocId,
+        lessonDraftUpdatedAt,
+        activeLessonPlan,
+        lkpdSavedDocId,
+        lkpdDraftUpdatedAt,
+        activeLkpd,
+        aiState,
+        generatorDraftUpdatedAt,
+        formState
+    ) {
+        buildList {
+            if (lessonSavedDocId == null && lessonDraftUpdatedAt != null) {
+                add(
+                    DraftProgressItem(
+                        id = "draft_rpp",
+                        docType = DocType.MODUL_AJAR,
+                        title = activeLessonPlan.title.ifBlank { "Draf RPP+ ${activeLessonPlan.topic}" },
+                        subject = activeLessonPlan.subject.ifBlank { "Umum" },
+                        updatedAtMillis = lessonDraftUpdatedAt!!,
+                        sourceLabel = "Studio RPP+"
+                    )
+                )
+            }
+            if (lkpdSavedDocId == null && lkpdDraftUpdatedAt != null) {
+                add(
+                    DraftProgressItem(
+                        id = "draft_lkpd",
+                        docType = DocType.LKPD,
+                        title = activeLkpd.title.ifBlank { "Draf LKPD ${activeLkpd.topic}" },
+                        subject = activeLkpd.subject.ifBlank { "Umum" },
+                        updatedAtMillis = lkpdDraftUpdatedAt!!,
+                        sourceLabel = "LKPD Pro+"
+                    )
+                )
+            }
+            val genSuccess = aiState as? AiGenState.Success
+            if (genSuccess != null && genSuccess.savedDocId == null && generatorDraftUpdatedAt != null) {
+                add(
+                    DraftProgressItem(
+                        id = "draft_generator",
+                        docType = formState.docType,
+                        title = "${formState.docType.shortLabel}: ${formState.topic.ifBlank { "Draf Baru" }}",
+                        subject = formState.subject.ifBlank { "Umum" },
+                        updatedAtMillis = generatorDraftUpdatedAt!!,
+                        sourceLabel = "Generator AI"
+                    )
+                )
+            }
+        }
+    }
+    val illustrationForm by aiStudioViewModel.illustrationForm.collectAsStateWithLifecycle()
+    val illustrationState by aiStudioViewModel.illustrationState.collectAsStateWithLifecycle()
+    val chatRole by aiStudioViewModel.chatRole.collectAsStateWithLifecycle()
+    val chatMessages by aiStudioViewModel.chatMessages.collectAsStateWithLifecycle()
+    val chatInput by aiStudioViewModel.chatInput.collectAsStateWithLifecycle()
+    val isChatStreaming by aiStudioViewModel.isChatStreaming.collectAsStateWithLifecycle()
+    val chatError by aiStudioViewModel.chatError.collectAsStateWithLifecycle()
+    val isRecordingAudio by aiStudioViewModel.isRecordingAudio.collectAsStateWithLifecycle()
+    val recordingAmplitude by aiStudioViewModel.recordingAmplitude.collectAsStateWithLifecycle()
+    val recordingSeconds by aiStudioViewModel.recordingSeconds.collectAsStateWithLifecycle()
+    val voiceMode by aiStudioViewModel.voiceMode.collectAsStateWithLifecycle()
+    val voiceState by aiStudioViewModel.voiceState.collectAsStateWithLifecycle()
+    val isDictatingInline by aiStudioViewModel.isDictatingInline.collectAsStateWithLifecycle()
+
     val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+    LaunchedEffect(lessonPlanViewModel) {
+        lessonPlanViewModel.messages.collect { message ->
+            snackbarHostState.showSnackbar(message)
+        }
+    }
+    LaunchedEffect(aiStudioViewModel) {
+        aiStudioViewModel.messages.collect { message ->
             snackbarHostState.showSnackbar(message)
         }
     }
@@ -257,9 +399,106 @@ private fun AuthenticatedAppShell(
                                 viewModel.selectDocTypeForGeneration(docType)
                                 navigateToTab("generator")
                             },
+                            onNavigateToLessonPlan = { navigateToTab("lesson_plan") },
+                            onOpenAiStudioTab = { tab ->
+                                aiStudioViewModel.selectTab(tab)
+                                navigateToTab("studio_ai")
+                            },
                             onNavigateToGenerator = { navigateToTab("generator") },
                             onNavigateToCollection = { navigateToTab("koleksi") },
-                            onNavigateToBackup = { navigateToTab("backup") }
+                            onNavigateToBackup = { navigateToTab("backup") },
+                            activeDraftsCount = activeDrafts.size,
+                            onNavigateToProgress = { navigateToTab("progress_analytics") }
+                        )
+                    }
+
+                    composable("progress_analytics") {
+                        ProgressAnalyticsScreen(
+                            docsState = docsState,
+                            profileState = profileState,
+                            activeDrafts = activeDrafts,
+                            onBack = { navController.popBackStack() },
+                            onNavigateToLessonPlan = { navigateToTab("lesson_plan") },
+                            onNavigateToLkpdStudio = {
+                                aiStudioViewModel.selectTab(AiStudioTab.LKPD_PRO)
+                                navigateToTab("studio_ai")
+                            },
+                            onNavigateToGenerator = { navigateToTab("generator") },
+                            onNavigateToCollection = { navigateToTab("koleksi") }
+                        )
+                    }
+
+                    composable("studio_ai") {
+                        AiStudioHubScreen(
+                            selectedTab = studioTab,
+                            profileState = profileState,
+                            lkpdForm = lkpdForm,
+                            lkpdGenState = lkpdGenState,
+                            activeLkpd = activeLkpd,
+                            lkpdIllustrationState = lkpdIllustrationState,
+                            lkpdSavedDocId = lkpdSavedDocId,
+                            isSavingLkpd = isSavingLkpd,
+                            illustrationForm = illustrationForm,
+                            illustrationState = illustrationState,
+                            chatRole = chatRole,
+                            chatMessages = chatMessages,
+                            chatInput = chatInput,
+                            isChatStreaming = isChatStreaming,
+                            chatError = chatError,
+                            isRecordingAudio = isRecordingAudio,
+                            recordingAmplitude = recordingAmplitude,
+                            recordingSeconds = recordingSeconds,
+                            voiceMode = voiceMode,
+                            voiceState = voiceState,
+                            isDictatingInline = isDictatingInline,
+                            onSelectTab = aiStudioViewModel::selectTab,
+                            onUpdateLkpdForm = aiStudioViewModel::updateLkpdForm,
+                            onSelectLkpdTemplate = aiStudioViewModel::selectLkpdTemplate,
+                            onToggleLkpdDimension = aiStudioViewModel::toggleLkpdDimension,
+                            onLoadLkpdSkeleton = aiStudioViewModel::loadLkpdSkeleton,
+                            onGenerateLkpdComplete = aiStudioViewModel::generateLkpdComplete,
+                            onRegenerateLkpdIllustration = aiStudioViewModel::regenerateLkpdIllustrationOnly,
+                            onUpdateActiveLkpd = aiStudioViewModel::updateActiveLkpd,
+                            onSaveLkpdToCollection = aiStudioViewModel::saveLkpdToCollection,
+                            onUpdateIllustrationForm = aiStudioViewModel::updateIllustrationForm,
+                            onSetReferenceImageUri = aiStudioViewModel::setReferenceImageFromUri,
+                            onClearReferenceImage = aiStudioViewModel::clearReferenceImage,
+                            onGenerateIllustration = aiStudioViewModel::generateIllustration,
+                            onEditIllustration = aiStudioViewModel::editIllustration,
+                            onSendIllustrationToLkpd = aiStudioViewModel::sendGeneratedIllustrationToLkpd,
+                            onSelectChatRole = aiStudioViewModel::selectChatRole,
+                            onUpdateChatInput = aiStudioViewModel::updateChatInput,
+                            onClearChat = aiStudioViewModel::clearChatHistory,
+                            onSendChatMessage = aiStudioViewModel::sendChatMessage,
+                            onSetVoiceMode = aiStudioViewModel::setVoiceMode,
+                            onStartRecording = aiStudioViewModel::startVoiceRecording,
+                            onStopAndTranscribe = aiStudioViewModel::stopAndTranscribeVoice,
+                            onTranscribePickedAudio = aiStudioViewModel::transcribePickedAudioUri,
+                            onApplyTranscriptToChat = aiStudioViewModel::applyTranscriptToChat,
+                            onApplyTranscriptToLkpdTopic = aiStudioViewModel::applyTranscriptToLkpdTopic,
+                            onApplyTranscriptToIllustration = aiStudioViewModel::applyTranscriptToIllustration
+                        )
+                    }
+
+                    composable("lesson_plan") {
+                        LessonPlanModuleScreen(
+                            formState = lessonFormState,
+                            genState = lessonGenState,
+                            activePlan = activeLessonPlan,
+                            profileState = profileState,
+                            savedDocId = lessonSavedDocId,
+                            isSaving = isSavingLesson,
+                            onSelectTemplate = lessonPlanViewModel::selectTemplate,
+                            onUpdateForm = lessonPlanViewModel::updateForm,
+                            onTogglePrinciple = lessonPlanViewModel::togglePrinciple,
+                            onToggleDimension = lessonPlanViewModel::toggleDimension,
+                            onResetSkeleton = lessonPlanViewModel::resetToTemplateSkeleton,
+                            onGenerateAi = lessonPlanViewModel::generateWithAi,
+                            onUpdateTitle = lessonPlanViewModel::updatePlanTitle,
+                            onUpdateObjectives = lessonPlanViewModel::updateObjectives,
+                            onUpdateActivityPhase = lessonPlanViewModel::updateActivityPhase,
+                            onUpdateAssessments = lessonPlanViewModel::updateAssessments,
+                            onSaveToCollection = lessonPlanViewModel::savePlanToCollection
                         )
                     }
 
@@ -289,7 +528,8 @@ private fun AuthenticatedAppShell(
                             onToggleStarred = viewModel::toggleStarred,
                             onUpdateDoc = viewModel::updateDocument,
                             onDeleteDoc = viewModel::deleteDocument,
-                            onNavigateToGenerator = { navigateToTab("generator") }
+                            onNavigateToGenerator = { navigateToTab("generator") },
+                            profileState = profileState
                         )
                     }
 

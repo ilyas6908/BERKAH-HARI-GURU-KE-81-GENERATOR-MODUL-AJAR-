@@ -63,6 +63,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.DocType
+import com.example.data.model.TeacherProfile
 import com.example.data.model.TeachingDocument
 import com.example.ui.components.DocTypeBadge
 import com.example.ui.components.DocumentExporter
@@ -86,16 +87,19 @@ fun CollectionScreen(
     onUpdateDoc: (String, String, String, String) -> Unit,
     onDeleteDoc: (String, () -> Unit) -> Unit,
     onNavigateToGenerator: () -> Unit,
+    profileState: UiState<TeacherProfile> = UiState.Success(TeacherProfile.sampleDefault()),
     modifier: Modifier = Modifier
 ) {
     var selectedDocId by remember { mutableStateOf<String?>(null) }
 
     val docsList = (docsState as? UiState.Success)?.data ?: emptyList()
+    val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
     val selectedDoc = docsList.firstOrNull { it.id == selectedDocId }
 
     if (selectedDoc != null) {
         DocumentDetailScreen(
             doc = selectedDoc,
+            profile = profile,
             onBack = { selectedDocId = null },
             onToggleStarred = { onToggleStarred(selectedDoc) },
             onUpdateDoc = onUpdateDoc,
@@ -378,7 +382,8 @@ fun DocumentDetailScreen(
     onToggleStarred: () -> Unit,
     onUpdateDoc: (String, String, String, String) -> Unit,
     onDeleteDoc: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    profile: TeacherProfile = TeacherProfile.sampleDefault()
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
@@ -547,9 +552,25 @@ fun DocumentDetailScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
+                    val docType = doc.safeDocType()
+                    val metadataRows = listOf(
+                        "Mata Pelajaran" to doc.subject.ifBlank { "-" },
+                        "Jenjang / Fase" to "${doc.educationLevel} • ${doc.phase}",
+                        "Kelas / Semester" to doc.grade.ifBlank { "-" },
+                        "Alokasi Waktu" to doc.duration.ifBlank { "-" },
+                        "Topik Materi" to doc.topic.ifBlank { "-" },
+                        "Model Pedagogis" to doc.pedagogicalModel.ifBlank { "-" }
+                    )
                     Button(
                         onClick = {
-                            DocumentExporter.printOrSavePdf(context, doc.title, doc.contentMarkdown)
+                            DocumentExporter.printMarkdownDocumentPdf(
+                                context = context,
+                                title = doc.title,
+                                docTypeLabel = docType.label,
+                                metadataRows = metadataRows,
+                                markdown = doc.contentMarkdown,
+                                profile = profile
+                            )
                         },
                         shape = RoundedCornerShape(12.dp),
                         modifier = Modifier
@@ -559,6 +580,33 @@ fun DocumentDetailScreen(
                         Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Cetak / Simpan PDF")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            DocumentExporter.shareMarkdownDocumentPdf(
+                                context = context,
+                                title = doc.title,
+                                docTypeLabel = docType.label,
+                                metadataRows = metadataRows,
+                                markdown = doc.contentMarkdown,
+                                profile = profile
+                            ).onFailure { err ->
+                                Toast.makeText(
+                                    context,
+                                    err.localizedMessage ?: "Gagal membuat file PDF",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("detail_share_pdf_btn")
+                    ) {
+                        Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Ekspor File PDF")
                     }
 
                     OutlinedButton(

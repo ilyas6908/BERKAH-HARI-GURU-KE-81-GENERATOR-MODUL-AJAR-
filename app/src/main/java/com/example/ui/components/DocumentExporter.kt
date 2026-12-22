@@ -2,23 +2,34 @@ package com.example.ui.components
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.os.Build
 import android.os.Bundle
 import android.os.CancellationSignal
+import android.os.Environment
 import android.os.ParcelFileDescriptor
 import android.print.PageRange
 import android.print.PrintAttributes
 import android.print.PrintDocumentAdapter
 import android.print.PrintDocumentInfo
 import android.print.PrintManager
-import android.text.Layout
+import android.provider.MediaStore
 import android.text.StaticLayout
 import android.text.TextPaint
+import androidx.core.content.FileProvider
+import com.example.R
+import com.example.data.model.StructuredLessonPlan
+import com.example.data.model.StructuredLkpd
 import com.example.data.model.TeacherProfile
+import java.io.File
 import java.io.FileOutputStream
 
 object DocumentExporter {
@@ -34,24 +45,386 @@ object DocumentExporter {
             putExtra(Intent.EXTRA_TEXT, content)
             type = "text/plain"
         }
-        val shareIntent = Intent.createChooser(sendIntent, "Bagikan Perangkat Mengajar")
-        context.startActivity(shareIntent)
+        context.startActivity(Intent.createChooser(sendIntent, "Bagikan Perangkat Mengajar"))
     }
 
-    fun printOrSavePdf(context: Context, title: String, content: String) {
-        val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
-        val jobName = title.ifBlank { "Perangkat_Mengajar_AjarMerdeka" }.take(60)
-        val cleanContent = content
-            .replace(Regex("(?m)^#{1,3}\\s*"), "")
-            .replace("**", "")
-            .replace("`", "")
+    fun shareBitmap(context: Context, title: String, bitmap: Bitmap, caption: String = "") {
+        val sharedDir = File(context.cacheDir, "shared_images").apply { mkdirs() }
+        val safeName = sanitizeFilename(title, "ilustrasi")
+        val file = File(sharedDir, "${safeName}_${System.currentTimeMillis()}.png")
+        FileOutputStream(file).use { out ->
+            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        }
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "image/png"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            if (caption.isNotBlank()) {
+                putExtra(Intent.EXTRA_TEXT, caption)
+            }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(shareIntent, "Bagikan Ilustrasi Materi"))
+    }
 
+    fun saveBitmapToGallery(context: Context, title: String, bitmap: Bitmap): Result<String> {
+        return runCatching {
+            val safeName = sanitizeFilename(title, "ilustrasi_ajarmerdeka")
+            val filename = "${safeName}_${System.currentTimeMillis()}.png"
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val values = ContentValues().apply {
+                    put(MediaStore.Images.Media.DISPLAY_NAME, filename)
+                    put(MediaStore.Images.Media.MIME_TYPE, "image/png")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "${Environment.DIRECTORY_PICTURES}/AjarMerdeka")
+                    put(MediaStore.Images.Media.IS_PENDING, 1)
+                }
+                val resolver = context.contentResolver
+                val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)
+                    ?: throw IllegalStateException("Tidak dapat membuat berkas gambar di Galeri.")
+                resolver.openOutputStream(uri)?.use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                } ?: throw IllegalStateException("Gagal menulis data gambar.")
+                values.clear()
+                values.put(MediaStore.Images.Media.IS_PENDING, 0)
+                resolver.update(uri, values, null, null)
+                "Disimpan ke Galeri (Pictures/AjarMerdeka/$filename)"
+            } else {
+                val dir = File(
+                    context.getExternalFilesDir(Environment.DIRECTORY_PICTURES),
+                    "AjarMerdeka"
+                ).apply { mkdirs() }
+                val file = File(dir, filename)
+                FileOutputStream(file).use { out ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+                "Disimpan ke ${file.absolutePath}"
+            }
+        }
+    }
+
+    fun printIllustrationPdf(
+        context: Context,
+        title: String,
+        caption: String,
+        bitmap: Bitmap,
+        profile: TeacherProfile
+    ) {
+        val jobName = title.ifBlank { "Ilustrasi_AjarMerdeka" }.take(60)
+        launchPrintJob(context, jobName) { widthPts, heightPts ->
+            val pdfDoc = PdfDocument()
+            val margin = 40f
+            val contentWidth = (widthPts - margin * 2).toInt().coerceAtLeast(200)
+            val page = pdfDoc.startPage(PdfDocument.PageInfo.Builder(widthPts, heightPts, 1).create())
+            val canvas = page.canvas
+
+            val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = 11f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                color = android.graphics.Color.rgb(13, 79, 75)
+            }
+            val subPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = 9.5f
+                color = android.graphics.Color.DKGRAY
+            }
+            val titlePaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+                textSize = 15f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                color = android.graphics.Color.rgb(13, 79, 75)
+            }
+
+            canvas.drawText("${profile.schoolName} (NPSN: ${profile.schoolNpsn})", margin, 36f, headerPaint)
+            canvas.drawText("Media Visual Pembelajaran • ${profile.teacherName}", margin, 50f, subPaint)
+            canvas.drawLine(margin, 58f, widthPts - margin, 58f, subPaint)
+
+            var y = 74f
+            val titleLayout = StaticLayout.Builder
+                .obtain(title, 0, title.length, titlePaint, contentWidth)
+                .build()
+            canvas.save()
+            canvas.translate(margin, y)
+            titleLayout.draw(canvas)
+            canvas.restore()
+            y += titleLayout.height + 14f
+
+            val maxImgHeight = (heightPts - y - 140f).coerceAtLeast(180f)
+            val scale = minOf(
+                contentWidth.toFloat() / bitmap.width.coerceAtLeast(1),
+                maxImgHeight / bitmap.height.coerceAtLeast(1)
+            )
+            val drawW = bitmap.width * scale
+            val drawH = bitmap.height * scale
+            val left = margin + (contentWidth - drawW) / 2f
+            val rect = RectF(left, y, left + drawW, y + drawH)
+            canvas.drawBitmap(bitmap, null, rect, Paint(Paint.FILTER_BITMAP_FLAG))
+            val borderPaint = Paint().apply {
+                style = Paint.Style.STROKE
+                strokeWidth = 1.5f
+                color = android.graphics.Color.rgb(13, 79, 75)
+            }
+            canvas.drawRoundRect(rect, 8f, 8f, borderPaint)
+            y += drawH + 14f
+
+            if (caption.isNotBlank()) {
+                val capLayout = StaticLayout.Builder
+                    .obtain(caption, 0, caption.length, subPaint, contentWidth)
+                    .setLineSpacing(2f, 1.15f)
+                    .build()
+                canvas.save()
+                canvas.translate(margin, y)
+                capLayout.draw(canvas)
+                canvas.restore()
+            }
+
+            canvas.drawLine(margin, heightPts - 34f, widthPts - margin, heightPts - 34f, subPaint)
+            canvas.drawText(
+                "${TeacherProfile.POWERED_BY_ATTRIBUTION} — Poster Media Ajar",
+                margin,
+                heightPts - 20f,
+                subPaint
+            )
+            pdfDoc.finishPage(page)
+            pdfDoc
+        }
+    }
+
+    // ==================== LESSON PLAN (RPP+) PDF EXPORT ====================
+
+    fun printLessonPlanPdf(
+        context: Context,
+        plan: StructuredLessonPlan,
+        profile: TeacherProfile
+    ) {
+        val schoolLogo = decodeSchoolLogo(context)
+        val jobName = plan.title.ifBlank { "RPP_Plus_${plan.subject}" }.take(60)
+        launchPrintJob(context, jobName) { widthPts, heightPts ->
+            ProfessionalPdfRenderer.renderLessonPlanPdf(
+                plan = plan,
+                profile = profile,
+                schoolLogo = schoolLogo,
+                pageWidthPts = widthPts,
+                pageHeightPts = heightPts
+            )
+        }
+    }
+
+    fun buildLessonPlanPdfFile(
+        context: Context,
+        plan: StructuredLessonPlan,
+        profile: TeacherProfile
+    ): Result<File> = writePdfToCacheFile(
+        context = context,
+        baseName = plan.title.ifBlank { "RPP_Plus_${plan.subject}" }
+    ) {
+        ProfessionalPdfRenderer.renderLessonPlanPdf(
+            plan = plan,
+            profile = profile,
+            schoolLogo = decodeSchoolLogo(context)
+        )
+    }
+
+    fun shareLessonPlanPdf(
+        context: Context,
+        plan: StructuredLessonPlan,
+        profile: TeacherProfile
+    ): Result<Unit> = buildLessonPlanPdfFile(context, plan, profile).map { file ->
+        sharePdfFile(context, file, plan.title.ifBlank { "RPP+ ${plan.subject}" })
+    }
+
+    // ==================== LKPD PDF EXPORT ====================
+
+    fun printLkpdPdf(
+        context: Context,
+        lkpd: StructuredLkpd,
+        illustration: Bitmap?,
+        profile: TeacherProfile
+    ) {
+        val schoolLogo = decodeSchoolLogo(context)
+        val jobName = lkpd.title.ifBlank { "LKPD_AjarMerdeka" }.take(60)
+        launchPrintJob(context, jobName) { widthPts, heightPts ->
+            ProfessionalPdfRenderer.renderLkpdPdf(
+                lkpd = lkpd,
+                illustration = illustration,
+                profile = profile,
+                schoolLogo = schoolLogo,
+                pageWidthPts = widthPts,
+                pageHeightPts = heightPts
+            )
+        }
+    }
+
+    fun buildLkpdPdfFile(
+        context: Context,
+        lkpd: StructuredLkpd,
+        illustration: Bitmap?,
+        profile: TeacherProfile
+    ): Result<File> = writePdfToCacheFile(
+        context = context,
+        baseName = lkpd.title.ifBlank { "LKPD_${lkpd.subject}" }
+    ) {
+        ProfessionalPdfRenderer.renderLkpdPdf(
+            lkpd = lkpd,
+            illustration = illustration,
+            profile = profile,
+            schoolLogo = decodeSchoolLogo(context)
+        )
+    }
+
+    fun shareLkpdPdf(
+        context: Context,
+        lkpd: StructuredLkpd,
+        illustration: Bitmap?,
+        profile: TeacherProfile
+    ): Result<Unit> = buildLkpdPdfFile(context, lkpd, illustration, profile).map { file ->
+        sharePdfFile(context, file, lkpd.title.ifBlank { "LKPD ${lkpd.subject}" })
+    }
+
+    // ==================== GENERATED MARKDOWN & COLLECTION DOCS PDF EXPORT ====================
+
+    fun printMarkdownDocumentPdf(
+        context: Context,
+        title: String,
+        docTypeLabel: String,
+        metadataRows: List<Pair<String, String>>,
+        markdown: String,
+        profile: TeacherProfile
+    ) {
+        val schoolLogo = decodeSchoolLogo(context)
+        val jobName = title.ifBlank { "Perangkat_Mengajar_AjarMerdeka" }.take(60)
+        launchPrintJob(context, jobName) { widthPts, heightPts ->
+            ProfessionalPdfRenderer.renderMarkdownDocumentPdf(
+                title = title,
+                docTypeLabel = docTypeLabel,
+                metadataRows = metadataRows,
+                markdown = markdown,
+                profile = profile,
+                schoolLogo = schoolLogo,
+                pageWidthPts = widthPts,
+                pageHeightPts = heightPts
+            )
+        }
+    }
+
+    fun buildMarkdownPdfFile(
+        context: Context,
+        title: String,
+        docTypeLabel: String,
+        metadataRows: List<Pair<String, String>>,
+        markdown: String,
+        profile: TeacherProfile
+    ): Result<File> = writePdfToCacheFile(
+        context = context,
+        baseName = title.ifBlank { docTypeLabel }
+    ) {
+        ProfessionalPdfRenderer.renderMarkdownDocumentPdf(
+            title = title,
+            docTypeLabel = docTypeLabel,
+            metadataRows = metadataRows,
+            markdown = markdown,
+            profile = profile,
+            schoolLogo = decodeSchoolLogo(context)
+        )
+    }
+
+    fun shareMarkdownDocumentPdf(
+        context: Context,
+        title: String,
+        docTypeLabel: String,
+        metadataRows: List<Pair<String, String>>,
+        markdown: String,
+        profile: TeacherProfile
+    ): Result<Unit> = buildMarkdownPdfFile(
+        context = context,
+        title = title,
+        docTypeLabel = docTypeLabel,
+        metadataRows = metadataRows,
+        markdown = markdown,
+        profile = profile
+    ).map { file ->
+        sharePdfFile(context, file, title)
+    }
+
+    fun printOrSavePdf(
+        context: Context,
+        title: String,
+        content: String,
+        profile: TeacherProfile = TeacherProfile.sampleDefault()
+    ) {
+        printMarkdownDocumentPdf(
+            context = context,
+            title = title,
+            docTypeLabel = "Perangkat Mengajar",
+            metadataRows = listOf(
+                "Penyusun" to "${profile.teacherName} (NIP. ${profile.nip})",
+                "Tahun Ajaran" to profile.academicYear
+            ),
+            markdown = content,
+            profile = profile
+        )
+    }
+
+    // ==================== INTERNAL HELPERS ====================
+
+    private fun decodeSchoolLogo(context: Context): Bitmap? = runCatching {
+        BitmapFactory.decodeResource(context.resources, R.drawable.img_smpn1_gondang_logo)
+    }.getOrNull()
+
+    private fun sanitizeFilename(raw: String, fallback: String): String =
+        raw.replace(Regex("[^A-Za-z0-9_-]"), "_")
+            .replace(Regex("_+"), "_")
+            .trim('_')
+            .take(42)
+            .ifBlank { fallback }
+
+    private fun writePdfToCacheFile(
+        context: Context,
+        baseName: String,
+        render: () -> PdfDocument
+    ): Result<File> = runCatching {
+        val dir = File(context.cacheDir, "exported_pdfs").apply { mkdirs() }
+        val safeName = sanitizeFilename(baseName, "perangkat_ajar")
+        val file = File(dir, "${safeName}_${System.currentTimeMillis()}.pdf")
+        val pdfDoc = render()
+        try {
+            FileOutputStream(file).use { out ->
+                pdfDoc.writeTo(out)
+            }
+        } finally {
+            pdfDoc.close()
+        }
+        file
+    }
+
+    private fun sharePdfFile(context: Context, file: File, title: String) {
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/pdf"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, title)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(sendIntent, "Ekspor & Bagikan File PDF"))
+    }
+
+    private fun launchPrintJob(
+        context: Context,
+        jobName: String,
+        render: (pageWidthPts: Int, pageHeightPts: Int) -> PdfDocument
+    ) {
+        val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager ?: return
         printManager.print(
             jobName,
             object : PrintDocumentAdapter() {
                 private var pageHeightPts = 842
                 private var pageWidthPts = 595
-                private var pagesText = listOf<List<String>>()
 
                 override fun onLayout(
                     oldAttributes: PrintAttributes?,
@@ -67,47 +440,9 @@ object DocumentExporter {
                     val mediaSize = newAttributes.mediaSize ?: PrintAttributes.MediaSize.ISO_A4
                     pageWidthPts = (mediaSize.widthMils * 72f / 1000f).toInt().coerceAtLeast(400)
                     pageHeightPts = (mediaSize.heightMils * 72f / 1000f).toInt().coerceAtLeast(550)
-
-                    val margin = 44
-                    val contentWidth = (pageWidthPts - margin * 2).coerceAtLeast(200)
-                    val usableHeight = (pageHeightPts - margin * 2 - 64).coerceAtLeast(200)
-
-                    val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                        textSize = 10.5f
-                        color = android.graphics.Color.BLACK
-                    }
-
-                    val rawLines = cleanContent.split("\n")
-                    val paged = mutableListOf<List<String>>()
-                    var currentLines = mutableListOf<String>()
-                    var currentHeight = 0
-
-                    for (line in rawLines) {
-                        val layout = StaticLayout.Builder
-                            .obtain(line.ifEmpty { " " }, 0, line.ifEmpty { " " }.length, bodyPaint, contentWidth)
-                            .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                            .setLineSpacing(2f, 1.15f)
-                            .build()
-                        val lineH = layout.height
-                        if (currentHeight + lineH > usableHeight && currentLines.isNotEmpty()) {
-                            paged.add(currentLines)
-                            currentLines = mutableListOf()
-                            currentHeight = 0
-                        }
-                        currentLines.add(line)
-                        currentHeight += lineH
-                    }
-                    if (currentLines.isNotEmpty()) {
-                        paged.add(currentLines)
-                    }
-                    if (paged.isEmpty()) {
-                        paged.add(listOf(title))
-                    }
-                    pagesText = paged
-
                     val info = PrintDocumentInfo.Builder("$jobName.pdf")
                         .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
-                        .setPageCount(pagesText.size)
+                        .setPageCount(PrintDocumentInfo.PAGE_COUNT_UNKNOWN)
                         .build()
                     callback.onLayoutFinished(info, true)
                 }
@@ -118,68 +453,13 @@ object DocumentExporter {
                     cancellationSignal: CancellationSignal?,
                     callback: WriteResultCallback
                 ) {
-                    val pdfDoc = PdfDocument()
-                    val margin = 44f
-                    val contentWidth = (pageWidthPts - (margin * 2).toInt()).coerceAtLeast(200)
-
-                    val headerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        textSize = 9f
-                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                        color = android.graphics.Color.rgb(13, 79, 75)
-                    }
-                    val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        textSize = 8.5f
-                        color = android.graphics.Color.DKGRAY
-                    }
-                    val bodyPaint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
-                        textSize = 10.5f
-                        color = android.graphics.Color.BLACK
-                    }
-
+                    var pdfDoc: PdfDocument? = null
                     try {
-                        pagesText.forEachIndexed { index, lines ->
-                            if (cancellationSignal?.isCanceled == true) {
-                                pdfDoc.close()
-                                callback.onWriteCancelled()
-                                return
-                            }
-                            val pageInfo = PdfDocument.PageInfo.Builder(pageWidthPts, pageHeightPts, index + 1).create()
-                            val page = pdfDoc.startPage(pageInfo)
-                            val canvas = page.canvas
-
-                            canvas.drawText(
-                                "${TeacherProfile.POWERED_BY_ATTRIBUTION}  |  AjarMerdeka",
-                                margin,
-                                28f,
-                                headerPaint
-                            )
-                            canvas.drawLine(margin, 34f, pageWidthPts - margin, 34f, footerPaint)
-
-                            var y = 50f
-                            for (line in lines) {
-                                val text = line.ifEmpty { " " }
-                                val layout = StaticLayout.Builder
-                                    .obtain(text, 0, text.length, bodyPaint, contentWidth)
-                                    .setAlignment(Layout.Alignment.ALIGN_NORMAL)
-                                    .setLineSpacing(2f, 1.15f)
-                                    .build()
-                                canvas.save()
-                                canvas.translate(margin, y)
-                                layout.draw(canvas)
-                                canvas.restore()
-                                y += layout.height
-                            }
-
-                            canvas.drawLine(margin, pageHeightPts - 34f, pageWidthPts - margin, pageHeightPts - 34f, footerPaint)
-                            canvas.drawText(
-                                "${TeacherProfile.POWERED_BY_ATTRIBUTION} — Hal. ${index + 1}/${pagesText.size}",
-                                margin,
-                                pageHeightPts - 20f,
-                                footerPaint
-                            )
-                            pdfDoc.finishPage(page)
+                        if (cancellationSignal?.isCanceled == true) {
+                            callback.onWriteCancelled()
+                            return
                         }
-
+                        pdfDoc = render(pageWidthPts, pageHeightPts)
                         FileOutputStream(destination.fileDescriptor).use { out ->
                             pdfDoc.writeTo(out)
                         }
@@ -187,7 +467,7 @@ object DocumentExporter {
                     } catch (e: Exception) {
                         callback.onWriteFailed(e.localizedMessage)
                     } finally {
-                        pdfDoc.close()
+                        pdfDoc?.close()
                     }
                 }
             },

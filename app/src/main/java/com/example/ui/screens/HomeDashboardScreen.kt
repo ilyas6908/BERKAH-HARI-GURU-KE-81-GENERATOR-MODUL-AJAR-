@@ -36,12 +36,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Diversity3
@@ -49,6 +52,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderCopy
+import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.School
@@ -85,6 +89,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.R
 import com.example.data.backup.LocalBackupEntry
+import com.example.data.model.AiStudioTab
 import com.example.data.model.CloudBackupSnapshot
 import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
@@ -104,9 +109,13 @@ fun HomeDashboardScreen(
     userEmail: String?,
     userName: String?,
     onSelectMenuForGeneration: (DocType) -> Unit,
+    onNavigateToLessonPlan: () -> Unit,
+    onOpenAiStudioTab: (AiStudioTab) -> Unit = {},
     onNavigateToGenerator: () -> Unit,
     onNavigateToCollection: () -> Unit,
     onNavigateToBackup: () -> Unit,
+    activeDraftsCount: Int = 0,
+    onNavigateToProgress: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -116,6 +125,8 @@ fun HomeDashboardScreen(
     val docCountsByType = remember(docs) {
         docs.groupingBy { it.safeDocType() }.eachCount()
     }
+    val rppCount = docCountsByType[DocType.MODUL_AJAR] ?: 0
+    val lkpdCount = docCountsByType[DocType.LKPD] ?: 0
     var showGuideExpanded by remember { mutableStateOf(false) }
 
     BoxWithConstraints(
@@ -164,6 +175,218 @@ fun HomeDashboardScreen(
                     onNavigateToCollection = onNavigateToCollection,
                     onNavigateToBackup = onNavigateToBackup
                 )
+            }
+
+            item {
+                Card(
+                    onClick = onNavigateToProgress,
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("quick_action_progress")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.tertiary,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Filled.Analytics,
+                                    contentDescription = "Dashboard Progres & Analitik",
+                                    tint = MaterialTheme.colorScheme.onTertiary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            DocTypeBadge(text = "GRAFIK & ANALITIK • REAL-TIME")
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Dashboard Progres RPP+ & LKPD",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "$rppCount RPP+ • $lkpdCount LKPD dibuat • $activeDraftsCount draf aktif",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "Buka Dashboard Progres",
+                            tint = MaterialTheme.colorScheme.tertiary
+                        )
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    onClick = { onOpenAiStudioTab(AiStudioTab.LKPD_PRO) },
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("quick_action_lkpd")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Filled.Brush,
+                                    contentDescription = "LKPD Pro+ Bergambar",
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            DocTypeBadge(text = "LKPD KEREN • GAMBAR ANIMASI AI")
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Studio LKPD Pro+ Bergambar Tema",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Buat LKPD profesional dengan ilustrasi animasi sesuai materi & cetak PDF berkop sekolah",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "Buka LKPD Pro+",
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    WorkspaceActionTile(
+                        title = "Ilustrasi",
+                        subtitle = "Gambar Materi",
+                        icon = Icons.Filled.Brush,
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        onClick = { onOpenAiStudioTab(AiStudioTab.ILLUSTRATION) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_illustration")
+                    )
+                    WorkspaceActionTile(
+                        title = "Chat Guru",
+                        subtitle = "Asisten AI",
+                        icon = Icons.AutoMirrored.Filled.Chat,
+                        containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        onClick = { onOpenAiStudioTab(AiStudioTab.TEACHER_CHAT) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_chat")
+                    )
+                    WorkspaceActionTile(
+                        title = "Dikte Suara",
+                        subtitle = "Transkrip AI",
+                        icon = Icons.Filled.GraphicEq,
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        onClick = { onOpenAiStudioTab(AiStudioTab.VOICE_DICTATION) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("quick_action_voice")
+                    )
+                }
+            }
+
+            item {
+                Card(
+                    onClick = onNavigateToLessonPlan,
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.32f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("quick_action_lesson_plan")
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.secondary,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier.size(48.dp)
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(
+                                    imageVector = Icons.Filled.AutoStories,
+                                    contentDescription = "Studio RPP+ Terstruktur",
+                                    tint = MaterialTheme.colorScheme.onSecondary,
+                                    modifier = Modifier.size(24.dp)
+                                )
+                            }
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            DocTypeBadge(text = "MODUL BARU • TEMPLATE RPP+")
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text(
+                                text = "Studio RPP+ Terstruktur (Deep Learning)",
+                                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Template komponen Tujuan, Kegiatan (Memahami-Mengaplikasi-Merefleksi) & Asesmen KKTP",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                            contentDescription = "Buka Studio RPP+",
+                            tint = MaterialTheme.colorScheme.secondary
+                        )
+                    }
+                }
             }
 
             item {

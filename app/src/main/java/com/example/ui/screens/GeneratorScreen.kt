@@ -487,10 +487,21 @@ fun GeneratorScreen(
 
                                 OutlinedButton(
                                     onClick = {
-                                        DocumentExporter.printOrSavePdf(
+                                        val metadataRows = listOf(
+                                            "Mata Pelajaran" to formState.subject.ifBlank { "-" },
+                                            "Jenjang / Fase" to "${currentPreset.level} • ${currentPreset.phase}",
+                                            "Kelas / Semester" to formState.grade.ifBlank { "-" },
+                                            "Alokasi Waktu" to formState.duration.ifBlank { "-" },
+                                            "Topik Materi" to formState.topic.ifBlank { "-" },
+                                            "Model Pedagogis" to formState.pedagogicalModel
+                                        )
+                                        DocumentExporter.printMarkdownDocumentPdf(
                                             context = context,
-                                            title = "${formState.docType.shortLabel} - ${formState.topic}",
-                                            content = aiState.text
+                                            title = "${formState.docType.shortLabel}: ${formState.topic}",
+                                            docTypeLabel = formState.docType.label,
+                                            metadataRows = metadataRows,
+                                            markdown = aiState.text,
+                                            profile = profile
                                         )
                                     },
                                     shape = RoundedCornerShape(12.dp),
@@ -501,6 +512,41 @@ fun GeneratorScreen(
                                     Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Cetak / PDF")
+                                }
+
+                                OutlinedButton(
+                                    onClick = {
+                                        val metadataRows = listOf(
+                                            "Mata Pelajaran" to formState.subject.ifBlank { "-" },
+                                            "Jenjang / Fase" to "${currentPreset.level} • ${currentPreset.phase}",
+                                            "Kelas / Semester" to formState.grade.ifBlank { "-" },
+                                            "Alokasi Waktu" to formState.duration.ifBlank { "-" },
+                                            "Topik Materi" to formState.topic.ifBlank { "-" },
+                                            "Model Pedagogis" to formState.pedagogicalModel
+                                        )
+                                        DocumentExporter.shareMarkdownDocumentPdf(
+                                            context = context,
+                                            title = "${formState.docType.shortLabel}: ${formState.topic}",
+                                            docTypeLabel = formState.docType.label,
+                                            metadataRows = metadataRows,
+                                            markdown = aiState.text,
+                                            profile = profile
+                                        ).onFailure { err ->
+                                            Toast.makeText(
+                                                context,
+                                                err.localizedMessage ?: "Gagal membuat file PDF",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    shape = RoundedCornerShape(12.dp),
+                                    modifier = Modifier
+                                        .heightIn(min = 48.dp)
+                                        .testTag("share_pdf_generated_button")
+                                ) {
+                                    Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Ekspor File PDF")
                                 }
 
                                 OutlinedButton(
