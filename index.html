@@ -2,9 +2,20 @@
 <html lang="id" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>AjarMerdeka — SMPN 1 Gondang Kab. Mojokerto</title>
-  <meta name="description" content="Generator perangkat mengajar sesuai Kurikulum Merdeka dan Deep Learning Kemendikdasmen untuk SMPN 1 Gondang Kab. Mojokerto." />
+  <meta name="description" content="Generator perangkat mengajar sesuai Kurikulum Merdeka dan Deep Learning Kemendikdasmen untuk SMPN 1 Gondang Kab. Mojokerto. Bisa diinstal di HP, Tablet, PC, Laptop, iOS, iPad, dan Mac." />
+  <meta name="theme-color" content="#0d4f4b" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#081110" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AjarMerdeka" />
+  <meta name="msapplication-TileColor" content="#0d4f4b" />
+  <meta name="msapplication-TileImage" content="icons/icon-192.png" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
   <link rel="icon" type="image/jpeg" href="app/src/main/res/drawable/img_smpn1_gondang_logo.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1060,7 +1071,7 @@
     }
 
     @media print {
-      .wa-widget, .theme-toggle, .cal-nav-btn, .agenda-form, .btn-delete { display: none !important; }
+      .wa-widget, .theme-toggle, .cal-nav-btn, .agenda-form, .btn-delete, .install-modal-backdrop, .install-btn { display: none !important; }
       .topbar { position: static; background: #fff !important; border-bottom: 1px solid #cbd5e1; }
       body { background: #fff !important; color: #0f172a !important; }
       footer {
@@ -1070,6 +1081,149 @@
         page-break-inside: avoid;
       }
       footer strong { color: #0f172a !important; }
+    }
+
+    /* Multi-Device Safe Area Insets (iPhone Notch, Dynamic Island, iPad, Foldable) */
+    body {
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+
+    .topbar {
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .wa-widget {
+      right: calc(22px + env(safe-area-inset-right));
+      bottom: calc(22px + env(safe-area-inset-bottom));
+    }
+
+    .install-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      cursor: pointer;
+      border: none;
+      background: linear-gradient(135deg, #14b8a6, #0d9488);
+      color: #03221f;
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 800;
+      padding: 8px 14px;
+      border-radius: 999px;
+      transition: transform 0.15s ease, box-shadow 0.2s ease;
+    }
+
+    .install-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 20px rgba(20, 184, 166, 0.35);
+    }
+
+    .install-btn.is-installed {
+      background: var(--surface-soft);
+      color: var(--accent);
+      border: 1px solid var(--border-strong);
+      box-shadow: none;
+    }
+
+    .devices-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .device-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--card-shadow);
+      transition: var(--transition), transform 0.2s ease;
+    }
+
+    .device-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
+    }
+
+    .device-badge {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--pill-bg);
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 8px;
+    }
+
+    .device-card h3 {
+      font-size: 1rem;
+      margin-bottom: 4px;
+    }
+
+    .device-card p {
+      font-size: 0.84rem;
+      color: var(--text-muted);
+    }
+
+    .install-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .install-modal-backdrop.is-open {
+      display: flex;
+    }
+
+    .install-modal {
+      width: 100%;
+      max-width: 480px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border-strong);
+      border-radius: 24px;
+      padding: 24px;
+      box-shadow: 0 28px 60px rgba(0, 0, 0, 0.45);
+    }
+
+    .install-modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .install-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 14px 0 18px;
+    }
+
+    .install-steps li {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+
+    @media (max-width: 920px) {
+      .devices-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    @media (max-width: 560px) {
+      .devices-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -1087,7 +1241,15 @@
         <a class="nav-link" href="#statistik">Statistik</a>
         <a class="nav-link" href="#agenda">Agenda</a>
         <a class="nav-link" href="#fitur">Fitur</a>
-        <a class="nav-link" href="#avatar">Avatar</a>
+        <a class="nav-link" href="#instal">Instal</a>
+        <button id="installTopBtn" class="install-btn" type="button" aria-label="Instal aplikasi ke perangkat">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span id="installTopLabel">Instal App</span>
+        </button>
         <button id="themeToggleBtn" class="theme-toggle" type="button" aria-label="Ganti mode terang atau gelap">
           <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79z"/>
@@ -1128,8 +1290,9 @@
             SMPN 1 Gondang Kab. Mojokerto. Kelola RPP+, LKPD Pro+, ilustrasi materi, ekspor PDF berkop sekolah, serta agenda harian dalam satu ekosistem modern.
           </p>
           <div class="hero-cta-row">
-            <a href="#agenda" class="btn-primary">Buka Kalender &amp; Agenda</a>
-            <a href="#fitur" class="btn-secondary">Lihat Fitur Unggulan</a>
+            <button id="installHeroBtn" type="button" class="btn-primary">Instal di Perangkat Ini</button>
+            <a href="#agenda" class="btn-secondary">Buka Kalender &amp; Agenda</a>
+            <a href="#instal" class="btn-secondary">Panduan Multi-Device</a>
           </div>
         </div>
       </div>
@@ -1348,7 +1511,50 @@
         </div>
       </div>
     </section>
+    <!-- Multi-Device PWA Install Section -->
+    <section id="instal">
+      <div class="section-head">
+        <div class="section-kicker">PWA Multi-Device • Offline Siap</div>
+        <h2 class="section-title">Instal di Semua Perangkat</h2>
+        <p class="section-sub">AjarMerdeka mendukung instalasi sebagai aplikasi mandiri (standalone) lengkap dengan ikon layar utama dan cache offline.</p>
+      </div>
+
+      <div class="devices-grid">
+        <article class="device-card">
+          <span class="device-badge">Android HP &amp; Tablet</span>
+          <h3>Chrome / Edge / Samsung Internet</h3>
+          <p>Klik <strong>Instal App</strong> atau menu <strong>⋮ → Instal aplikasi / Tambahkan ke Layar utama</strong>. File APK/AAB Android juga tersedia langsung dari proyek ini.</p>
+        </article>
+        <article class="device-card">
+          <span class="device-badge">iPhone (iOS) &amp; iPad</span>
+          <h3>Safari (Add to Home Screen)</h3>
+          <p>Buka di Safari, ketuk tombol <strong>Bagikan (Share)</strong>, lalu pilih <strong>Tambah ke Layar Utama (Add to Home Screen)</strong> untuk ikon penuh layar.</p>
+        </article>
+        <article class="device-card">
+          <span class="device-badge">PC, Laptop &amp; Mac</span>
+          <h3>Windows, Linux &amp; macOS</h3>
+          <p>Di Chrome/Edge klik ikon instal di bilah alamat. Di <strong>Safari macOS</strong> pilih menu <strong>File → Add to Dock…</strong> agar tampil seperti aplikasi Mac.</p>
+        </article>
+      </div>
+      <div style="margin-top:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+        <button id="installSectionBtn" type="button" class="btn-primary">Instal Aplikasi Sekarang</button>
+        <span id="pwaStatusText" style="font-size:0.86rem;color:var(--text-muted);">Mendukung mode offline &amp; layar penuh.</span>
+      </div>
+    </section>
   </main>
+
+  <!-- Install Guide Modal (for iOS / iPadOS / macOS Safari & manual fallback) -->
+  <div id="installModalBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="installModalTitle">
+    <div class="install-modal">
+      <div class="install-modal-head">
+        <h3 id="installModalTitle">Cara Instal AjarMerdeka</h3>
+        <button id="installModalClose" class="wa-close-btn" type="button" aria-label="Tutup panduan instalasi">&times;</button>
+      </div>
+      <p id="installModalIntro" style="font-size:0.9rem;color:var(--text-muted);"></p>
+      <ul id="installModalSteps" class="install-steps"></ul>
+      <button id="installModalDone" type="button" class="btn-primary" style="width:100%;justify-content:center;">Mengerti</button>
+    </div>
+  </div>
 
   <footer>
     <div class="container">
@@ -1698,6 +1904,137 @@
       if (footerAttribution) {
         footerAttribution.textContent = "AjarMerdeka by Ilyas Auliya Alqarany @" + new Date().getFullYear();
       }
+
+      // 7. Multi-Device PWA Install Flow & Service Worker
+      if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+        window.addEventListener("load", function () {
+          navigator.serviceWorker.register("sw.js").catch(function () {});
+        });
+      }
+
+      let deferredPrompt = null;
+      const installBtns = [
+        document.getElementById("installTopBtn"),
+        document.getElementById("installHeroBtn"),
+        document.getElementById("installSectionBtn")
+      ].filter(Boolean);
+      const installTopLabel = document.getElementById("installTopLabel");
+      const pwaStatusText = document.getElementById("pwaStatusText");
+      const modalBackdrop = document.getElementById("installModalBackdrop");
+      const modalTitle = document.getElementById("installModalTitle");
+      const modalIntro = document.getElementById("installModalIntro");
+      const modalSteps = document.getElementById("installModalSteps");
+      const modalClose = document.getElementById("installModalClose");
+      const modalDone = document.getElementById("installModalDone");
+
+      function isStandalone() {
+        return (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+      }
+
+      function markInstalled() {
+        if (installTopLabel) installTopLabel.textContent = "Terinstal";
+        const topBtn = document.getElementById("installTopBtn");
+        if (topBtn) topBtn.classList.add("is-installed");
+        if (pwaStatusText) pwaStatusText.textContent = "Aplikasi sudah terinstal di perangkat ini.";
+      }
+
+      if (isStandalone()) {
+        markInstalled();
+      }
+
+      window.addEventListener("beforeinstallprompt", function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        if (pwaStatusText) pwaStatusText.textContent = "Siap diinstal langsung ke perangkat Anda.";
+      });
+
+      window.addEventListener("appinstalled", function () {
+        deferredPrompt = null;
+        markInstalled();
+      });
+
+      function openInstallGuide() {
+        const ua = navigator.userAgent || "";
+        const isIPad = /iPad/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        const isIOS = /iPhone|iPod/.test(ua) || isIPad;
+        const isMac = /Macintosh/.test(ua) && !isIPad;
+        const isSafari = /Safari/.test(ua) && !/Chrome|Chromium|Edg|CriOS|FxiOS/.test(ua);
+
+        modalSteps.textContent = "";
+        let steps = [];
+
+        if (isIOS) {
+          modalTitle.textContent = isIPad ? "Instal di iPad (iPadOS)" : "Instal di iPhone (iOS)";
+          modalIntro.textContent = "Tambahkan AjarMerdeka ke layar utama lewat Safari agar terbuka penuh layar seperti aplikasi native.";
+          steps = [
+            "1. Pastikan halaman ini dibuka menggunakan browser Safari.",
+            "2. Ketuk ikon Bagikan (kotak dengan panah ke atas).",
+            "3. Gulir dan pilih Tambah ke Layar Utama (Add to Home Screen).",
+            "4. Ketuk Tambah (Add) di pojok kanan atas."
+          ];
+        } else if (isMac && isSafari) {
+          modalTitle.textContent = "Instal di Mac (Safari macOS)";
+          modalIntro.textContent = "Simpan AjarMerdeka langsung ke Dock macOS Anda.";
+          steps = [
+            "1. Pada menu bar Safari di bagian atas layar, klik menu File.",
+            "2. Pilih Add to Dock… (Tambahkan ke Dock…).",
+            "3. Klik Add untuk menampilkan ikon AjarMerdeka di Dock."
+          ];
+        } else {
+          modalTitle.textContent = "Instal di HP, Tablet, PC, atau Mac";
+          modalIntro.textContent = "Gunakan Chrome, Edge, atau Safari terbaru untuk instalasi mandiri.";
+          steps = [
+            "Android HP/Tablet: Ketuk menu titik tiga (⋮) lalu pilih Instal aplikasi / Tambahkan ke Layar utama.",
+            "Windows / Linux / Mac (Chrome & Edge): Klik ikon komputer/instal (+) di sisi kanan bilah alamat.",
+            "iPhone / iPad (Safari): Ketuk ikon Bagikan lalu pilih Tambah ke Layar Utama.",
+            "Mac (Safari): Pilih menu File → Add to Dock…"
+          ];
+        }
+
+        steps.forEach(function (text) {
+          const li = document.createElement("li");
+          li.textContent = text;
+          modalSteps.appendChild(li);
+        });
+
+        modalBackdrop.classList.add("is-open");
+      }
+
+      function closeInstallGuide() {
+        modalBackdrop.classList.remove("is-open");
+      }
+
+      installBtns.forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          if (isStandalone()) {
+            openInstallGuide();
+            return;
+          }
+          if (deferredPrompt) {
+            deferredPrompt.prompt();
+            try {
+              const choice = await deferredPrompt.userChoice;
+              if (choice && choice.outcome === "accepted") {
+                markInstalled();
+              }
+            } catch (e) {}
+            deferredPrompt = null;
+          } else {
+            openInstallGuide();
+          }
+        });
+      });
+
+      if (modalClose) modalClose.addEventListener("click", closeInstallGuide);
+      if (modalDone) modalDone.addEventListener("click", closeInstallGuide);
+      if (modalBackdrop) {
+        modalBackdrop.addEventListener("click", function (e) {
+          if (e.target === modalBackdrop) closeInstallGuide();
+        });
+      }
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape") closeInstallGuide();
+      });
     })();
   </script>
 </body>

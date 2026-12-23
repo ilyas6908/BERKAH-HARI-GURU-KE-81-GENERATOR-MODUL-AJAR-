@@ -1,0 +1,58 @@
+{
+  "id": "./",
+  "name": "AjarMerdeka — SMPN 1 Gondang",
+  "short_name": "AjarMerdeka",
+  "description": "Generator perangkat mengajar Kurikulum Merdeka & Deep Learning untuk SMPN 1 Gondang Kab. Mojokerto. Dapat diinstal di HP, Tablet, PC, Laptop, iOS, iPad, dan Mac.",
+  "lang": "id",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#081110",
+  "theme_color": "#0d4f4b",
+  "categories": ["education", "productivity"],
+  "icons": [
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Kalender & Agenda",
+      "short_name": "Agenda",
+      "description": "Buka kalender interaktif dan catatan agenda sekolah",
+      "url": "./#agenda",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Fitur Unggulan",
+      "short_name": "Fitur",
+      "description": "Lihat modul RPP+, LKPD Pro+, dan ekspor PDF",
+      "url": "./#fitur",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Avatar Initials",
+      "short_name": "Avatar",
+      "description": "Buka generator inisial avatar real-time",
+      "url": "./#avatar",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
