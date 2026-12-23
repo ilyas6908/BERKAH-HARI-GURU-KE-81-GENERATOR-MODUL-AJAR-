@@ -245,6 +245,6 @@ object LessonPlanMarkdownFormatter {
         appendLine("- **Guru Mata Pelajaran**: ${profile.teacherName} (NIP. ${profile.nip})")
         appendLine()
         appendLine("---")
-        appendLine("*${TeacherProfile.POWERED_BY_ATTRIBUTION}*")
+        appendLine("*${TeacherProfile.footerAttribution()}*")
     }
 }

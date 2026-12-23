@@ -1058,6 +1058,19 @@
       .stats-grid { grid-template-columns: 1fr; }
       .agenda-form-row { grid-template-columns: 1fr; }
     }
+
+    @media print {
+      .wa-widget, .theme-toggle, .cal-nav-btn, .agenda-form, .btn-delete { display: none !important; }
+      .topbar { position: static; background: #fff !important; border-bottom: 1px solid #cbd5e1; }
+      body { background: #fff !important; color: #0f172a !important; }
+      footer {
+        padding: 16px 0 8px !important;
+        border-top: 1px solid #94a3b8 !important;
+        color: #334155 !important;
+        page-break-inside: avoid;
+      }
+      footer strong { color: #0f172a !important; }
+    }
   </style>
 </head>
 <body>

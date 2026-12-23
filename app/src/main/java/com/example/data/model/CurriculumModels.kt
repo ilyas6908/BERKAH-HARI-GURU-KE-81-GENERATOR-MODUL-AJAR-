@@ -88,6 +88,11 @@ data class TeacherProfile(
         const val DEFAULT_PRINCIPAL_NIP = "196812071997031003"
         const val POWERED_BY_ATTRIBUTION = "Powered by Ilyas Auliya Alqarany @2026"
 
+        fun footerAttribution(appName: String = "AjarMerdeka"): String {
+            val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+            return "$appName by Ilyas Auliya Alqarany @$year"
+        }
+
         fun sampleDefault(userId: String = ""): TeacherProfile = TeacherProfile(
             userId = userId,
             teacherName = DEFAULT_TEACHER_NAME,

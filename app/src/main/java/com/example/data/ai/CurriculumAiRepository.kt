@@ -173,7 +173,7 @@ Sertakan blok **Lembar Pengesahan** rapi dengan dua kolom teks sejajar atau ters
 - Guru Mata Pelajaran / Kelas: ${req.profile.teacherName} (NIP. ${req.profile.nip})
 Dan akhiri dokumen dengan baris footer persis berikut:
 `---`
-`*${TeacherProfile.POWERED_BY_ATTRIBUTION}*`
+`*${TeacherProfile.footerAttribution()}*`
         """.trimIndent()
     }
 }

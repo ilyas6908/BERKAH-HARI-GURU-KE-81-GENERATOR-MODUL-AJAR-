@@ -182,7 +182,7 @@ object DocumentExporter {
 
             canvas.drawLine(margin, heightPts - 34f, widthPts - margin, heightPts - 34f, subPaint)
             canvas.drawText(
-                "${TeacherProfile.POWERED_BY_ATTRIBUTION} — Poster Media Ajar",
+                "${TeacherProfile.footerAttribution()} — Poster Media Ajar",
                 margin,
                 heightPts - 20f,
                 subPaint

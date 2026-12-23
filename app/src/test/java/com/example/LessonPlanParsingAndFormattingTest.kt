@@ -111,7 +111,7 @@ class LessonPlanParsingAndFormattingTest {
         assertTrue(markdown.contains("Komponen Tujuan Pembelajaran (Objectives)"))
         assertTrue(markdown.contains("Komponen Kegiatan Pembelajaran Deep Learning (Activities)"))
         assertTrue(markdown.contains("Komponen Asesmen & Rubrik KKTP (Assessments)"))
-        assertTrue(markdown.contains("Powered by Ilyas Auliya Alqarany @2026"))
+        assertTrue(markdown.contains(TeacherProfile.footerAttribution()))
         assertTrue(markdown.contains("Subai, S.Pd."))
         assertTrue(markdown.contains("Ilyas, S.Pd."))
     }

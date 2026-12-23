@@ -305,7 +305,7 @@ object LkpdMarkdownFormatter {
         sb.appendLine("- **Guru Mata Pelajaran:** ${profile.teacherName} (NIP. ${profile.nip})")
         sb.appendLine()
         sb.appendLine("---")
-        sb.appendLine("*${TeacherProfile.POWERED_BY_ATTRIBUTION}*")
+        sb.appendLine("*${TeacherProfile.footerAttribution()}*")
         return sb.toString().trim()
     }
 }

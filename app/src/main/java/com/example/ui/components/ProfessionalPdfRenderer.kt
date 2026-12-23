@@ -576,9 +576,8 @@ object ProfessionalPdfRenderer {
                 color = RULE_GRAY
             }
             canvas.drawLine(margin, footerLineY, pageWidthPts - margin, footerLineY, rule)
-            val currentYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
             canvas.drawText(
-                "AjarMerdeka by Ilyas Auliya Alqarany @$currentYear — Hal. $pageNum",
+                "${TeacherProfile.footerAttribution()} — Hal. $pageNum",
                 margin,
                 pageHeightPts - 18f,
                 kopSubPaint

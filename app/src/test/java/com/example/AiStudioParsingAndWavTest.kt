@@ -80,7 +80,7 @@ class AiStudioParsingAndWavTest {
         assertTrue(md.contains("20502646"))
         assertTrue(md.contains("Subai, S.Pd."))
         assertTrue(md.contains("Ilyas, S.Pd."))
-        assertTrue(md.contains(TeacherProfile.POWERED_BY_ATTRIBUTION))
+        assertTrue(md.contains(TeacherProfile.footerAttribution()))
     }
 
     @Test
