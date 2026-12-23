@@ -276,8 +276,8 @@ fun TypingHeroBanner(
 }
 
 /**
- * Linear Magic Border container with a continuously rotating sweep/conic-gradient rim
- * around a thin dark card.
+ * Linear Magic Border container with a continuously rotating dual-arc sweep/conic-gradient
+ * light beam gliding smoothly around a sleek, thin dark card rim.
  */
 @Composable
 fun LinearMagicBorderCard(
@@ -286,14 +286,16 @@ fun LinearMagicBorderCard(
     description: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 20.dp
+    cornerRadius: Dp = 20.dp,
+    borderWidth: Dp = 1.5.dp,
+    animationDurationMs: Int = 4400
 ) {
     val infiniteTransition = rememberInfiniteTransition(label = "magic_border")
     val angle by infiniteTransition.animateFloat(
         initialValue = 0f,
         targetValue = 360f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 5200, easing = LinearEasing),
+            animation = tween(durationMillis = animationDurationMs, easing = LinearEasing),
             repeatMode = RepeatMode.Restart
         ),
         label = "magic_angle"
@@ -301,26 +303,35 @@ fun LinearMagicBorderCard(
 
     val magicColors = remember {
         listOf(
-            Color(0x246ED3C8),
-            Color(0x246ED3C8),
-            Color(0xFF6ED3C8),
+            Color(0x006ED3C8),
+            Color(0x006ED3C8),
+            Color(0x5538BDF8),
             Color(0xFF38BDF8),
-            Color(0xFFC084FC),
-            Color(0xFFFBBF24),
-            Color(0x246ED3C8)
+            Color(0xFFF0FDFA), // Bright specular core
+            Color(0xFFA78BFA),
+            Color(0xAAFBBF24),
+            Color(0x006ED3C8),
+            Color(0x006ED3C8),
+            Color(0x4438BDF8),
+            Color(0xCC6ED3C8),
+            Color(0x006ED3C8)
         )
     }
 
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(cornerRadius),
-        color = Color.Transparent,
+    Box(
         modifier = modifier
             .fillMaxWidth()
+            .shadow(
+                elevation = 10.dp,
+                shape = RoundedCornerShape(cornerRadius),
+                ambientColor = Color(0xFF38BDF8).copy(alpha = 0.25f),
+                spotColor = Color(0xFF6ED3C8).copy(alpha = 0.3f)
+            )
             .clip(RoundedCornerShape(cornerRadius))
+            .background(Color(0x18FFFFFF))
             .drawBehind {
                 rotate(degrees = angle) {
-                    val radius = size.maxDimension * 1.15f
+                    val radius = size.maxDimension * 1.2f
                     drawCircle(
                         brush = Brush.sweepGradient(
                             colors = magicColors,
@@ -331,46 +342,67 @@ fun LinearMagicBorderCard(
                     )
                 }
             }
-            .padding(1.8.dp)
+            .padding(borderWidth)
             .testTag("linear_magic_border_card")
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(cornerRadius - 1.5.dp))
-                .background(
-                    Brush.linearGradient(
-                        listOf(Color(0xFF0A1514), Color(0xFF10201E))
-                    )
-                )
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(cornerRadius - borderWidth),
+            color = Color.Transparent,
+            border = BorderStroke(0.5.dp, Color.White.copy(alpha = 0.08f)),
+            modifier = Modifier.fillMaxWidth()
         ) {
-            Surface(
-                color = Color(0xFF6ED3C8).copy(alpha = 0.14f),
-                shape = RoundedCornerShape(999.dp),
-                border = BorderStroke(1.dp, Color(0xFF6ED3C8).copy(alpha = 0.35f))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(
+                        Brush.linearGradient(
+                            listOf(Color(0xFF090E12), Color(0xFF0E171D))
+                        )
+                    )
+                    .drawBehind {
+                        drawCircle(
+                            brush = Brush.radialGradient(
+                                colors = listOf(
+                                    Color(0xFF38BDF8).copy(alpha = 0.14f),
+                                    Color.Transparent
+                                ),
+                                center = Offset(size.width * 0.9f, size.height * 0.1f),
+                                radius = size.maxDimension * 0.6f
+                            ),
+                            center = Offset(size.width * 0.9f, size.height * 0.1f),
+                            radius = size.maxDimension * 0.6f
+                        )
+                    }
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
+                Surface(
+                    color = Color(0xFF6ED3C8).copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(999.dp),
+                    border = BorderStroke(1.dp, Color(0xFF6ED3C8).copy(alpha = 0.38f))
+                ) {
+                    Text(
+                        text = tag,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontFamily = CodeMonoFontFamily,
+                            fontWeight = FontWeight.SemiBold
+                        ),
+                        color = Color(0xFF9FF0E7),
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                    )
+                }
                 Text(
-                    text = tag,
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFamily = CodeMonoFontFamily,
-                        fontWeight = FontWeight.SemiBold
-                    ),
-                    color = Color(0xFF6ED3C8),
-                    modifier = Modifier.padding(horizontal = 9.dp, vertical = 3.dp)
+                    text = title,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    color = Color(0xFFF0F9F8)
+                )
+                Text(
+                    text = description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFFA6BFBB)
                 )
             }
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                color = Color(0xFFEAF4F2)
-            )
-            Text(
-                text = description,
-                style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFFA6BFBB)
-            )
         }
     }
 }
