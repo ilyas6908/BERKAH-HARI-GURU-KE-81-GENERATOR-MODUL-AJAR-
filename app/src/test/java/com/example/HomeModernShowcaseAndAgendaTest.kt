@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import com.example.data.agenda.AgendaEntryType
 import com.example.data.agenda.CalendarAgendaItem
 import com.example.data.agenda.CalendarDateUtils
@@ -93,14 +95,37 @@ class HomeModernShowcaseAndAgendaTest {
     }
 
     @Test
-    fun `floating whatsapp CTA opens and closes greeting bubble`() {
+    fun `floating whatsapp CTA shows admin 08315882350 and opens and closes greeting bubble`() {
+        val url = com.example.ui.components.buildAdminWhatsAppUrl()
+        assertTrue(url.startsWith("https://wa.me/628315882350?text="))
+        assertEquals("08315882350", com.example.ui.components.ADMIN_WHATSAPP_DISPLAY)
+
         composeTestRule.setContent {
             AjarMerdekaTheme {
                 FloatingWhatsAppCta()
             }
         }
+        composeTestRule.onNodeWithTag("whatsapp_admin_badge").assertIsDisplayed()
+        val initialLeft = composeTestRule.onNodeWithTag("whatsapp_drag_handle").fetchSemanticsNode().boundsInRoot.left
+        val initialTop = composeTestRule.onNodeWithTag("whatsapp_drag_handle").fetchSemanticsNode().boundsInRoot.top
+
+        // Drag up-left and confirm the bubble moves from its initial bottom-right position
+        composeTestRule.onNodeWithTag("whatsapp_drag_handle").performTouchInput {
+            swipe(
+                start = center,
+                end = androidx.compose.ui.geometry.Offset(center.x - 120f, center.y - 160f),
+                durationMillis = 300
+            )
+        }
+        composeTestRule.waitForIdle()
+        val movedBounds = composeTestRule.onNodeWithTag("whatsapp_drag_handle").fetchSemanticsNode().boundsInRoot
+        assertTrue("Expected bubble to move left", movedBounds.left < initialLeft - 20f)
+        assertTrue("Expected bubble to move up", movedBounds.top < initialTop - 20f)
+
         composeTestRule.onNodeWithTag("whatsapp_fab_button").performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onNodeWithTag("whatsapp_greeting_bubble").assertIsDisplayed()
+        composeTestRule.onNodeWithText("08315882350").assertIsDisplayed()
         composeTestRule.onNodeWithTag("whatsapp_close_button").performClick()
         composeTestRule.waitForIdle()
     }

@@ -17,6 +17,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -25,20 +26,26 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.OpenWith
 import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -53,6 +60,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -70,7 +78,10 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -818,38 +829,113 @@ fun InfiniteLogoSlider(
     }
 }
 
+const val ADMIN_WHATSAPP_DISPLAY = "08315882350"
+const val ADMIN_WHATSAPP_E164 = "628315882350"
+
+fun buildAdminWhatsAppUrl(
+    message: String = "Halo Admin AjarMerdeka ($ADMIN_WHATSAPP_DISPLAY) SMPN 1 Gondang, saya ingin bertanya."
+): String = "https://wa.me/$ADMIN_WHATSAPP_E164?text=" + Uri.encode(message)
+
 /**
- * Floating WhatsApp CTA pinned bottom-right with an interactive greeting bubble toggle.
+ * Draggable Floating WhatsApp CTA attached with Admin number (08315882350).
+ * Position is held strictly in-memory so closing/restarting the app resets it to bottom-right.
  */
 @Composable
 fun FloatingWhatsAppCta(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    adminPhoneDisplay: String = ADMIN_WHATSAPP_DISPLAY
 ) {
     val context = LocalContext.current
-    var isOpen by remember { mutableStateOf(false) }
+    val density = LocalDensity.current
 
-    Column(
-        modifier = modifier,
-        horizontalAlignment = Alignment.End,
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+    // Strictly in-memory state (not saved to SharedPreferences/DataStore/rememberSaveable)
+    // so the bubble always returns to bottom-right when the app is closed and reopened.
+    var isOpen by remember { mutableStateOf(false) }
+    var offsetX by remember { mutableFloatStateOf(0f) }
+    var offsetY by remember { mutableFloatStateOf(0f) }
+    var bubbleHeightPx by remember { mutableIntStateOf(with(density) { 210.dp.roundToPx() }) }
+
+    val openWhatsAppChat: () -> Unit = {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(buildAdminWhatsAppUrl()))
+        runCatching { context.startActivity(intent) }
+    }
+
+    BoxWithConstraints(
+        modifier = modifier.fillMaxSize()
     ) {
+        val marginPx = with(density) { 16.dp.toPx() }
+        val fabWidthPx = with(density) { 60.dp.toPx() }
+        val fabHeightPx = with(density) { 68.dp.toPx() } // Includes Admin pill attached at bottom
+        val bubbleWidthDp = 272.dp
+        val bubbleWidthPx = with(density) { bubbleWidthDp.toPx() }
+        val bubbleGapPx = with(density) { 10.dp.toPx() }
+
+        val containerWidthPx = with(density) { maxWidth.toPx() }
+        val containerHeightPx = with(density) { maxHeight.toPx() }
+
+        val maxLeftDragPx = (containerWidthPx - fabWidthPx - marginPx * 2f).coerceAtLeast(0f)
+        val maxUpDragPx = (containerHeightPx - fabHeightPx - marginPx * 2f).coerceAtLeast(0f)
+
+        val clampedOffsetX = offsetX.coerceIn(-maxLeftDragPx, 0f)
+        val clampedOffsetY = offsetY.coerceIn(-maxUpDragPx, 0f)
+
+        // Compute FAB bounds relative to container top-left for smart greeting bubble placement
+        val fabRightPx = containerWidthPx - marginPx + clampedOffsetX
+        val fabLeftPx = fabRightPx - fabWidthPx
+        val fabBottomPx = containerHeightPx - marginPx + clampedOffsetY
+        val fabTopPx = fabBottomPx - fabHeightPx
+
+        // Keep bubble inside container horizontally & flip below FAB if near top edge
+        val desiredBubbleLeftPx = if (fabRightPx < bubbleWidthPx + marginPx) {
+            fabLeftPx
+        } else {
+            fabRightPx - bubbleWidthPx
+        }
+        val maxBubbleLeftPx = (containerWidthPx - bubbleWidthPx - marginPx).coerceAtLeast(marginPx)
+        val bubbleLeftPx = desiredBubbleLeftPx.coerceIn(marginPx, maxBubbleLeftPx)
+
+        val hasRoomAbove = fabTopPx - bubbleGapPx - bubbleHeightPx >= marginPx
+        val desiredBubbleTopPx = if (hasRoomAbove) {
+            fabTopPx - bubbleGapPx - bubbleHeightPx
+        } else {
+            fabBottomPx + bubbleGapPx
+        }
+        val maxBubbleTopPx = (containerHeightPx - bubbleHeightPx - marginPx).coerceAtLeast(marginPx)
+        val bubbleTopPx = desiredBubbleTopPx.coerceIn(marginPx, maxBubbleTopPx)
+
+        val bubbleOffsetFromEndX = bubbleLeftPx - (containerWidthPx - bubbleWidthPx)
+        val bubbleOffsetFromBottomY = bubbleTopPx - (containerHeightPx - bubbleHeightPx)
+
+        // Interactive greeting bubble with Admin phone number
         AnimatedVisibility(
             visible = isOpen,
-            enter = fadeIn(tween(180)) + scaleIn(tween(200), initialScale = 0.9f),
-            exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.9f)
+            enter = fadeIn(tween(180)) + scaleIn(tween(200), initialScale = 0.92f),
+            exit = fadeOut(tween(150)) + scaleOut(tween(150), targetScale = 0.92f),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .offset {
+                    IntOffset(
+                        x = bubbleOffsetFromEndX.roundToInt(),
+                        y = bubbleOffsetFromBottomY.roundToInt()
+                    )
+                }
         ) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 6.dp,
-                shadowElevation = 8.dp,
-                border = BorderStroke(1.dp, Color(0xFF25D366).copy(alpha = 0.45f)),
+                shadowElevation = 10.dp,
+                border = BorderStroke(1.dp, Color(0xFF25D366).copy(alpha = 0.5f)),
                 modifier = Modifier
-                    .width(256.dp)
+                    .width(bubbleWidthDp)
+                    .heightIn(max = (maxHeight - 96.dp).coerceAtLeast(160.dp))
+                    .onSizeChanged { bubbleHeightPx = it.height }
                     .testTag("whatsapp_greeting_bubble")
             ) {
                 Column(
-                    modifier = Modifier.padding(14.dp),
+                    modifier = Modifier
+                        .verticalScroll(rememberScrollState())
+                        .padding(14.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
@@ -857,11 +943,18 @@ fun FloatingWhatsAppCta(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = "Halo! Tim AjarMerdeka",
-                            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Admin AjarMerdeka",
+                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "Online • Siap membantu guru",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = Color(0xFF16A34A)
+                            )
+                        }
                         IconButton(
                             onClick = { isOpen = false },
                             modifier = Modifier.testTag("whatsapp_close_button")
@@ -873,19 +966,71 @@ fun FloatingWhatsAppCta(
                             )
                         }
                     }
+
+                    // Attached Admin WhatsApp number chip
+                    Surface(
+                        onClick = openWhatsAppChat,
+                        shape = RoundedCornerShape(12.dp),
+                        color = Color(0xFF25D366).copy(alpha = 0.14f),
+                        border = BorderStroke(1.dp, Color(0xFF25D366).copy(alpha = 0.4f)),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("whatsapp_admin_number_chip")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Phone,
+                                contentDescription = null,
+                                tint = Color(0xFF16A34A),
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Column {
+                                Text(
+                                    text = "WhatsApp Admin",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Text(
+                                    text = adminPhoneDisplay,
+                                    style = MaterialTheme.typography.titleSmall.copy(
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontFamily = CodeMonoFontFamily
+                                    ),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                            }
+                        }
+                    }
+
                     Text(
-                        text = "Butuh bantuan membuat RPP+, LKPD Pro+, atau ekspor PDF sekolah? Hubungi kami via WhatsApp.",
+                        text = "Butuh bantuan membuat RPP+, LKPD Pro+, atau ekspor PDF sekolah? Hubungi Admin via WhatsApp.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.OpenWith,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                            modifier = Modifier.size(13.dp)
+                        )
+                        Text(
+                            text = "Geser gelembung WA untuk memindahkan posisi.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f)
+                        )
+                    }
+
                     Button(
-                        onClick = {
-                            val url = "https://wa.me/?text=" + Uri.encode(
-                                "Halo Admin AjarMerdeka SMPN 1 Gondang, saya ingin bertanya."
-                            )
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-                            runCatching { context.startActivity(intent) }
-                        },
+                        onClick = openWhatsAppChat,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = Color(0xFF25D366),
                             contentColor = Color(0xFF052E16)
@@ -895,7 +1040,7 @@ fun FloatingWhatsAppCta(
                             .testTag("whatsapp_open_chat_button")
                     ) {
                         Text(
-                            text = "Mulai Chat WhatsApp",
+                            text = "Chat Admin WhatsApp",
                             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
                         )
                     }
@@ -903,23 +1048,73 @@ fun FloatingWhatsAppCta(
             }
         }
 
-        Surface(
-            onClick = { isOpen = !isOpen },
-            shape = CircleShape,
-            color = Color(0xFF25D366),
-            shadowElevation = 8.dp,
+        // Draggable Floating WhatsApp FAB with attached "Admin" badge
+        Box(
             modifier = Modifier
-                .size(56.dp)
-                .testTag("whatsapp_fab_button")
+                .align(Alignment.BottomEnd)
+                .padding(end = 16.dp, bottom = 16.dp)
+                .offset {
+                    IntOffset(
+                        x = clampedOffsetX.roundToInt(),
+                        y = clampedOffsetY.roundToInt()
+                    )
+                }
+                .pointerInput(maxLeftDragPx, maxUpDragPx) {
+                    detectDragGestures { change, dragAmount ->
+                        change.consume()
+                        offsetX = (offsetX + dragAmount.x).coerceIn(-maxLeftDragPx, 0f)
+                        offsetY = (offsetY + dragAmount.y).coerceIn(-maxUpDragPx, 0f)
+                    }
+                }
+                .testTag("whatsapp_drag_handle"),
+            contentAlignment = Alignment.BottomCenter
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Filled.Chat,
-                    contentDescription = "Buka sapaan WhatsApp",
-                    tint = Color.White,
-                    modifier = Modifier.size(26.dp)
-                )
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Surface(
+                    onClick = { isOpen = !isOpen },
+                    shape = CircleShape,
+                    color = Color(0xFF25D366),
+                    shadowElevation = 8.dp,
+                    modifier = Modifier
+                        .size(56.dp)
+                        .testTag("whatsapp_fab_button")
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Chat,
+                            contentDescription = "Buka sapaan WhatsApp Admin $adminPhoneDisplay",
+                            tint = Color.White,
+                            modifier = Modifier.size(26.dp)
+                        )
+                    }
+                }
+
+                // Attached compact single-line Admin badge pill hugging the bottom edge of the WA bubble
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0xFF064E3B),
+                    border = BorderStroke(1.dp, Color(0xFF25D366)),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier
+                        .offset(y = (-8).dp)
+                        .testTag("whatsapp_admin_badge")
+                ) {
+                    Text(
+                        text = "Admin",
+                        maxLines = 1,
+                        softWrap = false,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        ),
+                        color = Color(0xFFECFDF5),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                    )
+                }
             }
         }
     }
 }
+

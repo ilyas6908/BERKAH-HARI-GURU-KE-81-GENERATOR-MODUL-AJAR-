@@ -1001,29 +1001,51 @@
       color: var(--text);
     }
 
-    /* Floating WhatsApp CTA */
+    /* Floating WhatsApp CTA (Draggable, resets to bottom-right on close/reload) */
     .wa-widget {
       position: fixed;
       right: 22px;
       bottom: 22px;
       z-index: 60;
-      display: flex;
+      display: inline-flex;
       flex-direction: column;
-      align-items: flex-end;
-      gap: 12px;
+      align-items: center;
+      will-change: transform;
+    }
+
+    .wa-widget.is-dragging .wa-fab {
+      cursor: grabbing;
+      transform: scale(1.06);
+      box-shadow: 0 18px 38px rgba(37, 211, 102, 0.6);
+      transition: none;
     }
 
     .wa-bubble {
-      width: 285px;
+      position: absolute;
+      right: 0;
+      bottom: calc(100% + 12px);
+      width: 290px;
+      max-width: calc(100vw - 24px);
       background: var(--surface);
-      border: 1px solid var(--border-strong);
+      border: 1px solid rgba(37, 211, 102, 0.48);
       border-radius: 20px;
       padding: 16px;
-      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.32);
+      box-shadow: 0 18px 44px rgba(0, 0, 0, 0.34);
       transform: translateY(12px) scale(0.95);
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .wa-widget.is-left .wa-bubble {
+      right: auto;
+      left: 0;
+    }
+
+    .wa-widget.is-below .wa-bubble {
+      bottom: auto;
+      top: calc(100% + 12px);
+      transform: translateY(-12px) scale(0.95);
     }
 
     .wa-widget.is-open .wa-bubble {
@@ -1034,29 +1056,89 @@
 
     .wa-bubble-head {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: space-between;
-      margin-bottom: 8px;
+      margin-bottom: 10px;
+      gap: 8px;
     }
 
     .wa-bubble-title {
-      font-size: 0.9rem;
-      font-weight: 700;
+      display: block;
+      font-size: 0.92rem;
+      font-weight: 800;
       color: var(--text);
+    }
+
+    .wa-bubble-status {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: #16a34a;
+      margin-top: 2px;
     }
 
     .wa-close-btn {
       border: none;
       background: transparent;
       color: var(--text-muted);
-      font-size: 1.15rem;
+      font-size: 1.25rem;
+      line-height: 1;
       cursor: pointer;
-      padding: 2px 6px;
+      padding: 4px 8px;
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 10px;
+    }
+
+    .wa-close-btn:hover {
+      background: var(--surface-alt);
+      color: var(--text);
+    }
+
+    .wa-admin-chip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: rgba(37, 211, 102, 0.14);
+      border: 1px solid rgba(37, 211, 102, 0.38);
+      text-decoration: none;
+      margin-bottom: 10px;
+      color: var(--text);
+    }
+
+    .wa-admin-chip-meta {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.25;
+    }
+
+    .wa-admin-chip-label {
+      font-size: 0.68rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .wa-admin-chip-num {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text);
     }
 
     .wa-bubble p {
-      font-size: 0.84rem;
+      font-size: 0.83rem;
       color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .wa-drag-hint {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      opacity: 0.85;
       margin-bottom: 12px;
     }
 
@@ -1074,6 +1156,17 @@
       text-decoration: none;
     }
 
+    .wa-fab-wrap {
+      position: relative;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      padding-bottom: 9px;
+      touch-action: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
     .wa-fab {
       width: 60px;
       height: 60px;
@@ -1081,12 +1174,13 @@
       border: none;
       background: #25d366;
       color: #ffffff;
-      cursor: pointer;
+      cursor: grab;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       box-shadow: 0 12px 30px rgba(37, 211, 102, 0.44);
       transition: transform 0.2s ease, box-shadow 0.2s ease;
+      touch-action: none;
     }
 
     .wa-fab:hover {
@@ -1097,6 +1191,25 @@
     .wa-fab svg {
       width: 30px;
       height: 30px;
+      pointer-events: none;
+    }
+
+    .wa-admin-pill {
+      position: absolute;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: #064e3b;
+      border: 1.5px solid #25d366;
+      color: #ecfdf5;
+      font-size: 0.65rem;
+      font-weight: 800;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      white-space: nowrap;
     }
 
     @media (max-width: 920px) {
@@ -1613,23 +1726,39 @@
     </div>
   </footer>
 
-  <!-- Floating WhatsApp CTA -->
+  <!-- Floating WhatsApp CTA (Draggable, Admin 08315882350) -->
   <div id="waWidget" class="wa-widget">
-    <div class="wa-bubble" role="dialog" aria-label="Sapaan WhatsApp">
+    <div class="wa-bubble" role="dialog" aria-label="Sapaan WhatsApp Admin">
       <div class="wa-bubble-head">
-        <span class="wa-bubble-title">Halo! Tim AjarMerdeka</span>
+        <div>
+          <span class="wa-bubble-title">Admin AjarMerdeka</span>
+          <span class="wa-bubble-status">Online • Siap membantu guru</span>
+        </div>
         <button id="waCloseBtn" class="wa-close-btn" type="button" aria-label="Tutup pesan">&times;</button>
       </div>
+      <a class="wa-admin-chip" href="https://wa.me/628315882350?text=Halo%20Admin%20AjarMerdeka%20(08315882350)%20SMPN%201%20Gondang%2C%20saya%20ingin%20bertanya." target="_blank" rel="noopener noreferrer">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="#16a34a" aria-hidden="true">
+          <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+        </svg>
+        <span class="wa-admin-chip-meta">
+          <span class="wa-admin-chip-label">WhatsApp Admin</span>
+          <span class="wa-admin-chip-num">08315882350</span>
+        </span>
+      </a>
       <p>Ada pertanyaan tentang RPP+, LKPD Pro+, atau penggunaan aplikasi SMPN 1 Gondang? Silakan kirim pesan lewat WhatsApp.</p>
-      <a class="wa-send-link" href="https://wa.me/?text=Halo%20Admin%20AjarMerdeka%20SMPN%201%20Gondang%2C%20saya%20ingin%20bertanya." target="_blank" rel="noopener noreferrer">
-        Mulai Chat WhatsApp
+      <div class="wa-drag-hint">Geser ikon WA untuk memindahkan posisi. Kembali ke kanan bawah saat aplikasi dibuka ulang.</div>
+      <a class="wa-send-link" href="https://wa.me/628315882350?text=Halo%20Admin%20AjarMerdeka%20(08315882350)%20SMPN%201%20Gondang%2C%20saya%20ingin%20bertanya." target="_blank" rel="noopener noreferrer">
+        Chat Admin WhatsApp
       </a>
     </div>
-    <button id="waFabBtn" class="wa-fab" type="button" aria-label="Buka sapaan WhatsApp" aria-expanded="false">
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.12c-.24.68-1.4 1.3-1.93 1.38-.5.08-1.12.11-1.8-.11-.42-.13-.95-.31-1.63-.6-2.87-1.24-4.74-4.13-4.88-4.32-.14-.19-1.17-1.55-1.17-2.96s.74-2.1 1-2.38c.26-.29.57-.36.76-.36h.55c.18 0 .42-.07.65.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.29 1.42.29.14.45.12.62-.07.17-.19.71-.83.9-1.12.19-.29.38-.24.64-.14.26.1 1.67.79 1.95.93.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/>
-      </svg>
-    </button>
+    <div id="waFabWrap" class="wa-fab-wrap">
+      <button id="waFabBtn" class="wa-fab" type="button" aria-label="Buka sapaan WhatsApp Admin 08315882350" aria-expanded="false">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.79 14.12c-.24.68-1.4 1.3-1.93 1.38-.5.08-1.12.11-1.8-.11-.42-.13-.95-.31-1.63-.6-2.87-1.24-4.74-4.13-4.88-4.32-.14-.19-1.17-1.55-1.17-2.96s.74-2.1 1-2.38c.26-.29.57-.36.76-.36h.55c.18 0 .42-.07.65.5.24.58.82 2 .89 2.14.07.14.12.31.02.5-.1.19-.14.31-.29.48-.14.17-.3.38-.43.51-.14.14-.29.3-.12.58.17.29.74 1.22 1.59 1.98 1.09.97 2.01 1.27 2.29 1.42.29.14.45.12.62-.07.17-.19.71-.83.9-1.12.19-.29.38-.24.64-.14.26.1 1.67.79 1.95.93.29.14.48.22.55.34.07.12.07.69-.17 1.37z"/>
+        </svg>
+      </button>
+      <span class="wa-admin-pill">Admin</span>
+    </div>
   </div>
 
   <script>
@@ -1986,19 +2115,98 @@
       renderCalendar();
       renderAgendas();
 
-      // 5. Floating WhatsApp CTA Toggle
+      // 5. Floating WhatsApp CTA Toggle & Draggable Position (in-memory only, resets to bottom-right on close/reload)
       const waWidget = document.getElementById("waWidget");
+      const waFabWrap = document.getElementById("waFabWrap");
       const waFabBtn = document.getElementById("waFabBtn");
       const waCloseBtn = document.getElementById("waCloseBtn");
+
+      let waOffsetX = 0;
+      let waOffsetY = 0;
+      let isDraggingWa = false;
+      let waDragMoved = false;
+      let startPointerX = 0;
+      let startPointerY = 0;
+      let startOffsetX = 0;
+      let startOffsetY = 0;
 
       function setWaOpen(open) {
         waWidget.classList.toggle("is-open", open);
         waFabBtn.setAttribute("aria-expanded", open ? "true" : "false");
+        updateWaOrientation();
       }
 
-      waFabBtn.addEventListener("click", function () {
+      function applyWaTransform() {
+        const margin = 12;
+        const fabW = waFabWrap.offsetWidth || 60;
+        const fabH = waFabWrap.offsetHeight || 69;
+        const minX = -(window.innerWidth - fabW - 22 - margin);
+        const minY = -(window.innerHeight - fabH - 22 - margin);
+        const maxX = Math.max(0, 22 - margin);
+        const maxY = Math.max(0, 22 - margin);
+        waOffsetX = Math.min(maxX, Math.max(minX, waOffsetX));
+        waOffsetY = Math.min(maxY, Math.max(minY, waOffsetY));
+        waWidget.style.transform = "translate3d(" + waOffsetX + "px, " + waOffsetY + "px, 0)";
+        updateWaOrientation();
+      }
+
+      function updateWaOrientation() {
+        const rect = waFabWrap.getBoundingClientRect();
+        waWidget.classList.toggle("is-left", rect.left < 250);
+        waWidget.classList.toggle("is-below", rect.top < 270);
+      }
+
+      waFabBtn.addEventListener("pointerdown", function (e) {
+        if (e.button !== 0 && e.pointerType === "mouse") return;
+        isDraggingWa = true;
+        waDragMoved = false;
+        startPointerX = e.clientX;
+        startPointerY = e.clientY;
+        startOffsetX = waOffsetX;
+        startOffsetY = waOffsetY;
+        waFabBtn.setPointerCapture(e.pointerId);
+      });
+
+      waFabBtn.addEventListener("pointermove", function (e) {
+        if (!isDraggingWa) return;
+        const dx = e.clientX - startPointerX;
+        const dy = e.clientY - startPointerY;
+        if (!waDragMoved && Math.hypot(dx, dy) > 6) {
+          waDragMoved = true;
+          waWidget.classList.add("is-dragging");
+        }
+        if (waDragMoved) {
+          waOffsetX = startOffsetX + dx;
+          waOffsetY = startOffsetY + dy;
+          applyWaTransform();
+        }
+      });
+
+      function endWaDrag(e) {
+        if (!isDraggingWa) return;
+        isDraggingWa = false;
+        waWidget.classList.remove("is-dragging");
+        if (e && e.pointerId != null && waFabBtn.hasPointerCapture(e.pointerId)) {
+          waFabBtn.releasePointerCapture(e.pointerId);
+        }
+      }
+
+      waFabBtn.addEventListener("pointerup", endWaDrag);
+      waFabBtn.addEventListener("pointercancel", endWaDrag);
+
+      waFabBtn.addEventListener("click", function (e) {
+        if (waDragMoved) {
+          e.preventDefault();
+          waDragMoved = false;
+          return;
+        }
         setWaOpen(!waWidget.classList.contains("is-open"));
       });
+
+      window.addEventListener("resize", function () {
+        if (waOffsetX !== 0 || waOffsetY !== 0) applyWaTransform();
+      });
+
       waCloseBtn.addEventListener("click", function () {
         setWaOpen(false);
       });
