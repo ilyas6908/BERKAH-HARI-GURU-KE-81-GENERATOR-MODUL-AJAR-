@@ -1,5 +1,6 @@
 package com.example
 
+import android.graphics.Bitmap
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -67,6 +68,7 @@ import com.example.data.ai.CurriculumAiRepository
 import com.example.data.ai.LessonPlanAiRepository
 import com.example.data.analytics.DraftProgressItem
 import com.example.data.backup.LocalBackupStore
+import com.example.data.profile.TeacherPhotoStore
 import com.example.data.model.AiStudioTab
 import com.example.data.model.DocType
 import com.example.data.repository.CurriculumRepository
@@ -182,9 +184,12 @@ private fun AuthenticatedAppShell(
     val credentialManager = remember(context) { CredentialManager.create(context) }
     val agendaStore = remember(context) { LocalAgendaStore(context.filesDir) }
     var agendaItems by remember(currentUserId) { mutableStateOf<List<CalendarAgendaItem>>(emptyList()) }
+    val teacherPhotoStore = remember(context) { TeacherPhotoStore(context.filesDir) }
+    var teacherPhoto by remember(currentUserId) { mutableStateOf<Bitmap?>(null) }
 
     LaunchedEffect(currentUserId) {
         agendaItems = agendaStore.loadItems(currentUserId)
+        teacherPhoto = teacherPhotoStore.loadPhoto(currentUserId)
     }
 
     val viewModel: MainViewModel = viewModel(
@@ -467,7 +472,8 @@ private fun AuthenticatedAppShell(
                                 val updated = agendaItems.filterNot { it.id == id }
                                 agendaItems = updated
                                 scope.launch { agendaStore.saveItems(currentUserId, updated) }
-                            }
+                            },
+                            teacherPhoto = teacherPhoto
                         )
                     }
 
@@ -617,6 +623,28 @@ private fun AuthenticatedAppShell(
                             onDismissRestore = viewModel::dismissRestorePreview,
                             onSignOut = {
                                 signOut(credentialManager = credentialManager, scope = scope)
+                            },
+                            teacherPhoto = teacherPhoto,
+                            onPickTeacherPhoto = { uri ->
+                                scope.launch {
+                                    teacherPhotoStore.savePhotoFromUri(context, currentUserId, uri)
+                                        .onSuccess { bmp ->
+                                            teacherPhoto = bmp
+                                            snackbarHostState.showSnackbar("Foto profil guru diperbarui.")
+                                        }
+                                        .onFailure { err ->
+                                            snackbarHostState.showSnackbar(
+                                                "Gagal memuat foto: ${err.localizedMessage ?: "format tidak didukung"}"
+                                            )
+                                        }
+                                }
+                            },
+                            onRemoveTeacherPhoto = {
+                                scope.launch {
+                                    teacherPhotoStore.deletePhoto(currentUserId)
+                                    teacherPhoto = null
+                                    snackbarHostState.showSnackbar("Foto profil guru dihapus.")
+                                }
                             }
                         )
                     }

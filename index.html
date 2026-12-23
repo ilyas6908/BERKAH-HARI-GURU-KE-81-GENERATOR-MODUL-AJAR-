@@ -1470,15 +1470,22 @@
 
       <div class="avatar-gen-card">
         <div class="avatar-preview-wrap">
-          <div id="avatarBadge" class="avatar-circle" aria-live="polite">RP</div>
+          <div id="avatarBadge" class="avatar-circle" aria-live="polite" style="overflow:hidden;position:relative;">RP</div>
           <div>
             <div id="avatarDisplayName" style="font-size:1.05rem;font-weight:700;">Raka Pratama</div>
             <div id="avatarMeta" style="font-size:0.82rem;color:var(--text-muted);">Inisial otomatis: RP</div>
           </div>
         </div>
-        <div class="avatar-controls">
-          <label for="avatarNameInput">Nama Lengkap Guru / Siswa</label>
-          <input id="avatarNameInput" class="input" type="text" value="Raka Pratama" placeholder="Contoh: Raka Pratama atau Ilyas, S.Pd." maxlength="64" />
+        <div class="avatar-controls" style="display:flex;flex-direction:column;gap:10px;">
+          <div>
+            <label for="avatarNameInput">Nama Lengkap Guru / Profil</label>
+            <input id="avatarNameInput" class="input" type="text" value="Ilyas, S.Pd." placeholder="Contoh: Raka Pratama atau Ilyas, S.Pd." maxlength="64" />
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+            <input id="avatarPhotoInput" type="file" accept="image/*" style="display:none;" />
+            <label for="avatarPhotoInput" class="btn-primary" style="cursor:pointer;padding:8px 14px;font-size:0.84rem;">Pilih Foto Guru</label>
+            <button id="avatarPhotoRemoveBtn" type="button" class="btn-delete" style="display:none;padding:8px 12px;font-size:0.82rem;">Hapus Foto</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1657,11 +1664,17 @@
       }
       tickTyping();
 
-      // 3. Avatar Initials Generator
+      // 3. Avatar Initials Generator & Teacher Profile Photo Upload
+      const PHOTO_KEY = "ajarmerdeka_teacher_photo_v1";
       const avatarInput = document.getElementById("avatarNameInput");
       const avatarBadge = document.getElementById("avatarBadge");
       const avatarDisplayName = document.getElementById("avatarDisplayName");
       const avatarMeta = document.getElementById("avatarMeta");
+      const avatarPhotoInput = document.getElementById("avatarPhotoInput");
+      const avatarPhotoRemoveBtn = document.getElementById("avatarPhotoRemoveBtn");
+
+      let teacherPhotoDataUrl = null;
+      try { teacherPhotoDataUrl = localStorage.getItem(PHOTO_KEY); } catch (e) {}
 
       function computeInitials(name) {
         const parts = (name || "")
@@ -1676,10 +1689,62 @@
       function updateAvatar() {
         const val = avatarInput.value.trim();
         const initials = computeInitials(val);
-        avatarBadge.textContent = initials;
         avatarDisplayName.textContent = val || "Nama Belum Diisi";
-        avatarMeta.textContent = "Inisial otomatis: " + initials;
+        avatarBadge.textContent = "";
+
+        if (teacherPhotoDataUrl) {
+          const img = document.createElement("img");
+          img.src = teacherPhotoDataUrl;
+          img.alt = "Foto profil " + (val || "guru");
+          img.style.width = "100%";
+          img.style.height = "100%";
+          img.style.objectFit = "cover";
+          avatarBadge.appendChild(img);
+          avatarMeta.textContent = "Foto profil guru aktif • Inisial cadangan: " + initials;
+          if (avatarPhotoRemoveBtn) avatarPhotoRemoveBtn.style.display = "inline-flex";
+        } else {
+          avatarBadge.textContent = initials;
+          avatarMeta.textContent = "Inisial otomatis: " + initials;
+          if (avatarPhotoRemoveBtn) avatarPhotoRemoveBtn.style.display = "none";
+        }
       }
+
+      if (avatarPhotoInput) {
+        avatarPhotoInput.addEventListener("change", function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file || !file.type.startsWith("image/")) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+              const size = 256;
+              const side = Math.min(img.width, img.height);
+              const sx = (img.width - side) / 2;
+              const sy = (img.height - side) / 2;
+              const canvas = document.createElement("canvas");
+              canvas.width = size;
+              canvas.height = size;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+              teacherPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.86);
+              try { localStorage.setItem(PHOTO_KEY, teacherPhotoDataUrl); } catch (err) {}
+              updateAvatar();
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      if (avatarPhotoRemoveBtn) {
+        avatarPhotoRemoveBtn.addEventListener("click", function () {
+          teacherPhotoDataUrl = null;
+          try { localStorage.removeItem(PHOTO_KEY); } catch (err) {}
+          if (avatarPhotoInput) avatarPhotoInput.value = "";
+          updateAvatar();
+        });
+      }
+
       avatarInput.addEventListener("input", updateAvatar);
       updateAvatar();
 

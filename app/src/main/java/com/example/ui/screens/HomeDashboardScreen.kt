@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.graphics.Bitmap
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -80,6 +81,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
@@ -132,6 +134,7 @@ fun HomeDashboardScreen(
     agendaItems: List<CalendarAgendaItem> = emptyList(),
     onAddAgendaItem: (dateIso: String, title: String, note: String, type: AgendaEntryType) -> Unit = { _, _, _, _ -> },
     onDeleteAgendaItem: (id: String) -> Unit = {},
+    teacherPhoto: Bitmap? = null,
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -181,6 +184,7 @@ fun HomeDashboardScreen(
                     totalDocs = docs.size,
                     starredDocs = docs.count { it.starred },
                     totalBackups = totalBackupsCount,
+                    teacherPhoto = teacherPhoto,
                     onEditProfile = onNavigateToBackup,
                     onOpenCollection = onNavigateToCollection,
                     onOpenBackup = onNavigateToBackup
@@ -564,6 +568,7 @@ private fun UserProfileSummaryCard(
     totalDocs: Int,
     starredDocs: Int,
     totalBackups: Int,
+    teacherPhoto: Bitmap?,
     onEditProfile: () -> Unit,
     onOpenCollection: () -> Unit,
     onOpenBackup: () -> Unit
@@ -628,16 +633,30 @@ private fun UserProfileSummaryCard(
                                     2.dp,
                                     MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.65f)
                                 ),
-                                modifier = Modifier.size(56.dp)
+                                modifier = Modifier
+                                    .size(56.dp)
+                                    .clickable(onClick = onEditProfile)
+                                    .testTag("dashboard_teacher_avatar")
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
-                                    Text(
-                                        text = initials,
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            fontWeight = FontWeight.Bold
-                                        ),
-                                        color = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
+                                    if (teacherPhoto != null) {
+                                        Image(
+                                            bitmap = teacherPhoto.asImageBitmap(),
+                                            contentDescription = "Foto Profil ${profile.teacherName}",
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .clip(CircleShape)
+                                        )
+                                    } else {
+                                        Text(
+                                            text = initials,
+                                            style = MaterialTheme.typography.titleLarge.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = MaterialTheme.colorScheme.onSecondaryContainer
+                                        )
+                                    }
                                 }
                             }
                             Spacer(modifier = Modifier.width(12.dp))

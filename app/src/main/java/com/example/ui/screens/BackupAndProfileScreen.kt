@@ -1,9 +1,14 @@
 package com.example.ui.screens
 
+import android.graphics.Bitmap
+import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -20,9 +25,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.Delete
@@ -59,10 +66,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.agenda.CalendarDateUtils
 import com.example.data.backup.BackupBundle
 import com.example.data.backup.LocalBackupEntry
 import com.example.data.model.BackupLog
@@ -100,6 +111,9 @@ fun BackupAndProfileScreen(
     onConfirmRestore: (Boolean) -> Unit,
     onDismissRestore: () -> Unit,
     onSignOut: () -> Unit,
+    teacherPhoto: Bitmap? = null,
+    onPickTeacherPhoto: (Uri) -> Unit = {},
+    onRemoveTeacherPhoto: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -148,6 +162,14 @@ fun BackupAndProfileScreen(
                     Toast.LENGTH_LONG
                 ).show()
             }
+        }
+    }
+
+    val pickTeacherPhotoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            onPickTeacherPhoto(uri)
         }
     }
 
@@ -601,6 +623,104 @@ fun BackupAndProfileScreen(
                                 modifier = Modifier.testTag("fill_sample_profile_button")
                             ) {
                                 Text("Isi Contoh Profil")
+                            }
+                        }
+
+                        // Teacher Profile Photo Insert Row (Zero-permission Android Photo Picker)
+                        val liveInitials = remember(teacherName) { CalendarDateUtils.extractInitials(teacherName) }
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                            shape = RoundedCornerShape(16.dp),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.25f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.primaryContainer,
+                                    border = BorderStroke(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+                                    modifier = Modifier
+                                        .size(72.dp)
+                                        .clickable {
+                                            pickTeacherPhotoLauncher.launch(
+                                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                            )
+                                        }
+                                        .testTag("profile_photo_preview")
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) {
+                                        if (teacherPhoto != null) {
+                                            Image(
+                                                bitmap = teacherPhoto.asImageBitmap(),
+                                                contentDescription = "Foto Profil Guru $teacherName",
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier
+                                                    .fillMaxSize()
+                                                    .clip(CircleShape)
+                                            )
+                                        } else {
+                                            Text(
+                                                text = liveInitials,
+                                                style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                                            )
+                                        }
+                                    }
+                                }
+
+                                Column(
+                                    modifier = Modifier.weight(1f),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = "Foto Profil Guru",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                    Text(
+                                        text = "Sesuaikan dengan foto resmi guru. Otomatis tampil di beranda.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Button(
+                                            onClick = {
+                                                pickTeacherPhotoLauncher.launch(
+                                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                                                )
+                                            },
+                                            modifier = Modifier.testTag("pick_teacher_photo_button")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Filled.AddAPhoto,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.width(6.dp))
+                                            Text(if (teacherPhoto == null) "Pilih Foto" else "Ganti Foto")
+                                        }
+                                        if (teacherPhoto != null) {
+                                            OutlinedButton(
+                                                onClick = onRemoveTeacherPhoto,
+                                                modifier = Modifier.testTag("remove_teacher_photo_button")
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Filled.Delete,
+                                                    contentDescription = null,
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                                Spacer(modifier = Modifier.width(4.dp))
+                                                Text("Hapus")
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
 
