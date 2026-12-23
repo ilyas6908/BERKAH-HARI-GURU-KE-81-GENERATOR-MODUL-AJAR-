@@ -105,6 +105,7 @@ import kotlinx.coroutines.delay
 @Composable
 fun TypingHeroBanner(
     schoolName: String,
+    teacherName: String = "",
     modifier: Modifier = Modifier
 ) {
     val phrases = remember {
@@ -233,20 +234,26 @@ fun TypingHeroBanner(
                 }
             }
 
-            // Large animated Gradient Text Effect
+            // Large animated Gradient Text Effect (dynamic per teacher profile)
+            val heroTitle = remember(teacherName) {
+                val clean = teacherName.trim()
+                if (clean.isNotEmpty()) "SakuGuru $clean" else "SakuGuru"
+            }
             Text(
-                text = "AjarMerdeka Studio",
+                text = heroTitle,
                 style = TextStyle(
-                    fontSize = 28.sp,
+                    fontSize = 26.sp,
                     fontWeight = FontWeight.ExtraBold,
-                    lineHeight = 32.sp,
-                    letterSpacing = (-0.5).sp,
+                    lineHeight = 31.sp,
+                    letterSpacing = (-0.4).sp,
                     brush = Brush.linearGradient(
                         colors = heroGradientColors,
                         start = Offset(gradientShift - 260f, 0f),
                         end = Offset(gradientShift + 380f, 120f)
                     )
                 ),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("gradient_hero_title")
             )
 

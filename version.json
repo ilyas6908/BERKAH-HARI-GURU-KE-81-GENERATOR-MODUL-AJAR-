@@ -1,9 +1,21 @@
 {
-  "version": "1.5.0",
-  "build": 6,
+  "version": "1.6.1",
+  "build": 8,
   "releasedAt": "2026-12-23",
-  "notes": "Impor daftar siswa CSV/Excel (.xlsx), draf deskripsi e-Rapor & catatan wali kelas AI, Bank Soal/Kisi-Kisi/Kartu Soal (+ CSV Quizizz), Jadwal & Presensi Harian Excel, Slide Presentasi 16:9 PDF, Bundel Supervisi PDF, dan Studio KKA (Kepmendikdasmen 127/P/2025).",
+  "notes": "Pembaruan identitas resmi menjadi SakuGuru dengan judul beranda dinamis mengikuti nama guru di Profil Guru (mis. SakuGuru Pak Ilyas).",
   "history": [
+    {
+      "version": "1.6.1",
+      "build": 8,
+      "date": "2026-12-23",
+      "notes": "Rebranding resmi menjadi SakuGuru (dinamis sesuai nama guru di Profil Guru) di aplikasi, PDF, Excel, PWA, dan Portal Ujian Online CBT."
+    },
+    {
+      "version": "1.6.0",
+      "build": 7,
+      "date": "2026-12-23",
+      "notes": "Buku Nilai Multi-Kolom, Katrol Nilai Transparan 5 metode, Administrasi Harian Guru, dan Ujian Online CBT modern (anti-curang, analisis butir, koreksi esai AI)."
+    },
     {
       "version": "1.5.0",
       "build": 6,

@@ -68,6 +68,18 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "1.6.1",
+            buildNumber = 8,
+            date = "2026-12-23",
+            summary = "Pembaruan identitas resmi aplikasi menjadi SakuGuru dengan judul beranda dinamis mengikuti nama guru pada Profil Guru (mis. SakuGuru Pak Ilyas) serta sinkronisasi nama di ikon, PDF, Excel, dan Portal Ujian CBT."
+        ),
+        AppReleaseEntry(
+            versionName = "1.6.0",
+            buildNumber = 7,
+            date = "2026-12-23",
+            summary = "Buku Nilai Multi-Kolom (TP/STS/SAS/Remedial) & bobot kustom, Studio Katrol Nilai Transparan 5 metode + histogram + Berita Acara PDF, Administrasi Harian Guru (Jurnal + Foto, Anekdot/BK, Tugas/PR, Piket), dan Studio Ujian Online CBT modern (Token, Anti-Curang, Portal Web ujian.html, Analisis Butir, Koreksi Esai AI & Kirim Nilai 1-Klik)."
+        ),
+        AppReleaseEntry(
             versionName = "1.5.0",
             buildNumber = 6,
             date = "2026-12-23",
@@ -111,7 +123,7 @@ object AppVersionTracker {
     ): String = "v$versionName • Build $versionCode"
 
     fun latestNotes(): String = releaseHistory.firstOrNull()?.summary
-        ?: "Pembaruan performa dan fitur terbaru AjarMerdeka."
+        ?: "Pembaruan performa dan fitur terbaru SakuGuru."
 
     fun getSavedRemoteUrl(context: Context): String =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

@@ -1,6 +1,9 @@
 package com.example.data.repository
 
 import com.example.data.model.GradebookEntry
+import com.example.data.model.GradebookWeights
+import com.example.data.model.ScoreCurveConfig
+import com.example.data.model.ScoreCurveMethod
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -11,6 +14,8 @@ data class GradebookSnapshot(
     val subject: String = "IPA",
     val className: String = "Kelas 7A",
     val kktpThreshold: Double = 75.0,
+    val weights: GradebookWeights = GradebookWeights(),
+    val lastCurveConfig: ScoreCurveConfig = ScoreCurveConfig(),
     val entries: List<GradebookEntry> = emptyList()
 )
 
@@ -52,14 +57,44 @@ class GradebookStore(private val rootFilesDir: File) {
                         put("formativeScore", e.formativeScore)
                         put("summativeScore", e.summativeScore)
                         put("projectScore", e.projectScore)
+                        put("tp1Score", e.tp1Score)
+                        put("tp2Score", e.tp2Score)
+                        put("tugasScore", e.tugasScore)
+                        put("praktikScore", e.praktikScore)
+                        put("stsScore", e.stsScore)
+                        put("sasScore", e.sasScore)
+                        put("remedialScore", e.remedialScore)
+                        put("remedialDone", e.remedialDone)
+                        if (e.adjustedFinalScore != null) {
+                            put("adjustedFinalScore", e.adjustedFinalScore)
+                        }
+                        put("adjustmentNote", e.adjustmentNote)
                         put("note", e.note)
                     }
                 )
+            }
+            val weightsObj = JSONObject().apply {
+                put("formativePct", snapshot.weights.formativePct)
+                put("summativePct", snapshot.weights.summativePct)
+                put("examPct", snapshot.weights.examPct)
+                put("projectPct", snapshot.weights.projectPct)
+            }
+            val curveObj = JSONObject().apply {
+                put("method", snapshot.lastCurveConfig.method.name)
+                put("targetMin", snapshot.lastCurveConfig.targetMin)
+                put("targetMax", snapshot.lastCurveConfig.targetMax)
+                put("fixedAdd", snapshot.lastCurveConfig.fixedAdd)
+                put("capMax", snapshot.lastCurveConfig.capMax)
+                put("attendanceBonusMax", snapshot.lastCurveConfig.attendanceBonusMax)
+                put("habitsBonusMax", snapshot.lastCurveConfig.habitsBonusMax)
+                put("reason", snapshot.lastCurveConfig.reason)
             }
             return JSONObject().apply {
                 put("subject", snapshot.subject)
                 put("className", snapshot.className)
                 put("kktpThreshold", snapshot.kktpThreshold)
+                put("weights", weightsObj)
+                put("lastCurveConfig", curveObj)
                 put("entries", arr)
             }.toString()
         }
@@ -67,6 +102,32 @@ class GradebookStore(private val rootFilesDir: File) {
         fun decodeFromJson(raw: String): GradebookSnapshot {
             if (raw.isBlank()) return GradebookSnapshot()
             val root = JSONObject(raw)
+            val wObj = root.optJSONObject("weights")
+            val weights = if (wObj != null) {
+                GradebookWeights(
+                    formativePct = wObj.optInt("formativePct", 20).coerceIn(0, 100),
+                    summativePct = wObj.optInt("summativePct", 35).coerceIn(0, 100),
+                    examPct = wObj.optInt("examPct", 25).coerceIn(0, 100),
+                    projectPct = wObj.optInt("projectPct", 20).coerceIn(0, 100)
+                )
+            } else GradebookWeights()
+
+            val cObj = root.optJSONObject("lastCurveConfig")
+            val curveConfig = if (cObj != null) {
+                val methodName = cObj.optString("method", ScoreCurveMethod.NONE.name)
+                val method = ScoreCurveMethod.entries.firstOrNull { it.name == methodName } ?: ScoreCurveMethod.NONE
+                ScoreCurveConfig(
+                    method = method,
+                    targetMin = cObj.optDouble("targetMin", 72.0).coerceIn(0.0, 99.0),
+                    targetMax = cObj.optDouble("targetMax", 95.0).coerceIn(1.0, 100.0),
+                    fixedAdd = cObj.optDouble("fixedAdd", 5.0).coerceIn(0.0, 40.0),
+                    capMax = cObj.optDouble("capMax", 100.0).coerceIn(50.0, 100.0),
+                    attendanceBonusMax = cObj.optDouble("attendanceBonusMax", 3.0).coerceIn(0.0, 15.0),
+                    habitsBonusMax = cObj.optDouble("habitsBonusMax", 2.0).coerceIn(0.0, 15.0),
+                    reason = cObj.optString("reason", "Penyesuaian hasil asesmen sesuai evaluasi tingkat kesukaran butir soal.").take(300)
+                )
+            } else ScoreCurveConfig()
+
             val arr = root.optJSONArray("entries")
             val entries = buildList {
                 if (arr != null) {
@@ -74,6 +135,9 @@ class GradebookStore(private val rootFilesDir: File) {
                         val obj = arr.optJSONObject(i) ?: continue
                         val id = obj.optString("id").takeIf { it.isNotBlank() } ?: continue
                         val name = obj.optString("studentName").takeIf { it.isNotBlank() } ?: continue
+                        val adjusted = if (obj.has("adjustedFinalScore") && !obj.isNull("adjustedFinalScore")) {
+                            obj.optDouble("adjustedFinalScore", 0.0).coerceIn(0.0, 100.0)
+                        } else null
                         add(
                             GradebookEntry(
                                 id = id,
@@ -84,6 +148,16 @@ class GradebookStore(private val rootFilesDir: File) {
                                 formativeScore = obj.optDouble("formativeScore", 0.0).coerceIn(0.0, 100.0),
                                 summativeScore = obj.optDouble("summativeScore", 0.0).coerceIn(0.0, 100.0),
                                 projectScore = obj.optDouble("projectScore", 0.0).coerceIn(0.0, 100.0),
+                                tp1Score = obj.optDouble("tp1Score", 0.0).coerceIn(0.0, 100.0),
+                                tp2Score = obj.optDouble("tp2Score", 0.0).coerceIn(0.0, 100.0),
+                                tugasScore = obj.optDouble("tugasScore", 0.0).coerceIn(0.0, 100.0),
+                                praktikScore = obj.optDouble("praktikScore", 0.0).coerceIn(0.0, 100.0),
+                                stsScore = obj.optDouble("stsScore", 0.0).coerceIn(0.0, 100.0),
+                                sasScore = obj.optDouble("sasScore", 0.0).coerceIn(0.0, 100.0),
+                                remedialScore = obj.optDouble("remedialScore", 0.0).coerceIn(0.0, 100.0),
+                                remedialDone = obj.optBoolean("remedialDone", false),
+                                adjustedFinalScore = adjusted,
+                                adjustmentNote = obj.optString("adjustmentNote").take(140),
                                 note = obj.optString("note").take(200)
                             )
                         )
@@ -94,6 +168,8 @@ class GradebookStore(private val rootFilesDir: File) {
                 subject = root.optString("subject", "IPA").take(60),
                 className = root.optString("className", "Kelas 7A").take(40),
                 kktpThreshold = root.optDouble("kktpThreshold", 75.0).coerceIn(50.0, 95.0),
+                weights = weights,
+                lastCurveConfig = curveConfig,
                 entries = entries
             )
         }

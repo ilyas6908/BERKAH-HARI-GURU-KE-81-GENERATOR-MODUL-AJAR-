@@ -1,8 +1,9 @@
-const APP_VERSION = "1.5.0";
-const CACHE_NAME = "ajarmerdeka-pwa-v" + APP_VERSION;
+const APP_VERSION = "1.6.1";
+const CACHE_NAME = "sakuguru-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
   "./index.html",
+  "./ujian.html",
   "./manifest.webmanifest",
   "./icons/apple-touch-icon-180.png",
   "./icons/icon-192.png",

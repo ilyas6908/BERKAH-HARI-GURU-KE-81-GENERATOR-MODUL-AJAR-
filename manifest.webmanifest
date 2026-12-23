@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "AjarMerdeka — Perangkat Ajar Multi-Sekolah",
-  "short_name": "AjarMerdeka",
-  "description": "Generator perangkat mengajar Kurikulum Merdeka & Deep Learning untuk semua sekolah di Indonesia. Dapat diinstal di HP, Tablet, PC, Laptop, iOS, iPad, dan Mac.",
+  "name": "SakuGuru — Asisten Kerja Guru Multi-Sekolah",
+  "short_name": "SakuGuru",
+  "description": "Asisten kerja guru modern multi-sekolah: perangkat ajar, administrasi harian, buku nilai & katrol transparan, e-Rapor AI, serta ujian online CBT.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",

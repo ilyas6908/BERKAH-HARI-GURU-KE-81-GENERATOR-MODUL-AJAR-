@@ -155,7 +155,7 @@ fun AuthScreen(
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.img_smpn1_gondang_logo),
-                                contentDescription = "Logo AjarMerdeka",
+                                contentDescription = "Logo SakuGuru",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -176,7 +176,7 @@ fun AuthScreen(
                             }
                             Spacer(modifier = Modifier.height(6.dp))
                             Text(
-                                text = "AjarMerdeka",
+                                text = "SakuGuru",
                                 style = MaterialTheme.typography.displaySmall,
                                 color = Color.White
                             )

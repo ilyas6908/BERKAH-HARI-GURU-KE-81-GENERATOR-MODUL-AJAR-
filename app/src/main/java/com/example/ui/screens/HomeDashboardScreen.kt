@@ -155,6 +155,8 @@ fun HomeDashboardScreen(
     onOpenSlidesPreview: () -> Unit = {},
     onOpenSupervisionBundle: () -> Unit = {},
     onOpenKkaStudio: () -> Unit = {},
+    onOpenDailyAdmin: () -> Unit = {},
+    onOpenCbtExam: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -195,7 +197,10 @@ fun HomeDashboardScreen(
             }
 
             item {
-                TypingHeroBanner(schoolName = profile.schoolName)
+                TypingHeroBanner(
+                    schoolName = profile.schoolName,
+                    teacherName = profile.teacherName
+                )
             }
 
             item {
@@ -442,7 +447,7 @@ fun HomeDashboardScreen(
                     ) {
                         WorkspaceActionTile(
                             title = "Nilai KKTP",
-                            subtitle = "Ekspor Excel",
+                            subtitle = "Multi-Kolom & Katrol",
                             icon = Icons.AutoMirrored.Filled.FactCheck,
                             containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.8f),
                             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -553,6 +558,33 @@ fun HomeDashboardScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("quick_action_kka")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        WorkspaceActionTile(
+                            title = "Admin Harian",
+                            subtitle = "Jurnal • Tugas • Piket",
+                            icon = Icons.AutoMirrored.Filled.Assignment,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenDailyAdmin,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_daily_admin")
+                        )
+                        WorkspaceActionTile(
+                            title = "Ujian Online",
+                            subtitle = "CBT • Token • Anti-Curang",
+                            icon = Icons.Filled.Quiz,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f),
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            onClick = onOpenCbtExam,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_cbt_exam")
                         )
                     }
                 }

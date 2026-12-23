@@ -273,6 +273,120 @@ object ExcelXlsxExporter {
         return sb.toString()
     }
 
+    fun exportAndShareGradebookProXlsx(
+        context: Context,
+        profile: TeacherProfile,
+        subject: String,
+        className: String,
+        kktpThreshold: Double,
+        weights: com.example.data.model.GradebookWeights,
+        entries: List<GradebookEntry>
+    ): Result<File> = runCatching {
+        val sheet1 = gradebookProSheetXml(profile, subject, className, kktpThreshold, weights, entries)
+        val bytes = packageWorkbook(listOf("Nilai Multi-Kolom" to sheet1))
+        shareXlsxBytes(
+            context = context,
+            bytes = bytes,
+            baseName = "Buku_Nilai_Pro_${subject}_${className}",
+            chooserTitle = "Ekspor Buku Nilai Siap e-Rapor (.xlsx)"
+        )
+    }
+
+    private fun gradebookProSheetXml(
+        profile: TeacherProfile,
+        subject: String,
+        className: String,
+        kktpThreshold: Double,
+        weights: com.example.data.model.GradebookWeights,
+        entries: List<GradebookEntry>
+    ): String {
+        val sb = StringBuilder()
+        val dataStartRow = 8
+        sb.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    <col min="1" max="1" width="5" customWidth="1"/>
+    <col min="2" max="2" width="26" customWidth="1"/>
+    <col min="3" max="3" width="14" customWidth="1"/>
+    <col min="4" max="12" width="10" customWidth="1"/>
+    <col min="13" max="14" width="12" customWidth="1"/>
+    <col min="15" max="16" width="18" customWidth="1"/>
+  </cols>
+  <sheetData>
+    <row r="1">${textCell("A1", "BUKU NILAI MULTI-KOLOM & SIAP e-RAPOR — ${profile.schoolName}", styleId = 2)}</row>
+    <row r="2">${textCell("A2", "Mapel: $subject | Kelas: $className | Guru: ${profile.teacherName}", styleId = 0)}</row>
+    <row r="3">${textCell("A3", "Bobot: ${weights.summaryLabel()}", styleId = 0)}</row>
+    <row r="5">${textCell("A5", "Batas KKTP", styleId = 4)}${numberCell("B5", kktpThreshold, styleId = 4)}</row>
+    <row r="7">
+      ${textCell("A7", "No", styleId = 1)}
+      ${textCell("B7", "Nama Peserta Didik", styleId = 1)}
+      ${textCell("C7", "NISN", styleId = 1)}
+      ${textCell("D7", "Form", styleId = 1)}
+      ${textCell("E7", "Tugas", styleId = 1)}
+      ${textCell("F7", "Prak", styleId = 1)}
+      ${textCell("G7", "TP1", styleId = 1)}
+      ${textCell("H7", "TP2", styleId = 1)}
+      ${textCell("I7", "STS", styleId = 1)}
+      ${textCell("J7", "SAS", styleId = 1)}
+      ${textCell("K7", "Proyek", styleId = 1)}
+      ${textCell("L7", "Remed", styleId = 1)}
+      ${textCell("M7", "Asli", styleId = 1)}
+      ${textCell("N7", "Akhir", styleId = 1)}
+      ${textCell("O7", "Status KKTP", styleId = 1)}
+      ${textCell("P7", "Katrol / Catatan", styleId = 1)}
+    </row>""")
+
+        entries.forEachIndexed { idx, e ->
+            val r = dataStartRow + idx
+            val rawScore = e.rawWeightedScore(weights)
+            val finalScore = e.finalScore(weights)
+            val statusText = listOf(e.adjustmentNote, e.note).filter { it.isNotBlank() }.joinToString(" • ")
+            sb.append(
+                """
+    <row r="$r">
+      ${intCell("A$r", idx + 1)}
+      ${textCell("B$r", e.studentName, styleId = 3)}
+      ${textCell("C$r", e.nisn, styleId = 3)}
+      ${numberCell("D$r", e.formativeScore)}
+      ${numberCell("E$r", e.tugasScore)}
+      ${numberCell("F$r", e.praktikScore)}
+      ${numberCell("G$r", e.tp1Score)}
+      ${numberCell("H$r", e.tp2Score)}
+      ${numberCell("I$r", e.stsScore)}
+      ${numberCell("J$r", e.sasScore)}
+      ${numberCell("K$r", e.projectScore)}
+      ${numberCell("L$r", if (e.remedialDone) e.remedialScore else 0.0)}
+      ${numberCell("M$r", rawScore)}
+      ${numberCell("N$r", finalScore, styleId = 4)}
+      ${formulaCell("O$r", "IF(N$r&gt;=\$B\$5,&quot;Tuntas&quot;,&quot;Perlu Bimbingan&quot;)", isString = true)}
+      ${textCell("P$r", statusText, styleId = 3)}
+    </row>"""
+            )
+        }
+
+        val lastRow = (dataStartRow + entries.size - 1).coerceAtLeast(dataStartRow)
+        val summaryRow = lastRow + 2
+        if (entries.isNotEmpty()) {
+            sb.append(
+                """
+    <row r="$summaryRow">
+      ${textCell("B$summaryRow", "Rata-rata Kelas", styleId = 4)}
+      ${formulaCell("M$summaryRow", "ROUND(AVERAGE(M$dataStartRow:M$lastRow),1)", styleId = 4)}
+      ${formulaCell("N$summaryRow", "ROUND(AVERAGE(N$dataStartRow:N$lastRow),1)", styleId = 4)}
+      ${formulaCell("O$summaryRow", "COUNTIF(O$dataStartRow:O$lastRow,&quot;Tuntas&quot;)&amp;&quot; / ${entries.size} Tuntas&quot;", styleId = 4, isString = true)}
+    </row>"""
+            )
+        }
+        val footerRow = summaryRow + 2
+        sb.append(
+            """
+    <row r="$footerRow">${textCell("A$footerRow", "${TeacherProfile.footerAttribution()} • Nilai Asli & Akhir Tercatat Terpisah (Transparan)", styleId = 0)}</row>
+  </sheetData>
+</worksheet>"""
+        )
+        return sb.toString()
+    }
+
     private fun habitsSheetXml(
         profile: TeacherProfile,
         dateIso: String,

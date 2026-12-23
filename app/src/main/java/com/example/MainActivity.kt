@@ -75,14 +75,19 @@ import com.example.data.profile.TeacherPhotoStore
 import com.example.data.model.AiStudioTab
 import com.example.data.model.AttendanceEntryItem
 import com.example.data.model.AttendanceStatus
+import com.example.data.model.DailyAdminSnapshot
 import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
+import com.example.data.model.GradeColumnKey
 import com.example.data.model.GradebookEntry
 import com.example.data.model.HabitKey
 import com.example.data.model.RosterStudent
 import com.example.data.model.StudentHabitEntry
 import com.example.data.model.TeacherProfile
+import com.example.data.repository.CbtExamSnapshot
+import com.example.data.repository.CbtExamStore
 import com.example.data.repository.CurriculumRepository
+import com.example.data.repository.DailyAdminStore
 import com.example.data.repository.GradebookSnapshot
 import com.example.data.repository.GradebookStore
 import com.example.data.repository.MgmpShareRepository
@@ -105,7 +110,9 @@ import com.example.ui.components.SupervisionBundleDialog
 import com.example.ui.screens.AiStudioHubScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BackupAndProfileScreen
+import com.example.ui.screens.CbtExamScreen
 import com.example.ui.screens.CollectionScreen
+import com.example.ui.screens.DailyAdminScreen
 import com.example.ui.screens.EraporNarrativeScreen
 import com.example.ui.screens.GeneratorScreen
 import com.example.ui.screens.GradebookKktpScreen
@@ -237,6 +244,10 @@ private fun AuthenticatedAppShell(
     var rosterStudents by remember(currentUserId) { mutableStateOf<List<RosterStudent>>(emptyList()) }
     val scheduleStore = remember(context) { ScheduleAttendanceStore(context.filesDir) }
     var scheduleSnapshot by remember(currentUserId) { mutableStateOf(ScheduleAttendanceSnapshot()) }
+    val dailyAdminStore = remember(context) { DailyAdminStore(context.filesDir) }
+    var dailyAdminSnapshot by remember(currentUserId) { mutableStateOf(DailyAdminSnapshot()) }
+    val cbtExamStore = remember(context) { CbtExamStore(context.filesDir) }
+    var cbtExamSnapshot by remember(currentUserId) { mutableStateOf(CbtExamSnapshot()) }
     val firestoreDb = remember(context) {
         FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
     }
@@ -257,6 +268,8 @@ private fun AuthenticatedAppShell(
         gradebookSnapshot = gradebookStore.load(currentUserId)
         rosterStudents = rosterStore.loadStudents(currentUserId)
         scheduleSnapshot = scheduleStore.load(currentUserId)
+        dailyAdminSnapshot = dailyAdminStore.load(currentUserId)
+        cbtExamSnapshot = cbtExamStore.load(currentUserId)
     }
 
     val viewModel: MainViewModel = viewModel(
@@ -641,7 +654,9 @@ private fun AuthenticatedAppShell(
                             onOpenScheduleAttendance = { navigateToTab("schedule_attendance") },
                             onOpenSlidesPreview = { showHomeSlidesDialog = true },
                             onOpenSupervisionBundle = { showHomeSupervisionDialog = true },
-                            onOpenKkaStudio = { navigateToTab("kka_studio") }
+                            onOpenKkaStudio = { navigateToTab("kka_studio") },
+                            onOpenDailyAdmin = { navigateToTab("daily_admin") },
+                            onOpenCbtExam = { navigateToTab("cbt_exam") }
                         )
                     }
 
@@ -850,12 +865,95 @@ private fun AuthenticatedAppShell(
                         )
                     }
 
+                    composable("daily_admin") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        DailyAdminScreen(
+                            snapshot = dailyAdminSnapshot,
+                            rosterStudents = rosterStudents,
+                            attendanceEntries = scheduleSnapshot.attendance,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            currentUserId = currentUserId,
+                            dailyAdminStore = dailyAdminStore,
+                            onUpdateSnapshot = { next ->
+                                dailyAdminSnapshot = next
+                                scope.launch { dailyAdminStore.save(currentUserId, next) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("cbt_exam") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        CbtExamScreen(
+                            snapshot = cbtExamSnapshot,
+                            rosterStudents = rosterStudents,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onUpdateSnapshot = { next ->
+                                cbtExamSnapshot = next
+                                scope.launch { cbtExamStore.save(currentUserId, next) }
+                            },
+                            onSendScoresToGradebook = { col, subj, cls, scores ->
+                                val mutable = gradebookSnapshot.entries.toMutableList()
+                                scores.forEach { (name, pair) ->
+                                    val (nisn, scoreVal) = pair
+                                    val idx = mutable.indexOfFirst { it.studentName.equals(name, ignoreCase = true) }
+                                    val base = if (idx >= 0) mutable[idx] else GradebookEntry(
+                                        id = "grd_${System.currentTimeMillis()}_${mutable.size}",
+                                        studentName = name,
+                                        nisn = nisn,
+                                        className = cls,
+                                        subject = subj
+                                    )
+                                    val updatedEntry = when (col) {
+                                        GradeColumnKey.TP1 -> base.copy(tp1Score = scoreVal)
+                                        GradeColumnKey.TP2 -> base.copy(tp2Score = scoreVal)
+                                        GradeColumnKey.STS -> base.copy(stsScore = scoreVal)
+                                        GradeColumnKey.SAS -> base.copy(sasScore = scoreVal)
+                                        GradeColumnKey.TUGAS -> base.copy(tugasScore = scoreVal)
+                                        GradeColumnKey.PRAKTIK -> base.copy(praktikScore = scoreVal)
+                                        GradeColumnKey.PROYEK -> base.copy(projectScore = scoreVal)
+                                        GradeColumnKey.FORMATIF -> base.copy(formativeScore = scoreVal)
+                                    }
+                                    if (idx >= 0) mutable[idx] = updatedEntry else mutable.add(updatedEntry)
+                                }
+                                val nextSnap = gradebookSnapshot.copy(subject = subj, className = cls, entries = mutable)
+                                gradebookSnapshot = nextSnap
+                                scope.launch {
+                                    gradebookStore.save(currentUserId, nextSnap)
+                                    snackbarHostState.showSnackbar("${scores.size} skor CBT dikirim ke kolom ${col.shortLabel} Buku Nilai Pro.")
+                                }
+                                navigateToTab("gradebook_kktp")
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
                     composable("gradebook_kktp") {
                         val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        val attPct = remember(scheduleSnapshot.attendance) {
+                            scheduleSnapshot.attendance
+                                .groupBy { it.studentName.trim().lowercase(Locale.ROOT) }
+                                .mapValues { (_, list) ->
+                                    if (list.isEmpty()) 0.0
+                                    else (list.count { it.status == AttendanceStatus.HADIR } * 100.0) / list.size
+                                }
+                        }
+                        val habPct = remember(habitEntries) {
+                            habitEntries
+                                .groupBy { it.studentName.trim().lowercase(Locale.ROOT) }
+                                .mapValues { (_, list) ->
+                                    if (list.isEmpty()) 0.0 else list.map { it.completionPercent() }.average()
+                                }
+                        }
                         GradebookKktpScreen(
                             snapshot = gradebookSnapshot,
                             profile = activeProfile,
                             schoolLogo = schoolAssets.logo,
+                            rosterStudents = rosterStudents,
+                            attendancePercentByStudent = attPct,
+                            habitsPercentByStudent = habPct,
                             onUpdateSnapshot = { next ->
                                 gradebookSnapshot = next
                                 scope.launch { gradebookStore.save(currentUserId, next) }

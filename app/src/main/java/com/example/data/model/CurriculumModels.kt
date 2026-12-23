@@ -84,6 +84,11 @@ data class TeacherProfile(
         return if (npsnTrim.isNotEmpty()) "$name • NPSN $npsnTrim" else name
     }
 
+    fun brandedAppName(): String {
+        val clean = teacherName.trim()
+        return if (clean.isNotEmpty()) "SakuGuru $clean" else "SakuGuru"
+    }
+
     fun signatureCity(): String {
         val addr = schoolAddress.trim()
         if (addr.isEmpty()) return "Tempat"
@@ -107,7 +112,7 @@ data class TeacherProfile(
         const val DEFAULT_PRINCIPAL_NIP = "196812071997031003"
         const val POWERED_BY_ATTRIBUTION = "Powered by Ilyas Auliya Alqarany @2026"
 
-        fun footerAttribution(appName: String = "AjarMerdeka"): String {
+        fun footerAttribution(appName: String = "SakuGuru"): String {
             val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
             return "$appName by Ilyas Auliya Alqarany @$year"
         }

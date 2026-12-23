@@ -1,6 +1,6 @@
 {
-  "name": "AjarMerdeka",
-  "description": "Generator perangkat mengajar sesuai ketentuan Kurikulum Merdeka dan Pembelajaran Mendalam (Deep Learning) Kemendikdasmen dengan menu lengkap serta fitur Backup & Restore.",
+  "name": "SakuGuru",
+  "description": "Asisten kerja guru modern multi-sekolah (perangkat ajar, administrasi harian, buku nilai & katrol transparan, e-Rapor AI, dan ujian online CBT).",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }
