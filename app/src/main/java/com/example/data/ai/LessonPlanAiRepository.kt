@@ -113,7 +113,7 @@ class LessonPlanAiRepository {
         val principlesText = req.principles.joinToString(", ")
         val dimensionsText = req.dimensions.joinToString(", ")
         return """
-Anda adalah pakar kurikulum Kemendikdasmen RI. Susun Rencana Pelaksanaan Pembelajaran / Modul Ajar (RPP+) Kurikulum Merdeka berbasis Pendekatan Pembelajaran Mendalam (Deep Learning) dalam bahasa Indonesia yang baku, praktis, dan siap diterapkan di kelas.
+Anda adalah pakar kurikulum Kemendikdasmen RI. Susun Rencana Pelaksanaan Pembelajaran / Modul Ajar (RPP+) Kurikulum Merdeka berbasis Pendekatan Pembelajaran Mendalam (Deep Learning) sesuai **Permendikdasmen No. 10 Tahun 2025** (8 Dimensi Profil Lulusan), **Permendikdasmen No. 13 Tahun 2025** (Pembelajaran Mendalam), dan **Keputusan Kepala BSKAP No. 046/H/KR/2025** (Capaian Pembelajaran terbaru; serta **Kepmendikdasmen No. 127/P/2025** bila mapel Koding & Kecerdasan Artifisial). Gunakan bahasa Indonesia yang baku, praktis, dan siap diterapkan di kelas.
 
 DATA SEKOLAH & PENYUSUN:
 - Sekolah: ${req.profile.schoolName} (NPSN: ${req.profile.schoolNpsn})

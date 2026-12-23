@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -28,8 +29,11 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FileCopy
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
@@ -65,11 +69,15 @@ import androidx.compose.ui.unit.dp
 import com.example.data.model.DocType
 import com.example.data.model.TeacherProfile
 import com.example.data.model.TeachingDocument
+import com.example.data.repository.MgmpShareRepository
+import com.example.data.repository.SharedTemplateRecord
 import com.example.ui.components.DocTypeBadge
 import com.example.ui.components.DocumentExporter
+import com.example.ui.components.ImportFromMgmpDialog
 import com.example.ui.components.MarkdownDocumentView
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
+import com.example.ui.components.ShareToMgmpDialog
 import com.example.ui.viewmodel.UiState
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -88,9 +96,25 @@ fun CollectionScreen(
     onDeleteDoc: (String, () -> Unit) -> Unit,
     onNavigateToGenerator: () -> Unit,
     profileState: UiState<TeacherProfile> = UiState.Success(TeacherProfile.sampleDefault()),
+    onDuplicateDoc: (TeachingDocument) -> Unit = {},
+    schoolLogo: Bitmap? = null,
+    mgmpShareRepository: MgmpShareRepository? = null,
+    onImportMgmpRecord: (SharedTemplateRecord) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var selectedDocId by remember { mutableStateOf<String?>(null) }
+    var showImportMgmpDialog by remember { mutableStateOf(false) }
+
+    if (showImportMgmpDialog && mgmpShareRepository != null) {
+        ImportFromMgmpDialog(
+            shareRepository = mgmpShareRepository,
+            onImportTemplate = { record ->
+                onImportMgmpRecord(record)
+                showImportMgmpDialog = false
+            },
+            onDismiss = { showImportMgmpDialog = false }
+        )
+    }
 
     val docsList = (docsState as? UiState.Success)?.data ?: emptyList()
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -100,9 +124,12 @@ fun CollectionScreen(
         DocumentDetailScreen(
             doc = selectedDoc,
             profile = profile,
+            schoolLogo = schoolLogo,
+            mgmpShareRepository = mgmpShareRepository,
             onBack = { selectedDocId = null },
             onToggleStarred = { onToggleStarred(selectedDoc) },
             onUpdateDoc = onUpdateDoc,
+            onDuplicateDoc = { onDuplicateDoc(selectedDoc) },
             onDeleteDoc = {
                 onDeleteDoc(selectedDoc.id) { selectedDocId = null }
             },
@@ -136,22 +163,42 @@ fun CollectionScreen(
         ) {
             item {
                 PoweredByHeaderBanner(
-                    subtitle = "Koleksi Perangkat Mengajar (${docsList.size} dokumen)"
+                    subtitle = "Koleksi Perangkat Mengajar (${docsList.size} dokumen)",
+                    customLogo = schoolLogo
                 )
             }
 
             item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = onSearchQueryChange,
-                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Cari") },
-                    placeholder = { Text("Cari judul, mata pelajaran, atau topik...") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("collection_search_input")
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = onSearchQueryChange,
+                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = "Cari") },
+                        placeholder = { Text("Cari judul, mapel, atau topik...") },
+                        singleLine = true,
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("collection_search_input")
+                    )
+                    if (mgmpShareRepository != null) {
+                        OutlinedButton(
+                            onClick = { showImportMgmpDialog = true },
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .heightIn(min = 52.dp)
+                                .testTag("collection_import_mgmp_btn")
+                        ) {
+                            Icon(Icons.Filled.Groups, contentDescription = "Impor MGMP", modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("MGMP", maxLines = 1)
+                        }
+                    }
+                }
             }
 
             item {
@@ -383,13 +430,26 @@ fun DocumentDetailScreen(
     onUpdateDoc: (String, String, String, String) -> Unit,
     onDeleteDoc: () -> Unit,
     modifier: Modifier = Modifier,
-    profile: TeacherProfile = TeacherProfile.sampleDefault()
+    profile: TeacherProfile = TeacherProfile.sampleDefault(),
+    onDuplicateDoc: () -> Unit = {},
+    schoolLogo: Bitmap? = null,
+    mgmpShareRepository: MgmpShareRepository? = null
 ) {
     BackHandler(onBack = onBack)
     val context = LocalContext.current
 
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showShareMgmpDialog by remember { mutableStateOf(false) }
+
+    if (showShareMgmpDialog && mgmpShareRepository != null) {
+        ShareToMgmpDialog(
+            doc = doc,
+            profile = profile,
+            shareRepository = mgmpShareRepository,
+            onDismiss = { showShareMgmpDialog = false }
+        )
+    }
 
     if (showEditDialog) {
         var editTitle by remember(doc.id) { mutableStateOf(doc.title) }
@@ -543,7 +603,8 @@ fun DocumentDetailScreen(
 
             item {
                 PoweredByHeaderBanner(
-                    subtitle = "${doc.title}"
+                    subtitle = "${doc.title}",
+                    customLogo = schoolLogo
                 )
             }
 
@@ -611,6 +672,45 @@ fun DocumentDetailScreen(
 
                     OutlinedButton(
                         onClick = {
+                            DocumentExporter.exportMarkdownDocx(
+                                context = context,
+                                title = doc.title,
+                                docTypeLabel = docType.label,
+                                metadataRows = metadataRows,
+                                markdown = doc.contentMarkdown,
+                                profile = profile
+                            ).onFailure { err ->
+                                Toast.makeText(
+                                    context,
+                                    err.localizedMessage ?: "Gagal membuat file Word (.docx)",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("detail_export_docx_btn")
+                    ) {
+                        Icon(Icons.Filled.Description, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Word (.docx)")
+                    }
+
+                    OutlinedButton(
+                        onClick = onDuplicateDoc,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("detail_duplicate_btn")
+                    ) {
+                        Icon(Icons.Filled.FileCopy, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Duplikasi")
+                    }
+
+                    OutlinedButton(
+                        onClick = {
                             DocumentExporter.copyToClipboard(context, doc.title, doc.contentMarkdown)
                             Toast.makeText(context, "Konten disalin ke papan klip", Toast.LENGTH_SHORT).show()
                         },
@@ -632,6 +732,20 @@ fun DocumentDetailScreen(
                         Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Bagikan")
+                    }
+
+                    if (mgmpShareRepository != null) {
+                        OutlinedButton(
+                            onClick = { showShareMgmpDialog = true },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .heightIn(min = 48.dp)
+                                .testTag("detail_share_mgmp_btn")
+                        ) {
+                            Icon(Icons.Filled.Groups, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Bagikan MGMP")
+                        }
                     }
                 }
             }

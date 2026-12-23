@@ -42,10 +42,10 @@ enum class DocType(
         badgeText = "Prosem"
     ),
     KOKURIKULER_P5(
-        label = "Projek Kokurikuler & P5",
+        label = "Kokurikuler Lintas Disiplin",
         shortLabel = "Kokurikuler",
-        subtitle = "Desain projek lintas disiplin berbasis Profil Lulusan Kemendikdasmen",
-        badgeText = "Projek"
+        subtitle = "Penguatan 8 Dimensi Profil Lulusan & 7 Kebiasaan Anak Indonesia Hebat",
+        badgeText = "Kokurikuler"
     ),
     JURNAL_REFLEKSI(
         label = "Jurnal Refleksi Pembelajaran",
@@ -231,6 +231,23 @@ object DeepLearningCatalog {
         "Cooperative & Contextual Learning"
     )
 
+    val sevenHabits = listOf(
+        "Bangun Pagi",
+        "Beribadah",
+        "Berolahraga",
+        "Makan Sehat & Bergizi",
+        "Gemar Belajar",
+        "Bermasyarakat",
+        "Tidur Cepat"
+    )
+
+    val regulationReferences = listOf(
+        "Permendikdasmen No. 10/2025 — Standar Kompetensi Lulusan (8 Dimensi Profil Lulusan)",
+        "Permendikdasmen No. 13/2025 — Perubahan Kurikulum & Pembelajaran Mendalam",
+        "Keputusan Kepala BSKAP No. 046/H/KR/2025 — Capaian Pembelajaran Terbaru",
+        "Kepmendikdasmen No. 127/P/2025 — Pedoman Koding & Kecerdasan Artifisial"
+    )
+
     val sampleSubjects = listOf(
         "IPAS",
         "Matematika",
@@ -240,6 +257,7 @@ object DeepLearningCatalog {
         "IPA",
         "IPS",
         "Informatika",
+        "Koding & Kecerdasan Artifisial (KKA)",
         "Pendidikan Agama Islam",
         "PJOK",
         "Seni Budaya"

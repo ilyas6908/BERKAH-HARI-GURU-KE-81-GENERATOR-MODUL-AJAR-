@@ -1,9 +1,21 @@
 {
-  "version": "1.2.0",
-  "build": 3,
+  "version": "1.4.0",
+  "build": 5,
   "releasedAt": "2026-12-22",
-  "notes": "Mode Multi-Sekolah dinamis, editor identitas & logo sekolah, WA Admin 08315882350 bisa dipindah, serta toast notifikasi update & seri versi.",
+  "notes": "Bank CP offline BSKAP 046/2025 (Fase Fondasi–F & KKA), Jurnal 7 Kebiasaan Anak Indonesia Hebat, Rekap Nilai & KKTP ekspor Excel (.xlsx), sinkronisasi cloud multi-perangkat, dan berbagi perangkat MGMP/KKG.",
   "history": [
+    {
+      "version": "1.4.0",
+      "build": 5,
+      "date": "2026-12-22",
+      "notes": "Bank CP offline BSKAP 046/2025, Jurnal 7 Kebiasaan Anak Indonesia Hebat, Rekap Nilai KKTP ekspor Excel (.xlsx), sinkronisasi cloud multi-perangkat, dan berbagi MGMP/KKG."
+    },
+    {
+      "version": "1.3.0",
+      "build": 4,
+      "date": "2026-12-22",
+      "notes": "Beranda lebih fokus, panduan mulai cepat 3 langkah, aset cetak kustom (logo, tanda tangan, 3 kop PDF), ekspor Word (.docx), duplikasi dokumen, dan cek update online."
+    },
     {
       "version": "1.2.0",
       "build": 3,

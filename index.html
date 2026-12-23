@@ -1571,8 +1571,8 @@
             <span><span id="typingText" class="typing-target"></span><span class="typing-cursor" aria-hidden="true"></span></span>
           </div>
           <p class="hero-desc">
-            Portal perangkat mengajar Kurikulum Merdeka &amp; Pembelajaran Mendalam (Deep Learning)
-            untuk <strong id="heroSchoolText">semua sekolah di Indonesia (Multi-Sekolah)</strong>. Kelola RPP+, LKPD Pro+, ilustrasi materi, ekspor PDF berkop sekolah, serta agenda harian dalam satu ekosistem modern.
+            Portal perangkat mengajar Pembelajaran Mendalam (<em>Deep Learning</em>) sesuai <strong>Permendikdasmen No. 10 &amp; 13/2025</strong> serta <strong>BSKAP No. 046/H/KR/2025</strong>
+            untuk <strong id="heroSchoolText">semua sekolah di Indonesia (Multi-Sekolah)</strong>. Kelola RPP+, LKPD Pro+, Kokurikuler Lintas Disiplin (7 Kebiasaan Anak Indonesia Hebat), Koding &amp; Kecerdasan Artifisial (KKA), ekspor PDF/Word berkop sekolah, dan agenda harian.
           </p>
           <div class="hero-cta-row">
             <button id="installHeroBtn" type="button" class="btn-primary">Instal di Perangkat Ini</button>
@@ -1595,7 +1595,7 @@
         <div class="stat-card">
           <div class="stat-label">Modul Generator</div>
           <div class="stat-value">7</div>
-          <div class="stat-note">CP/ATP, RPP+, LKPD, Asesmen, Prosem, P5, Jurnal</div>
+          <div class="stat-note">CP/ATP, RPP+, LKPD, Asesmen, Prosem, Kokurikuler, Jurnal</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Agenda Tercatat</div>
@@ -1900,11 +1900,11 @@
   <footer>
     <div class="container">
       <p><strong id="footerAttribution">AjarMerdeka by Ilyas Auliya Alqarany @2026</strong></p>
-      <p id="footerSchoolLine">Platform Multi-Sekolah • Kurikulum Merdeka &amp; Deep Learning Kemendikdasmen</p>
+      <p id="footerSchoolLine">Platform Multi-Sekolah • Permendikdasmen No. 10 &amp; 13/2025 • BSKAP No. 046/H/KR/2025</p>
       <p id="footerTeacherLine">Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.</p>
       <p>
         <button id="checkUpdateFooterBtn" class="version-pill-btn" type="button" aria-label="Cek pembaruan aplikasi">
-          Seri Versi <span id="footerVersionLabel">v1.2.0 • Build 3</span> • Cek Update
+          Seri Versi <span id="footerVersionLabel">v1.4.0 • Build 5</span> • Cek Update
         </button>
       </p>
     </div>
@@ -1914,7 +1914,7 @@
   <div id="updateToast" class="update-toast" role="status" aria-live="polite" aria-atomic="true">
     <div class="update-toast-head">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span id="updateToastBadge" class="update-toast-badge">v1.2.0</span>
+        <span id="updateToastBadge" class="update-toast-badge">v1.4.0</span>
         <span id="updateToastTitle" class="update-toast-title">Pembaruan Aplikasi</span>
       </div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button" aria-label="Tutup notifikasi update">&times;</button>
@@ -1963,6 +1963,11 @@
 
   <script>
     (function () {
+      const MAX_IMAGE_UPLOAD_BYTES = 10 * 1024 * 1024;
+      function isSafeImageDataUrl(val) {
+        return typeof val === "string" && /^data:image\/(png|jpeg|jpg|webp);base64,[A-Za-z0-9+/=]+$/i.test(val);
+      }
+
       // 1. Dark / Light Mode Toggle
       const htmlEl = document.documentElement;
       const toggleBtns = [
@@ -2000,10 +2005,11 @@
       // 2. Typing Text Effect
       const phrases = [
         "RPP+ Deep Learning",
+        "Kokurikuler & 7 Kebiasaan",
+        "Koding & Kecerdasan Artifisial",
         "LKPD Pro+ Bergambar Tema",
-        "Ekspor PDF Kop Sekolah",
-        "Asesmen & Rubrik KKTP",
-        "Kalender Agenda Harian"
+        "Ekspor PDF & Word Kop Sekolah",
+        "Asesmen & Rubrik KKTP"
       ];
       const typingEl = document.getElementById("typingText");
       let pIdx = 0;
@@ -2045,7 +2051,10 @@
       const avatarPhotoRemoveBtn = document.getElementById("avatarPhotoRemoveBtn");
 
       let teacherPhotoDataUrl = null;
-      try { teacherPhotoDataUrl = localStorage.getItem(PHOTO_KEY); } catch (e) {}
+      try {
+        const storedPhoto = localStorage.getItem(PHOTO_KEY);
+        teacherPhotoDataUrl = isSafeImageDataUrl(storedPhoto) ? storedPhoto : null;
+      } catch (e) {}
 
       function computeInitials(name) {
         const parts = (name || "")
@@ -2063,7 +2072,7 @@
         avatarDisplayName.textContent = val || "Nama Belum Diisi";
         avatarBadge.textContent = "";
 
-        if (teacherPhotoDataUrl) {
+        if (isSafeImageDataUrl(teacherPhotoDataUrl)) {
           const img = document.createElement("img");
           img.src = teacherPhotoDataUrl;
           img.alt = "Foto profil " + (val || "guru");
@@ -2083,9 +2092,11 @@
       if (avatarPhotoInput) {
         avatarPhotoInput.addEventListener("change", function (e) {
           const file = e.target.files && e.target.files[0];
-          if (!file || !file.type.startsWith("image/")) return;
+          if (!file || !file.type.startsWith("image/") || file.size > MAX_IMAGE_UPLOAD_BYTES) return;
           const reader = new FileReader();
           reader.onload = function (ev) {
+            const raw = ev.target && ev.target.result;
+            if (typeof raw !== "string" || !raw.startsWith("data:image/")) return;
             const img = new Image();
             img.onload = function () {
               const size = 256;
@@ -2592,7 +2603,12 @@
       }
 
       function loadSchoolLogo() {
-        try { return localStorage.getItem(SCHOOL_LOGO_KEY); } catch (e) { return null; }
+        try {
+          const storedLogo = localStorage.getItem(SCHOOL_LOGO_KEY);
+          return isSafeImageDataUrl(storedLogo) ? storedLogo : null;
+        } catch (e) {
+          return null;
+        }
       }
 
       function appendMonoLine(parent, key, value) {
@@ -2629,12 +2645,13 @@
           : "AjarMerdeka — Perangkat Ajar Multi-Sekolah";
 
         const logoData = loadSchoolLogo();
+        const hasSafeLogo = isSafeImageDataUrl(logoData);
         if (brandLogoImg) {
-          brandLogoImg.src = logoData || "icons/icon-192.png";
+          brandLogoImg.src = hasSafeLogo ? logoData : "icons/icon-192.png";
           brandLogoImg.alt = hasSchool ? "Logo " + schoolName : "Logo AjarMerdeka";
         }
         if (removeSchoolLogoBtn) {
-          removeSchoolLogoBtn.style.display = logoData ? "inline-flex" : "none";
+          removeSchoolLogoBtn.style.display = hasSafeLogo ? "inline-flex" : "none";
         }
 
         const heroSchoolText = document.getElementById("heroSchoolText");
@@ -2678,7 +2695,7 @@
           kLast.textContent = "\"kurikulum\"";
           const vLast = document.createElement("span");
           vLast.className = "mono-val";
-          vLast.textContent = "\"Merdeka • Deep Learning\"";
+          vLast.textContent = "\"Deep Learning • Permendikdasmen 10 & 13/2025\"";
           metaCode.appendChild(kLast);
           metaCode.appendChild(document.createTextNode(": "));
           metaCode.appendChild(vLast);
@@ -2693,7 +2710,7 @@
             if (address) parts.push(address);
             footerSchoolLine.textContent = parts.join(" • ");
           } else {
-            footerSchoolLine.textContent = "Platform Multi-Sekolah • Kurikulum Merdeka & Deep Learning Kemendikdasmen";
+            footerSchoolLine.textContent = "Platform Multi-Sekolah • Permendikdasmen No. 10 & 13/2025 • BSKAP No. 046/H/KR/2025";
           }
         }
         if (footerTeacherLine) {
@@ -2705,7 +2722,8 @@
             : "Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.";
         }
 
-        const waMsg = "Halo Admin AjarMerdeka (08315882350)" + (hasSchool ? " dari " + schoolName : "") + ", saya ingin bertanya.";
+        const waSeriesLabel = "v1.4.0 • Build 5";
+        const waMsg = "Halo Admin AjarMerdeka (08315882350) [" + waSeriesLabel + "]" + (hasSchool ? " dari " + schoolName : "") + ", saya ingin bertanya.";
         const waUrl = "https://wa.me/628315882350?text=" + encodeURIComponent(waMsg);
         const waAdminChipLink = document.getElementById("waAdminChipLink");
         const waSendLink = document.getElementById("waSendLink");
@@ -2718,8 +2736,8 @@
             : "Ada pertanyaan tentang RPP+, LKPD Pro+, atau penggunaan aplikasi AjarMerdeka untuk sekolah Anda? Silakan kirim pesan lewat WhatsApp.";
         }
 
-        if (avatarNameInput && teacherName && !avatarNameInput.value.trim()) {
-          avatarNameInput.value = teacherName;
+        if (avatarInput && teacherName && !avatarInput.value.trim()) {
+          avatarInput.value = teacherName;
           updateAvatar();
         }
       }
@@ -2802,9 +2820,11 @@
       if (inputSchoolLogo) {
         inputSchoolLogo.addEventListener("change", function (e) {
           const file = e.target.files && e.target.files[0];
-          if (!file || !file.type.startsWith("image/")) return;
+          if (!file || !file.type.startsWith("image/") || file.size > MAX_IMAGE_UPLOAD_BYTES) return;
           const reader = new FileReader();
           reader.onload = function (ev) {
+            const raw = ev.target && ev.target.result;
+            if (typeof raw !== "string" || !raw.startsWith("data:image/")) return;
             const img = new Image();
             img.onload = function () {
               const size = 128;
@@ -2838,8 +2858,8 @@
       applySchoolIdentity(loadSchoolIdentity());
 
       // 9. App Version Series & Update Toast / Notification
-      const APP_VERSION = "1.2.0";
-      const APP_BUILD = 3;
+      const APP_VERSION = "1.4.0";
+      const APP_BUILD = 5;
       const LAST_VERSION_KEY = "ajarmerdeka_last_seen_version_v1";
       const LAST_BUILD_KEY = "ajarmerdeka_last_seen_build_v1";
       const APP_SERIES_LABEL = "v" + APP_VERSION + " • Build " + APP_BUILD;
@@ -2964,7 +2984,7 @@
           showUpdateToast({
             badge: "v" + lastVer + " → v" + APP_VERSION,
             title: "Aplikasi Berhasil Diperbarui",
-            message: "AjarMerdeka kini di " + APP_SERIES_LABEL + ": Mode Multi-Sekolah dinamis, editor identitas & logo sekolah, serta toast notifikasi update otomatis.",
+            message: "AjarMerdeka kini di " + APP_SERIES_LABEL + ": Bank CP offline BSKAP 046/2025, Jurnal 7 Kebiasaan Anak Indonesia Hebat, Rekap Nilai KKTP ekspor Excel (.xlsx), sinkronisasi cloud multi-perangkat & berbagi MGMP/KKG.",
             actionable: false,
             duration: 8000
           });

@@ -1,8 +1,10 @@
 package com.example.ui.components
 
+import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -49,7 +51,8 @@ import java.util.Calendar
 @Composable
 fun PoweredByHeaderBanner(
     subtitle: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    customLogo: Bitmap? = null
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -72,14 +75,25 @@ fun PoweredByHeaderBanner(
                     color = Color.White,
                     modifier = Modifier.size(36.dp)
                 ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_smpn1_gondang_logo),
-                        contentDescription = "Logo Sekolah",
-                        contentScale = ContentScale.Fit,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(2.dp)
-                    )
+                    if (customLogo != null) {
+                        Image(
+                            bitmap = customLogo.asImageBitmap(),
+                            contentDescription = "Logo Sekolah",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(2.dp)
+                        )
+                    } else {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_smpn1_gondang_logo),
+                            contentDescription = "Logo Sekolah",
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(2.dp)
+                        )
+                    }
                 }
                 Spacer(modifier = Modifier.width(10.dp))
                 Column {

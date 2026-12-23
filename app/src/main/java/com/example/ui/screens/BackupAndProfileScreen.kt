@@ -13,6 +13,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -36,7 +38,9 @@ import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PhoneAndroid
 import androidx.compose.material.icons.filled.Restore
@@ -49,6 +53,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -67,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -80,6 +86,10 @@ import com.example.data.model.BackupLog
 import com.example.data.model.CloudBackupSnapshot
 import com.example.data.model.TeacherProfile
 import com.example.data.model.TeachingDocument
+import com.example.data.profile.PdfHeaderTemplate
+import com.example.data.profile.SchoolPrintAssets
+import com.example.ui.components.AvatarInitialsGeneratorCard
+import com.example.ui.components.FontFamilyMixEditorialCard
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
 import com.example.ui.viewmodel.UiState
@@ -114,6 +124,18 @@ fun BackupAndProfileScreen(
     teacherPhoto: Bitmap? = null,
     onPickTeacherPhoto: (Uri) -> Unit = {},
     onRemoveTeacherPhoto: () -> Unit = {},
+    schoolAssets: SchoolPrintAssets = SchoolPrintAssets(),
+    onPickSchoolLogo: (Uri) -> Unit = {},
+    onRemoveSchoolLogo: () -> Unit = {},
+    onPickTeacherSignature: (Uri) -> Unit = {},
+    onRemoveTeacherSignature: () -> Unit = {},
+    onPickPrincipalSignature: (Uri) -> Unit = {},
+    onRemovePrincipalSignature: () -> Unit = {},
+    onSelectHeaderTemplate: (PdfHeaderTemplate) -> Unit = {},
+    isSyncingWorkspace: Boolean = false,
+    lastWorkspaceSyncLabel: String = "",
+    onPushWorkspaceSync: () -> Unit = {},
+    onPullWorkspaceSync: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -173,6 +195,24 @@ fun BackupAndProfileScreen(
         }
     }
 
+    val pickSchoolLogoLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) onPickSchoolLogo(uri)
+    }
+
+    val pickTeacherSigLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) onPickTeacherSignature(uri)
+    }
+
+    val pickPrincipalSigLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) onPickPrincipalSignature(uri)
+    }
+
     val importJsonLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -221,7 +261,8 @@ fun BackupAndProfileScreen(
         ) {
             item {
                 PoweredByHeaderBanner(
-                    subtitle = "Skema Penyimpanan, Backup & Restore • Profil Guru"
+                    subtitle = "Skema Penyimpanan, Backup & Restore • Profil Guru",
+                    customLogo = schoolAssets.logo
                 )
             }
 
@@ -300,6 +341,79 @@ fun BackupAndProfileScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 1b. Multi-Device Cloud Sync for School Assets, Agenda, Habits & Gradebook
+            item {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.48f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.3f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(
+                                imageVector = Icons.Filled.CloudDone,
+                                contentDescription = "Sinkronisasi Multi-Perangkat",
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Sinkronisasi Cloud Multi-Perangkat",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    text = if (lastWorkspaceSyncLabel.isNotBlank()) {
+                                        "Terakhir disinkronkan: $lastWorkspaceSyncLabel"
+                                    } else {
+                                        "Logo, tanda tangan, template kop PDF, agenda, jurnal 7 kebiasaan & rekap nilai KKTP."
+                                    },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = onPushWorkspaceSync,
+                                enabled = !isSyncingWorkspace,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("workspace_sync_push_btn")
+                            ) {
+                                Icon(Icons.Filled.CloudUpload, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(if (isSyncingWorkspace) "Proses..." else "Unggah Cloud")
+                            }
+                            OutlinedButton(
+                                onClick = onPullWorkspaceSync,
+                                enabled = !isSyncingWorkspace,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("workspace_sync_pull_btn")
+                            ) {
+                                Icon(Icons.Filled.Restore, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Tarik Cloud")
                             }
                         }
                     }
@@ -838,6 +952,32 @@ fun BackupAndProfileScreen(
                 }
             }
 
+            // 6b. School Print Assets (Custom Logo, Digital Signatures, Kop Surat Template)
+            item {
+                SchoolPrintAssetsCard(
+                    schoolAssets = schoolAssets,
+                    onPickLogo = {
+                        pickSchoolLogoLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onRemoveLogo = onRemoveSchoolLogo,
+                    onPickTeacherSig = {
+                        pickTeacherSigLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onRemoveTeacherSig = onRemoveTeacherSignature,
+                    onPickPrincipalSig = {
+                        pickPrincipalSigLauncher.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    onRemovePrincipalSig = onRemovePrincipalSignature,
+                    onSelectTemplate = onSelectHeaderTemplate
+                )
+            }
+
             // 7. Google Account Card
             item {
                 Card(
@@ -874,6 +1014,14 @@ fun BackupAndProfileScreen(
                         }
                     }
                 }
+            }
+
+            item {
+                FontFamilyMixEditorialCard(profile = loadedProfile)
+            }
+
+            item {
+                AvatarInitialsGeneratorCard(defaultName = loadedProfile.teacherName.ifBlank { "Nama Guru" })
             }
 
             item {
@@ -1005,4 +1153,194 @@ private fun RestorePreviewDialog(
             }
         }
     )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SchoolPrintAssetsCard(
+    schoolAssets: SchoolPrintAssets,
+    onPickLogo: () -> Unit,
+    onRemoveLogo: () -> Unit,
+    onPickTeacherSig: () -> Unit,
+    onRemoveTeacherSig: () -> Unit,
+    onPickPrincipalSig: () -> Unit,
+    onRemovePrincipalSig: () -> Unit,
+    onSelectTemplate: (PdfHeaderTemplate) -> Unit
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .testTag("school_print_assets_card")
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Filled.Image,
+                    contentDescription = "Aset Cetak Sekolah",
+                    tint = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Column {
+                    Text(
+                        text = "Aset Cetak & Kop Surat PDF",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = "Otomatis dipakai saat mencetak RPP+, LKPD, dan perangkat ajar ke PDF A4.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Text(
+                text = "Template Kop Surat PDF",
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold)
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                PdfHeaderTemplate.entries.forEach { tpl ->
+                    FilterChip(
+                        selected = schoolAssets.headerTemplate == tpl,
+                        onClick = { onSelectTemplate(tpl) },
+                        label = { Text(tpl.label) },
+                        modifier = Modifier.testTag("kop_template_${tpl.name.lowercase()}")
+                    )
+                }
+            }
+            Text(
+                text = schoolAssets.headerTemplate.subtitle,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+
+            AssetPickerRow(
+                title = "Logo Sekolah Kustom",
+                subtitle = "PNG / JPG transparan untuk Kop Surat & Header",
+                bitmap = schoolAssets.logo,
+                pickLabel = if (schoolAssets.logo == null) "Pilih Logo" else "Ganti",
+                onPick = onPickLogo,
+                onRemove = onRemoveLogo,
+                testTag = "pick_school_logo_button"
+            )
+            AssetPickerRow(
+                title = "Tanda Tangan Guru (PNG)",
+                subtitle = "Tampil di atas nama guru pada lembar pengesahan",
+                bitmap = schoolAssets.teacherSignature,
+                pickLabel = if (schoolAssets.teacherSignature == null) "Unggah TTD" else "Ganti",
+                onPick = onPickTeacherSig,
+                onRemove = onRemoveTeacherSig,
+                testTag = "pick_teacher_sig_button",
+                isSignature = true
+            )
+            AssetPickerRow(
+                title = "Tanda Tangan Kepala Sekolah (PNG)",
+                subtitle = "Tampil di atas nama kepala sekolah pada lembar pengesahan",
+                bitmap = schoolAssets.principalSignature,
+                pickLabel = if (schoolAssets.principalSignature == null) "Unggah TTD" else "Ganti",
+                onPick = onPickPrincipalSig,
+                onRemove = onRemovePrincipalSig,
+                testTag = "pick_principal_sig_button",
+                isSignature = true
+            )
+        }
+    }
+}
+
+@Composable
+private fun AssetPickerRow(
+    title: String,
+    subtitle: String,
+    bitmap: Bitmap?,
+    pickLabel: String,
+    onPick: () -> Unit,
+    onRemove: () -> Unit,
+    testTag: String,
+    isSignature: Boolean = false
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Surface(
+                color = Color.White,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
+                modifier = Modifier.size(width = if (isSignature) 76.dp else 52.dp, height = 52.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    if (bitmap != null) {
+                        Image(
+                            bitmap = bitmap.asImageBitmap(),
+                            contentDescription = title,
+                            contentScale = ContentScale.Fit,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(4.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = if (isSignature) Icons.Filled.Draw else Icons.Filled.Image,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(
+                    onClick = onPick,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .testTag(testTag)
+                ) {
+                    Text(pickLabel, style = MaterialTheme.typography.labelMedium)
+                }
+                if (bitmap != null) {
+                    IconButton(onClick = onRemove) {
+                        Icon(
+                            imageVector = Icons.Filled.Delete,
+                            contentDescription = "Hapus $title",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
 }

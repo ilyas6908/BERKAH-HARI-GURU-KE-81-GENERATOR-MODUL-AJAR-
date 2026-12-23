@@ -206,5 +206,99 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isOwner(userId) && isValidId(backupId);
     }
+
+    function isValidHeaderTemplate(tpl) {
+      return tpl in ['FORMAL_DINAS', 'MINIMALIS_MODERN', 'BERWARNA_AKSEN'];
+    }
+
+    function isValidWorkspaceSync(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.headerTemplate is string && isValidHeaderTemplate(data.headerTemplate) &&
+             data.agendaJson is string && data.agendaJson.size() <= 180000 &&
+             data.habitsJson is string && data.habitsJson.size() <= 180000 &&
+             data.gradebookJson is string && data.gradebookJson.size() <= 180000 &&
+             data.logoBase64 is string && data.logoBase64.size() <= 160000 &&
+             data.teacherSigBase64 is string && data.teacherSigBase64.size() <= 120000 &&
+             data.principalSigBase64 is string && data.principalSigBase64.size() <= 120000;
+    }
+
+    match /users/{userId}/workspace_sync/{syncId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(syncId) && syncId == 'default';
+
+      allow create: if isOwner(userId) &&
+                       syncId == 'default' &&
+                       incoming().keys().hasAll([
+                         'userId', 'headerTemplate', 'agendaJson', 'habitsJson', 'gradebookJson',
+                         'logoBase64', 'teacherSigBase64', 'principalSigBase64', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'headerTemplate', 'agendaJson', 'habitsJson', 'gradebookJson',
+                         'logoBase64', 'teacherSigBase64', 'principalSigBase64', 'updatedAt'
+                       ]) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidWorkspaceSync(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+                       syncId == 'default' &&
+                       incoming().userId == existing().userId &&
+                       incoming().keys().hasOnly([
+                         'userId', 'headerTemplate', 'agendaJson', 'habitsJson', 'gradebookJson',
+                         'logoBase64', 'teacherSigBase64', 'principalSigBase64', 'updatedAt'
+                       ]) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidWorkspaceSync(incoming(), userId);
+
+      allow delete: if isOwner(userId) && syncId == 'default';
+    }
+
+    function isValidShareCode(code) {
+      return code is string && code.matches('^[A-Z0-9]{8,12}$');
+    }
+
+    function isValidSharedTemplate(data) {
+      return data.ownerUid is string && data.ownerUid == request.auth.uid &&
+             data.ownerName is string && data.ownerName.size() >= 1 && data.ownerName.size() <= 120 &&
+             data.schoolName is string && data.schoolName.size() <= 150 &&
+             data.groupName is string && data.groupName.size() <= 100 &&
+             data.docType is string && isValidDocType(data.docType) &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.educationLevel is string && data.educationLevel.size() >= 1 && data.educationLevel.size() <= 50 &&
+             data.phase is string && data.phase.size() >= 1 && data.phase.size() <= 50 &&
+             data.grade is string && data.grade.size() <= 40 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 100 &&
+             data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 200 &&
+             data.duration is string && data.duration.size() <= 60 &&
+             data.pedagogicalModel is string && data.pedagogicalModel.size() <= 80 &&
+             data.deepLearningPrinciples is list && data.deepLearningPrinciples.size() <= 5 &&
+             data.graduateDimensions is list && data.graduateDimensions.size() <= 8 &&
+             data.contentMarkdown is string && data.contentMarkdown.size() >= 1 && data.contentMarkdown.size() <= 100000;
+    }
+
+    match /shared_templates/{shareCode} {
+      // Disallow collection listing so invite codes cannot be enumerated/scraped
+      allow list: if false;
+      allow get: if isSignedIn() && isValidShareCode(shareCode);
+
+      allow create: if isSignedIn() &&
+                       isValidShareCode(shareCode) &&
+                       incoming().keys().hasAll([
+                         'ownerUid', 'ownerName', 'schoolName', 'groupName', 'docType', 'title',
+                         'educationLevel', 'phase', 'grade', 'subject', 'topic', 'duration',
+                         'pedagogicalModel', 'deepLearningPrinciples', 'graduateDimensions',
+                         'contentMarkdown', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerUid', 'ownerName', 'schoolName', 'groupName', 'docType', 'title',
+                         'educationLevel', 'phase', 'grade', 'subject', 'topic', 'duration',
+                         'pedagogicalModel', 'deepLearningPrinciples', 'graduateDimensions',
+                         'contentMarkdown', 'createdAt'
+                       ]) &&
+                       incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                       isValidSharedTemplate(incoming());
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidShareCode(shareCode) && existing().ownerUid == request.auth.uid;
+    }
   }
 }

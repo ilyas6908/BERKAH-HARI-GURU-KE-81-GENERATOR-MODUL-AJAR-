@@ -29,6 +29,7 @@ import com.example.R
 import com.example.data.model.StructuredLessonPlan
 import com.example.data.model.StructuredLkpd
 import com.example.data.model.TeacherProfile
+import com.example.data.profile.SchoolAssetStore
 import java.io.File
 import java.io.FileOutputStream
 
@@ -199,7 +200,8 @@ object DocumentExporter {
         plan: StructuredLessonPlan,
         profile: TeacherProfile
     ) {
-        val schoolLogo = decodeSchoolLogo(context)
+        val assets = SchoolAssetStore.loadActiveAssetsSync(context, profile.userId)
+        val schoolLogo = assets.logo ?: decodeSchoolLogo(context)
         val jobName = plan.title.ifBlank { "RPP_Plus_${plan.subject}" }.take(60)
         launchPrintJob(context, jobName) { widthPts, heightPts ->
             ProfessionalPdfRenderer.renderLessonPlanPdf(
@@ -207,7 +209,10 @@ object DocumentExporter {
                 profile = profile,
                 schoolLogo = schoolLogo,
                 pageWidthPts = widthPts,
-                pageHeightPts = heightPts
+                pageHeightPts = heightPts,
+                headerTemplate = assets.headerTemplate,
+                teacherSignature = assets.teacherSignature,
+                principalSignature = assets.principalSignature
             )
         }
     }
@@ -220,10 +225,14 @@ object DocumentExporter {
         context = context,
         baseName = plan.title.ifBlank { "RPP_Plus_${plan.subject}" }
     ) {
+        val assets = SchoolAssetStore.loadActiveAssetsSync(context, profile.userId)
         ProfessionalPdfRenderer.renderLessonPlanPdf(
             plan = plan,
             profile = profile,
-            schoolLogo = decodeSchoolLogo(context)
+            schoolLogo = assets.logo ?: decodeSchoolLogo(context),
+            headerTemplate = assets.headerTemplate,
+            teacherSignature = assets.teacherSignature,
+            principalSignature = assets.principalSignature
         )
     }
 
@@ -243,7 +252,8 @@ object DocumentExporter {
         illustration: Bitmap?,
         profile: TeacherProfile
     ) {
-        val schoolLogo = decodeSchoolLogo(context)
+        val assets = SchoolAssetStore.loadActiveAssetsSync(context, profile.userId)
+        val schoolLogo = assets.logo ?: decodeSchoolLogo(context)
         val jobName = lkpd.title.ifBlank { "LKPD_AjarMerdeka" }.take(60)
         launchPrintJob(context, jobName) { widthPts, heightPts ->
             ProfessionalPdfRenderer.renderLkpdPdf(
@@ -252,7 +262,10 @@ object DocumentExporter {
                 profile = profile,
                 schoolLogo = schoolLogo,
                 pageWidthPts = widthPts,
-                pageHeightPts = heightPts
+                pageHeightPts = heightPts,
+                headerTemplate = assets.headerTemplate,
+                teacherSignature = assets.teacherSignature,
+                principalSignature = assets.principalSignature
             )
         }
     }
@@ -266,11 +279,15 @@ object DocumentExporter {
         context = context,
         baseName = lkpd.title.ifBlank { "LKPD_${lkpd.subject}" }
     ) {
+        val assets = SchoolAssetStore.loadActiveAssetsSync(context, profile.userId)
         ProfessionalPdfRenderer.renderLkpdPdf(
             lkpd = lkpd,
             illustration = illustration,
             profile = profile,
-            schoolLogo = decodeSchoolLogo(context)
+            schoolLogo = assets.logo ?: decodeSchoolLogo(context),
+            headerTemplate = assets.headerTemplate,
+            teacherSignature = assets.teacherSignature,
+            principalSignature = assets.principalSignature
         )
     }
 
@@ -283,7 +300,7 @@ object DocumentExporter {
         sharePdfFile(context, file, lkpd.title.ifBlank { "LKPD ${lkpd.subject}" })
     }
 
-    // ==================== GENERATED MARKDOWN & COLLECTION DOCS PDF EXPORT ====================
+    // ==================== GENERATED MARKDOWN & COLLECTION DOCS PDF / DOCX EXPORT ====================
 
     fun printMarkdownDocumentPdf(
         context: Context,
@@ -293,7 +310,8 @@ object DocumentExporter {
         markdown: String,
         profile: TeacherProfile
     ) {
-        val schoolLogo = decodeSchoolLogo(context)
+        val assets = SchoolAssetStore.loadActiveAssetsSync(context, profile.userId)
+        val schoolLogo = assets.logo ?: decodeSchoolLogo(context)
         val jobName = title.ifBlank { "Perangkat_Mengajar_AjarMerdeka" }.take(60)
         launchPrintJob(context, jobName) { widthPts, heightPts ->
             ProfessionalPdfRenderer.renderMarkdownDocumentPdf(
@@ -304,7 +322,10 @@ object DocumentExporter {
                 profile = profile,
                 schoolLogo = schoolLogo,
                 pageWidthPts = widthPts,
-                pageHeightPts = heightPts
+                pageHeightPts = heightPts,
+                headerTemplate = assets.headerTemplate,
+                teacherSignature = assets.teacherSignature,
+                principalSignature = assets.principalSignature
             )
         }
     }
@@ -320,13 +341,17 @@ object DocumentExporter {
         context = context,
         baseName = title.ifBlank { docTypeLabel }
     ) {
+        val assets = SchoolAssetStore.loadActiveAssetsSync(context, profile.userId)
         ProfessionalPdfRenderer.renderMarkdownDocumentPdf(
             title = title,
             docTypeLabel = docTypeLabel,
             metadataRows = metadataRows,
             markdown = markdown,
             profile = profile,
-            schoolLogo = decodeSchoolLogo(context)
+            schoolLogo = assets.logo ?: decodeSchoolLogo(context),
+            headerTemplate = assets.headerTemplate,
+            teacherSignature = assets.teacherSignature,
+            principalSignature = assets.principalSignature
         )
     }
 
@@ -347,6 +372,22 @@ object DocumentExporter {
     ).map { file ->
         sharePdfFile(context, file, title)
     }
+
+    fun exportMarkdownDocx(
+        context: Context,
+        title: String,
+        docTypeLabel: String,
+        metadataRows: List<Pair<String, String>>,
+        markdown: String,
+        profile: TeacherProfile
+    ): Result<File> = WordDocxExporter.exportAndShareMarkdownDocx(
+        context = context,
+        title = title,
+        docTypeLabel = docTypeLabel,
+        metadataRows = metadataRows,
+        markdown = markdown,
+        profile = profile
+    )
 
     fun printOrSavePdf(
         context: Context,

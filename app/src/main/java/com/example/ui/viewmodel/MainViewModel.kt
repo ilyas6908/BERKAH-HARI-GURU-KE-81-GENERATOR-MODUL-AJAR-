@@ -368,6 +368,42 @@ class MainViewModel(
         }
     }
 
+    fun duplicateDocument(doc: TeachingDocument) {
+        val copyTitle = "${doc.title.trim()} (Salinan)".take(200)
+        val cloned = doc.copy(
+            id = "",
+            userId = currentUserId,
+            title = copyTitle,
+            starred = false,
+            createdAt = null,
+            updatedAt = null
+        )
+        viewModelScope.launch {
+            repository.createTeachingDoc(currentUserId, cloned)
+                .onSuccess { _messages.tryEmit("Perangkat ajar diduplikasi ke Koleksi.") }
+                .onFailure { err ->
+                    _messages.tryEmit("Gagal menduplikasi: ${err.localizedMessage ?: "Kesalahan"}")
+                }
+        }
+    }
+
+    fun importSharedDocument(doc: TeachingDocument, sourceLabel: String) {
+        val cleanDoc = doc.copy(
+            id = "",
+            userId = currentUserId,
+            starred = false,
+            createdAt = null,
+            updatedAt = null
+        )
+        viewModelScope.launch {
+            repository.createTeachingDoc(currentUserId, cleanDoc)
+                .onSuccess { _messages.tryEmit("Template dari $sourceLabel disimpan ke Koleksi.") }
+                .onFailure { err ->
+                    _messages.tryEmit("Gagal mengimpor template: ${err.localizedMessage ?: "Kesalahan"}")
+                }
+        }
+    }
+
     fun deleteDocument(docId: String, onDeleted: () -> Unit = {}) {
         viewModelScope.launch {
             repository.deleteTeachingDoc(currentUserId, docId)

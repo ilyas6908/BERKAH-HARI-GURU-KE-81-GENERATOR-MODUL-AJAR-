@@ -5,24 +5,47 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.NewReleases
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
 
 data class AppReleaseEntry(
     val versionName: String,
@@ -31,11 +54,31 @@ data class AppReleaseEntry(
     val summary: String
 )
 
+data class RemoteUpdateResult(
+    val hasUpdate: Boolean,
+    val remoteVersion: String,
+    val remoteBuild: Int,
+    val notes: String
+)
+
 object AppVersionTracker {
     private const val PREFS_NAME = "ajarmerdeka_version_prefs"
     private const val KEY_LAST_SEEN_CODE = "last_seen_version_code"
+    private const val KEY_REMOTE_URL = "remote_version_json_url"
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
+        AppReleaseEntry(
+            versionName = "1.4.0",
+            buildNumber = 5,
+            date = "2026-12-22",
+            summary = "Bank CP offline BSKAP 046/2025 (Fase Fondasi–F & KKA), Jurnal 7 Kebiasaan Anak Indonesia Hebat, Rekap Nilai & KKTP ekspor Excel (.xlsx), sinkronisasi cloud multi-perangkat, dan berbagi perangkat MGMP/KKG."
+        ),
+        AppReleaseEntry(
+            versionName = "1.3.0",
+            buildNumber = 4,
+            date = "2026-12-22",
+            summary = "Beranda lebih fokus + onboarding 3 langkah, logo sekolah & tanda tangan digital PDF, 3 template kop surat, ekspor Word (.docx), duplikasi dokumen, cek update online, dan auto-info versi di WA Admin."
+        ),
         AppReleaseEntry(
             versionName = "1.2.0",
             buildNumber = 3,
@@ -64,10 +107,110 @@ object AppVersionTracker {
     fun latestNotes(): String = releaseHistory.firstOrNull()?.summary
         ?: "Pembaruan performa dan fitur terbaru AjarMerdeka."
 
+    fun getSavedRemoteUrl(context: Context): String =
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .getString(KEY_REMOTE_URL, "") ?: ""
+
+    fun saveRemoteUrl(context: Context, url: String) {
+        context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            .edit()
+            .putString(KEY_REMOTE_URL, url.trim())
+            .apply()
+    }
+
+    private const val MAX_REMOTE_JSON_BYTES = 64 * 1024
+
     /**
-     * Returns an update toast message when the app opens on a newer versionCode
-     * than the last seen one, and records the current versionCode so it only notifies once per update.
+     * Checks a remote HTTPS version.json endpoint published alongside the PWA/APK release.
+     * Enforces HTTPS, blocks local/private hosts, disables redirects, and caps payload size.
      */
+    suspend fun checkRemoteUpdate(
+        rawUrl: String,
+        currentVersionName: String = BuildConfig.VERSION_NAME,
+        currentBuild: Int = BuildConfig.VERSION_CODE
+    ): Result<RemoteUpdateResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            val clean = rawUrl.trim()
+            require(clean.startsWith("https://", ignoreCase = true)) {
+                "Demi keamanan, tautan version.json wajib diawali https://"
+            }
+            val parsed = URL(clean)
+            val host = parsed.host.orEmpty().lowercase()
+            require(host.isNotBlank() && !isDisallowedHost(host)) {
+                "Alamat server pembaruan tidak diizinkan."
+            }
+            val targetUrl = URL(
+                if (clean.contains("?")) "$clean&t=${System.currentTimeMillis()}"
+                else "$clean?t=${System.currentTimeMillis()}"
+            )
+            val conn = (targetUrl.openConnection() as HttpURLConnection).apply {
+                connectTimeout = 6000
+                readTimeout = 6000
+                useCaches = false
+                instanceFollowRedirects = false
+                requestMethod = "GET"
+            }
+            try {
+                val code = conn.responseCode
+                check(code in 200..299) { "Server mengembalikan kode HTTP $code (tautan langsung diperlukan)." }
+                val rawBytes = conn.inputStream.use { input ->
+                    val buffer = ByteArray(4096)
+                    val out = java.io.ByteArrayOutputStream()
+                    var total = 0
+                    while (true) {
+                        val read = input.read(buffer)
+                        if (read == -1) break
+                        total += read
+                        check(total <= MAX_REMOTE_JSON_BYTES) { "Ukuran berkas version.json melebihi batas aman 64 KB." }
+                        out.write(buffer, 0, read)
+                    }
+                    out.toByteArray()
+                }
+                val json = JSONObject(String(rawBytes, Charsets.UTF_8))
+                val remoteVer = json.optString("version", currentVersionName).ifBlank { currentVersionName }
+                val remoteBuild = json.optInt("build", currentBuild)
+                val notes = json.optString("notes", "Pembaruan aplikasi tersedia.").take(400)
+                val newer = remoteBuild > currentBuild || isVersionNewer(remoteVer, currentVersionName)
+                RemoteUpdateResult(
+                    hasUpdate = newer,
+                    remoteVersion = remoteVer.take(32),
+                    remoteBuild = remoteBuild.coerceAtLeast(0),
+                    notes = notes
+                )
+            } finally {
+                conn.disconnect()
+            }
+        }
+    }
+
+    internal fun isDisallowedHost(host: String): Boolean {
+        val h = host.trim('[', ']').lowercase()
+        if (h == "localhost" || h.endsWith(".localhost") || h.endsWith(".local")) return true
+        if (h == "::1" || h == "0.0.0.0") return true
+        val ipv4 = Regex("""^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$""").matchEntire(h)
+        if (ipv4 != null) {
+            val o1 = ipv4.groupValues[1].toIntOrNull() ?: return true
+            val o2 = ipv4.groupValues[2].toIntOrNull() ?: return true
+            if (o1 == 127 || o1 == 10 || o1 == 0) return true
+            if (o1 == 169 && o2 == 254) return true
+            if (o1 == 172 && o2 in 16..31) return true
+            if (o1 == 192 && o2 == 168) return true
+        }
+        return false
+    }
+
+    internal fun isVersionNewer(remote: String, current: String): Boolean {
+        val a = remote.split(".").map { it.toIntOrNull() ?: 0 }
+        val b = current.split(".").map { it.toIntOrNull() ?: 0 }
+        val maxLen = maxOf(a.size, b.size)
+        for (i in 0 until maxLen) {
+            val av = a.getOrElse(i) { 0 }
+            val bv = b.getOrElse(i) { 0 }
+            if (av != bv) return av > bv
+        }
+        return false
+    }
+
     fun consumeUpdateToastMessage(context: Context): String? {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val lastSeen = prefs.getInt(KEY_LAST_SEEN_CODE, -1)
@@ -88,6 +231,12 @@ object AppVersionTracker {
 fun AppVersionInfoDialog(
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var remoteUrl by remember { mutableStateOf(AppVersionTracker.getSavedRemoteUrl(context)) }
+    var checking by remember { mutableStateOf(false) }
+    var statusText by remember { mutableStateOf<String?>(null) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = {
@@ -104,12 +253,91 @@ fun AppVersionInfoDialog(
             )
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(
+                modifier = Modifier
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 Text(
-                    text = "Setiap pembaruan AjarMerdeka diberi seri versi agar sekolah dan guru mudah memantau fitur terbaru.",
+                    text = "Cek Pembaruan Online (opsional — tempel URL version.json situs sekolah/GitHub Pages Anda):",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                OutlinedTextField(
+                    value = remoteUrl,
+                    onValueChange = { remoteUrl = it },
+                    label = { Text("URL version.json") },
+                    placeholder = { Text("https://.../version.json") },
+                    singleLine = true,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("remote_version_url_input")
+                )
+                Button(
+                    onClick = {
+                        if (remoteUrl.isBlank()) {
+                            statusText = "Isi URL version.json terlebih dahulu."
+                            return@Button
+                        }
+                        AppVersionTracker.saveRemoteUrl(context, remoteUrl)
+                        checking = true
+                        statusText = null
+                        scope.launch {
+                            AppVersionTracker.checkRemoteUpdate(remoteUrl)
+                                .onSuccess { res ->
+                                    statusText = if (res.hasUpdate) {
+                                        "Update tersedia: v${res.remoteVersion} (Build ${res.remoteBuild}) — ${res.notes}"
+                                    } else {
+                                        "Anda sudah menggunakan versi terbaru (${AppVersionTracker.currentSeriesLabel()})."
+                                    }
+                                }
+                                .onFailure { err ->
+                                    statusText = "Gagal cek update: ${err.localizedMessage ?: "jaringan tidak tersedia"}"
+                                }
+                            checking = false
+                        }
+                    },
+                    enabled = !checking,
+                    shape = RoundedCornerShape(12.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("check_remote_update_button")
+                ) {
+                    if (checking) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Filled.CloudDownload,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(if (checking) "Memeriksa..." else "Cek Update Online")
+                }
+
+                if (statusText != null) {
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = statusText!!,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSecondaryContainer,
+                            modifier = Modifier.padding(10.dp)
+                        )
+                    }
+                }
+
+                HorizontalDivider()
+
                 AppVersionTracker.releaseHistory.forEach { entry ->
                     val isCurrent = entry.buildNumber == BuildConfig.VERSION_CODE
                     Surface(

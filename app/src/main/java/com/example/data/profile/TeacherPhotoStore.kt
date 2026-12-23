@@ -39,9 +39,10 @@ class TeacherPhotoStore(private val rootFilesDir: File) {
         maxSizePx: Int = 512
     ): Result<Bitmap> = withContext(Dispatchers.IO) {
         try {
-            val rawBytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                ?: return@withContext Result.failure(IllegalStateException("Foto tidak dapat dibuka."))
-            val decoded = BitmapFactory.decodeByteArray(rawBytes, 0, rawBytes.size)
+            val rawBytes = context.contentResolver.openInputStream(uri)?.use { input ->
+                SchoolAssetStore.readBoundedBytes(input, SchoolAssetStore.MAX_UPLOAD_BYTES)
+            } ?: return@withContext Result.failure(IllegalStateException("Foto tidak dapat dibuka."))
+            val decoded = SchoolAssetStore.decodeDownsampled(rawBytes, maxSizePx * 2)
                 ?: return@withContext Result.failure(IllegalStateException("Format gambar tidak didukung."))
             val squared = centerCropSquareAndScale(decoded, maxSizePx)
             if (squared !== decoded) decoded.recycle()

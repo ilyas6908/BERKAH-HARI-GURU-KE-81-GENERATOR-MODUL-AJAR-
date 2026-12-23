@@ -239,6 +239,48 @@
         }
       },
       "required": ["userId", "snapshotName", "itemCount", "payloadJson", "createdAt"]
+    },
+    "WorkspaceSync": {
+      "title": "WorkspaceSync",
+      "description": "Sinkronisasi cloud aset cetak sekolah, template kop surat, agenda kalender, jurnal 7 kebiasaan, dan rekap nilai.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "headerTemplate": { "type": "string", "enum": ["FORMAL_DINAS", "MINIMALIS_MODERN", "BERWARNA_AKSEN"] },
+        "agendaJson": { "type": "string" },
+        "habitsJson": { "type": "string" },
+        "gradebookJson": { "type": "string" },
+        "logoBase64": { "type": "string" },
+        "teacherSigBase64": { "type": "string" },
+        "principalSigBase64": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "headerTemplate", "agendaJson", "habitsJson", "gradebookJson", "logoBase64", "teacherSigBase64", "principalSigBase64", "updatedAt"]
+    },
+    "SharedTemplate": {
+      "title": "SharedTemplate",
+      "description": "Template perangkat ajar yang dibagikan antar guru MGMP/KKG melalui kode undangan acak 8-12 karakter.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "schoolName": { "type": "string" },
+        "groupName": { "type": "string" },
+        "docType": { "type": "string" },
+        "title": { "type": "string" },
+        "educationLevel": { "type": "string" },
+        "phase": { "type": "string" },
+        "grade": { "type": "string" },
+        "subject": { "type": "string" },
+        "topic": { "type": "string" },
+        "duration": { "type": "string" },
+        "pedagogicalModel": { "type": "string" },
+        "deepLearningPrinciples": { "type": "array" },
+        "graduateDimensions": { "type": "array" },
+        "contentMarkdown": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "ownerName", "schoolName", "groupName", "docType", "title", "educationLevel", "phase", "grade", "subject", "topic", "duration", "pedagogicalModel", "deepLearningPrinciples", "graduateDimensions", "contentMarkdown", "createdAt"]
     }
   },
   "firestore": {
@@ -257,6 +299,14 @@
     "/users/{userId}/cloud_backups/{backupId}": {
       "schema": { "$ref": "#/entities/CloudBackupSnapshot" },
       "description": "Snapshot cadangan database perangkat mengajar di Cloud Firestore."
+    },
+    "/users/{userId}/workspace_sync/{syncId}": {
+      "schema": { "$ref": "#/entities/WorkspaceSync" },
+      "description": "Sinkronisasi multi-perangkat aset cetak sekolah, agenda, jurnal 7 kebiasaan, dan nilai KKTP."
+    },
+    "/shared_templates/{shareCode}": {
+      "schema": { "$ref": "#/entities/SharedTemplate" },
+      "description": "Snapshot template perangkat ajar MGMP/KKG (hanya dapat dibaca dengan kode undangan pasti)."
     }
   }
 }

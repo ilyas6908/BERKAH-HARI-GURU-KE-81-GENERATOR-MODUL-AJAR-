@@ -248,3 +248,80 @@ test("Owner can create, list, and delete cloud_backups snapshots; updates and cr
     aliceDb.collection("users").doc(ALICE_UID).collection("cloud_backups").doc("snap_1").delete()
   );
 });
+
+test("Owner-only workspace_sync and invite-code-gated shared_templates rules", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore(DATABASE_ID);
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore(DATABASE_ID);
+  const unauthDb = testEnv.unauthenticatedContext().firestore(DATABASE_ID);
+  const now = new Date(Date.now() - 2000);
+
+  const syncPayload = {
+    userId: ALICE_UID,
+    headerTemplate: "FORMAL_DINAS",
+    agendaJson: "[]",
+    habitsJson: "[]",
+    gradebookJson: "{}",
+    logoBase64: "",
+    teacherSigBase64: "",
+    principalSigBase64: "",
+    updatedAt: now,
+  };
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("workspace_sync").doc("default").set(syncPayload)
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("workspace_sync").doc("default").get()
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).collection("workspace_sync").doc("other").set(syncPayload)
+  );
+
+  const shareCode = "MGMP2026AB";
+  const sharePayload = {
+    ownerUid: ALICE_UID,
+    ownerName: "Ilyas, S.Pd.",
+    schoolName: "SMPN 1 Gondang",
+    groupName: "MGMP IPA Mojokerto",
+    docType: "MODUL_AJAR",
+    title: "Modul Ajar Ekosistem",
+    educationLevel: "SMP/MTs",
+    phase: "Fase D (Kelas 7-9)",
+    grade: "Kelas 7 / Semester 1",
+    subject: "IPA",
+    topic: "Ekosistem",
+    duration: "2 x 40 Menit",
+    pedagogicalModel: "Project-Based Learning (PjBL)",
+    deepLearningPrinciples: ["Berkesadaran (Mindful)"],
+    graduateDimensions: ["Penalaran Kritis"],
+    contentMarkdown: "# Modul Ajar",
+    createdAt: now,
+  };
+
+  await assertSucceeds(
+    aliceDb.collection("shared_templates").doc(shareCode).set(sharePayload)
+  );
+  // Bob can fetch by exact invite code
+  await assertSucceeds(
+    bobDb.collection("shared_templates").doc(shareCode).get()
+  );
+  // Listing/enumeration is denied
+  await assertFails(
+    bobDb.collection("shared_templates").get()
+  );
+  // Unauthenticated access denied
+  await assertFails(
+    unauthDb.collection("shared_templates").doc(shareCode).get()
+  );
+  // Updates and cross-user deletes denied
+  await assertFails(
+    aliceDb.collection("shared_templates").doc(shareCode).update({ title: "Ubah" })
+  );
+  await assertFails(
+    bobDb.collection("shared_templates").doc(shareCode).delete()
+  );
+  await assertSucceeds(
+    aliceDb.collection("shared_templates").doc(shareCode).delete()
+  );
+});
+

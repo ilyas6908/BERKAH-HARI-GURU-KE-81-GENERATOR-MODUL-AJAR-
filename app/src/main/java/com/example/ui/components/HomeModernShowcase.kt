@@ -836,9 +836,10 @@ const val ADMIN_WHATSAPP_E164 = "628315882350"
 
 fun buildAdminWhatsAppUrl(
     schoolName: String = "",
+    versionLabel: String = AppVersionTracker.currentSeriesLabel(),
     message: String = run {
-        val schoolPart = schoolName.trim().takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""
-        "Halo Admin AjarMerdeka ($ADMIN_WHATSAPP_DISPLAY)$schoolPart, saya ingin bertanya."
+        val schoolPart = schoolName.trim().takeIf { it.isNotEmpty() }?.let { " • Sekolah: $it" } ?: ""
+        "Halo Admin AjarMerdeka ($ADMIN_WHATSAPP_DISPLAY) [$versionLabel$schoolPart], saya ingin bertanya."
     }
 ): String = "https://wa.me/$ADMIN_WHATSAPP_E164?text=" + Uri.encode(message)
 

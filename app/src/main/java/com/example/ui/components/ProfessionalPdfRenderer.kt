@@ -16,6 +16,7 @@ import android.text.style.StyleSpan
 import com.example.data.model.StructuredLessonPlan
 import com.example.data.model.StructuredLkpd
 import com.example.data.model.TeacherProfile
+import com.example.data.profile.PdfHeaderTemplate
 
 /**
  * Pure Android PdfDocument renderer producing clean, multi-page A4 educational PDFs
@@ -61,7 +62,10 @@ object ProfessionalPdfRenderer {
         profile: TeacherProfile,
         schoolLogo: Bitmap?,
         pageWidthPts: Int = 595,
-        pageHeightPts: Int = 842
+        pageHeightPts: Int = 842,
+        headerTemplate: PdfHeaderTemplate = PdfHeaderTemplate.FORMAL_DINAS,
+        teacherSignature: Bitmap? = null,
+        principalSignature: Bitmap? = null
     ): PdfDocument {
         val pdfDoc = PdfDocument()
         try {
@@ -71,7 +75,10 @@ object ProfessionalPdfRenderer {
                 profile = profile,
                 schoolLogo = schoolLogo,
                 pageWidthPts = pageWidthPts,
-                pageHeightPts = pageHeightPts
+                pageHeightPts = pageHeightPts,
+                headerTemplate = headerTemplate,
+                teacherSignature = teacherSignature,
+                principalSignature = principalSignature
             )
         } catch (e: Exception) {
             pdfDoc.close()
@@ -86,7 +93,10 @@ object ProfessionalPdfRenderer {
         profile: TeacherProfile,
         schoolLogo: Bitmap?,
         pageWidthPts: Int = 595,
-        pageHeightPts: Int = 842
+        pageHeightPts: Int = 842,
+        headerTemplate: PdfHeaderTemplate = PdfHeaderTemplate.FORMAL_DINAS,
+        teacherSignature: Bitmap? = null,
+        principalSignature: Bitmap? = null
     ) {
         val ctx = PageCursor(
             target = target,
@@ -99,7 +109,8 @@ object ProfessionalPdfRenderer {
         ctx.drawSchoolKop(
                 categoryKicker = "MODUL AJAR / RPP+ PEMBELAJARAN MENDALAM",
                 profile = profile,
-                schoolLogo = schoolLogo
+                schoolLogo = schoolLogo,
+                headerTemplate = headerTemplate
             )
 
             // Document Title & Template Banner
@@ -201,7 +212,7 @@ object ProfessionalPdfRenderer {
                 accentColor = TEAL_PRIMARY
             )
 
-            ctx.drawSignatureBlock(profile)
+            ctx.drawSignatureBlock(profile, teacherSignature, principalSignature)
             ctx.finishCurrentPage()
     }
 
@@ -211,7 +222,10 @@ object ProfessionalPdfRenderer {
         profile: TeacherProfile,
         schoolLogo: Bitmap?,
         pageWidthPts: Int = 595,
-        pageHeightPts: Int = 842
+        pageHeightPts: Int = 842,
+        headerTemplate: PdfHeaderTemplate = PdfHeaderTemplate.FORMAL_DINAS,
+        teacherSignature: Bitmap? = null,
+        principalSignature: Bitmap? = null
     ): PdfDocument {
         val pdfDoc = PdfDocument()
         try {
@@ -222,7 +236,10 @@ object ProfessionalPdfRenderer {
                 profile = profile,
                 schoolLogo = schoolLogo,
                 pageWidthPts = pageWidthPts,
-                pageHeightPts = pageHeightPts
+                pageHeightPts = pageHeightPts,
+                headerTemplate = headerTemplate,
+                teacherSignature = teacherSignature,
+                principalSignature = principalSignature
             )
         } catch (e: Exception) {
             pdfDoc.close()
@@ -238,7 +255,10 @@ object ProfessionalPdfRenderer {
         profile: TeacherProfile,
         schoolLogo: Bitmap?,
         pageWidthPts: Int = 595,
-        pageHeightPts: Int = 842
+        pageHeightPts: Int = 842,
+        headerTemplate: PdfHeaderTemplate = PdfHeaderTemplate.FORMAL_DINAS,
+        teacherSignature: Bitmap? = null,
+        principalSignature: Bitmap? = null
     ) {
         val ctx = PageCursor(
             target = target,
@@ -251,7 +271,8 @@ object ProfessionalPdfRenderer {
         ctx.drawSchoolKop(
                 categoryKicker = "LEMBAR KERJA PESERTA DIDIK (LKPD) — KURIKULUM MERDEKA",
                 profile = profile,
-                schoolLogo = schoolLogo
+                schoolLogo = schoolLogo,
+                headerTemplate = headerTemplate
             )
 
             ctx.drawTitleBlock(
@@ -307,7 +328,7 @@ object ProfessionalPdfRenderer {
                 }
             }
 
-            ctx.drawSignatureBlock(profile)
+            ctx.drawSignatureBlock(profile, teacherSignature, principalSignature)
             ctx.finishCurrentPage()
     }
 
@@ -319,7 +340,10 @@ object ProfessionalPdfRenderer {
         profile: TeacherProfile,
         schoolLogo: Bitmap?,
         pageWidthPts: Int = 595,
-        pageHeightPts: Int = 842
+        pageHeightPts: Int = 842,
+        headerTemplate: PdfHeaderTemplate = PdfHeaderTemplate.FORMAL_DINAS,
+        teacherSignature: Bitmap? = null,
+        principalSignature: Bitmap? = null
     ): PdfDocument {
         val pdfDoc = PdfDocument()
         try {
@@ -332,7 +356,10 @@ object ProfessionalPdfRenderer {
                 profile = profile,
                 schoolLogo = schoolLogo,
                 pageWidthPts = pageWidthPts,
-                pageHeightPts = pageHeightPts
+                pageHeightPts = pageHeightPts,
+                headerTemplate = headerTemplate,
+                teacherSignature = teacherSignature,
+                principalSignature = principalSignature
             )
         } catch (e: Exception) {
             pdfDoc.close()
@@ -350,7 +377,10 @@ object ProfessionalPdfRenderer {
         profile: TeacherProfile,
         schoolLogo: Bitmap?,
         pageWidthPts: Int = 595,
-        pageHeightPts: Int = 842
+        pageHeightPts: Int = 842,
+        headerTemplate: PdfHeaderTemplate = PdfHeaderTemplate.FORMAL_DINAS,
+        teacherSignature: Bitmap? = null,
+        principalSignature: Bitmap? = null
     ) {
         val ctx = PageCursor(
             target = target,
@@ -363,7 +393,8 @@ object ProfessionalPdfRenderer {
         ctx.drawSchoolKop(
                 categoryKicker = "${docTypeLabel.uppercase()} — KURIKULUM MERDEKA & DEEP LEARNING",
                 profile = profile,
-                schoolLogo = schoolLogo
+                schoolLogo = schoolLogo,
+                headerTemplate = headerTemplate
             )
 
             ctx.drawTitleBlock(
@@ -459,7 +490,7 @@ object ProfessionalPdfRenderer {
             }
 
             if (!markdown.contains("Lembar Pengesahan", ignoreCase = true)) {
-                ctx.drawSignatureBlock(profile)
+                ctx.drawSignatureBlock(profile, teacherSignature, principalSignature)
             }
             ctx.finishCurrentPage()
     }
@@ -592,20 +623,76 @@ object ProfessionalPdfRenderer {
         fun drawSchoolKop(
             categoryKicker: String,
             profile: TeacherProfile,
-            schoolLogo: Bitmap?
+            schoolLogo: Bitmap?,
+            headerTemplate: PdfHeaderTemplate = PdfHeaderTemplate.FORMAL_DINAS
         ) {
-            if (schoolLogo != null) {
-                val logoRect = RectF(margin, y, margin + 46f, y + 46f)
-                canvas.drawBitmap(schoolLogo, null, logoRect, Paint(Paint.FILTER_BITMAP_FLAG))
+            val npsnPart = profile.schoolNpsn.trim().takeIf { it.isNotEmpty() }?.let { " (NPSN: $it)" } ?: ""
+            val schoolTitle = "${profile.schoolName}$npsnPart"
+            when (headerTemplate) {
+                PdfHeaderTemplate.FORMAL_DINAS -> {
+                    if (schoolLogo != null) {
+                        val logoRect = RectF(margin, y, margin + 46f, y + 46f)
+                        canvas.drawBitmap(schoolLogo, null, logoRect, Paint(Paint.FILTER_BITMAP_FLAG))
+                    }
+                    val textX = if (schoolLogo != null) margin + 56f else margin
+                    canvas.drawText(categoryKicker, textX, y + 12f, kopSubPaint)
+                    canvas.drawText(schoolTitle, textX, y + 26f, kopPaint)
+                    canvas.drawText(profile.schoolAddress, textX, y + 39f, kopSubPaint)
+                    y += 52f
+                    canvas.drawLine(margin, y, pageWidthPts - margin, y, accentRulePaint)
+                    canvas.drawLine(margin, y + 3f, pageWidthPts - margin, y + 3f, amberRulePaint)
+                    y += 14f
+                }
+
+                PdfHeaderTemplate.MINIMALIS_MODERN -> {
+                    val logoSize = 38f
+                    if (schoolLogo != null) {
+                        val logoRect = RectF(margin, y + 2f, margin + logoSize, y + 2f + logoSize)
+                        canvas.drawBitmap(schoolLogo, null, logoRect, Paint(Paint.FILTER_BITMAP_FLAG))
+                    }
+                    val textX = if (schoolLogo != null) margin + logoSize + 12f else margin
+                    val minimalTitlePaint = Paint(kopPaint).apply { color = INK_DARK; textSize = 11.8f }
+                    canvas.drawText(categoryKicker, textX, y + 11f, kopSubPaint)
+                    canvas.drawText(schoolTitle, textX, y + 25f, minimalTitlePaint)
+                    canvas.drawText(profile.schoolAddress, textX, y + 37f, kopSubPaint)
+                    y += 47f
+                    val thinRule = Paint().apply { strokeWidth = 0.8f; color = RULE_GRAY }
+                    canvas.drawLine(margin, y, pageWidthPts - margin, y, thinRule)
+                    y += 13f
+                }
+
+                PdfHeaderTemplate.BERWARNA_AKSEN -> {
+                    val bannerRect = RectF(margin, y, pageWidthPts - margin, y + 60f)
+                    val bannerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEAL_PRIMARY }
+                    canvas.drawRoundRect(bannerRect, 8f, 8f, bannerPaint)
+                    if (schoolLogo != null) {
+                        val tileRect = RectF(margin + 10f, y + 8f, margin + 54f, y + 52f)
+                        val whitePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+                        canvas.drawRoundRect(tileRect, 6f, 6f, whitePaint)
+                        val innerRect = RectF(tileRect.left + 3f, tileRect.top + 3f, tileRect.right - 3f, tileRect.bottom - 3f)
+                        canvas.drawBitmap(schoolLogo, null, innerRect, Paint(Paint.FILTER_BITMAP_FLAG))
+                    }
+                    val textX = if (schoolLogo != null) margin + 64f else margin + 14f
+                    val whiteTitle = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        textSize = 11.5f
+                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                        color = Color.WHITE
+                    }
+                    val whiteSub = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        textSize = 8.2f
+                        color = Color.argb(225, 255, 255, 255)
+                    }
+                    val kickerAmber = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        textSize = 7.6f
+                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                        color = Color.rgb(253, 224, 155)
+                    }
+                    canvas.drawText(categoryKicker, textX, y + 18f, kickerAmber)
+                    canvas.drawText(schoolTitle, textX, y + 34f, whiteTitle)
+                    canvas.drawText(profile.schoolAddress, textX, y + 48f, whiteSub)
+                    y += 72f
+                }
             }
-            val textX = if (schoolLogo != null) margin + 56f else margin
-            canvas.drawText(categoryKicker, textX, y + 12f, kopSubPaint)
-            canvas.drawText("${profile.schoolName} (NPSN: ${profile.schoolNpsn})", textX, y + 26f, kopPaint)
-            canvas.drawText(profile.schoolAddress, textX, y + 39f, kopSubPaint)
-            y += 52f
-            canvas.drawLine(margin, y, pageWidthPts - margin, y, accentRulePaint)
-            canvas.drawLine(margin, y + 3f, pageWidthPts - margin, y + 3f, amberRulePaint)
-            y += 14f
         }
 
         fun drawTitleBlock(title: String, subtitle: String) {
@@ -940,8 +1027,14 @@ object ProfessionalPdfRenderer {
             y += 6f
         }
 
-        fun drawSignatureBlock(profile: TeacherProfile) {
-            ensureSpace(86f)
+        fun drawSignatureBlock(
+            profile: TeacherProfile,
+            teacherSignature: Bitmap? = null,
+            principalSignature: Bitmap? = null
+        ) {
+            val hasSig = teacherSignature != null || principalSignature != null
+            val sigSpace = if (hasSig) 42f else 32f
+            ensureSpace(sigSpace + 60f)
             y += 6f
             canvas.drawLine(margin, y, pageWidthPts - margin, y, amberRulePaint)
             y += 14f
@@ -951,13 +1044,30 @@ object ProfessionalPdfRenderer {
             y += 13f
             canvas.drawText("Kepala ${profile.schoolName}", margin, y, bodyPaint)
             canvas.drawText("Guru Mata Pelajaran / Penyusun", rightColX, y, bodyPaint)
-            y += 32f
+            val sigTop = y + 4f
+            if (principalSignature != null) {
+                drawSignatureFit(principalSignature, margin, sigTop, 108f, sigSpace - 8f)
+            }
+            if (teacherSignature != null) {
+                drawSignatureFit(teacherSignature, rightColX, sigTop, 108f, sigSpace - 8f)
+            }
+            y += sigSpace
             canvas.drawText(profile.principalName, margin, y, kopPaint)
             canvas.drawText(profile.teacherName, rightColX, y, kopPaint)
             y += 12f
             canvas.drawText("NIP. ${profile.principalNip}", margin, y, kopSubPaint)
             canvas.drawText("NIP. ${profile.nip}", rightColX, y, kopSubPaint)
             y += 12f
+        }
+
+        private fun drawSignatureFit(bitmap: Bitmap, left: Float, top: Float, maxW: Float, maxH: Float) {
+            val bw = bitmap.width.coerceAtLeast(1).toFloat()
+            val bh = bitmap.height.coerceAtLeast(1).toFloat()
+            val ratio = minOf(maxW / bw, maxH / bh)
+            val drawW = bw * ratio
+            val drawH = bh * ratio
+            val dst = RectF(left, top + (maxH - drawH) / 2f, left + drawW, top + (maxH + drawH) / 2f)
+            canvas.drawBitmap(bitmap, null, dst, Paint(Paint.FILTER_BITMAP_FLAG))
         }
 
         private fun buildStaticLayout(text: CharSequence, paint: TextPaint, width: Int): StaticLayout {

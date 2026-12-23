@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.MenuBook
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
@@ -40,15 +41,21 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.model.CpOfficialBank
 import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
 import com.example.data.model.TeacherProfile
+import com.example.ui.components.CpBankPickerDialog
 import com.example.ui.components.DocumentExporter
 import com.example.ui.components.MarkdownDocumentView
 import com.example.ui.components.PoweredByFooter
@@ -77,6 +84,28 @@ fun GeneratorScreen(
         DeepLearningCatalog.phasePresets[3]
     }
     val isGenerating = aiState is AiGenState.Loading || aiState is AiGenState.Streaming
+    var showCpBankDialog by remember { mutableStateOf(false) }
+
+    if (showCpBankDialog) {
+        CpBankPickerDialog(
+            initialPhaseFilter = CpOfficialBank.phaseFilters.firstOrNull { currentPreset.phase.startsWith(it, ignoreCase = true) } ?: "Semua Fase",
+            onSelectCp = { entry ->
+                val targetPreset = DeepLearningCatalog.phasePresets.getOrElse(entry.presetIndex) { currentPreset }
+                onUpdateForm {
+                    it.copy(
+                        selectedPresetIndex = entry.presetIndex,
+                        grade = targetPreset.sampleGrades.first(),
+                        subject = entry.subject,
+                        topic = entry.sampleTopic,
+                        localContextNotes = "Acuan CP (${entry.sourceRef} — ${entry.element}): ${entry.cpText}"
+                    )
+                }
+                showCpBankDialog = false
+                Toast.makeText(context, "CP ${entry.phase} (${entry.subject}) diterapkan.", Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { showCpBankDialog = false }
+        )
+    }
 
     Box(
         modifier = modifier.fillMaxSize(),
@@ -130,6 +159,19 @@ fun GeneratorScreen(
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
+
+                        OutlinedButton(
+                            onClick = { showCpBankDialog = true },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .testTag("open_cp_bank_button")
+                        ) {
+                            Icon(Icons.Filled.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Pilih dari Bank CP Resmi (BSKAP 046/2025)")
+                        }
 
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),

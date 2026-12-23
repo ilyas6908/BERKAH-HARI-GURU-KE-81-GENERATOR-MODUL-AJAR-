@@ -1,0 +1,381 @@
+package com.example.ui.components
+
+import android.content.Context
+import android.content.Intent
+import androidx.core.content.FileProvider
+import com.example.data.agenda.CalendarDateUtils
+import com.example.data.model.GradebookEntry
+import com.example.data.model.HabitKey
+import com.example.data.model.StudentHabitEntry
+import com.example.data.model.TeacherProfile
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.util.Locale
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+
+/**
+ * Pure Kotlin OpenXML (.xlsx) spreadsheet exporter requiring zero third-party libraries.
+ * Produces genuine Microsoft Excel / Google Sheets / LibreOffice spreadsheets with
+ * real dynamic formulas, styled headers, formula-injection neutralization, and footer attribution.
+ */
+object ExcelXlsxExporter {
+
+    private const val XLSX_MIME =
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+    private val XML_INVALID_CHARS = Regex("[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F]")
+
+    fun buildGradebookXlsxBytes(
+        profile: TeacherProfile,
+        subject: String,
+        className: String,
+        kktpThreshold: Double,
+        entries: List<GradebookEntry>
+    ): ByteArray {
+        val sheet1 = gradebookSheetXml(profile, subject, className, kktpThreshold, entries)
+        return packageWorkbook(listOf("Rekap Nilai KKTP" to sheet1))
+    }
+
+    fun buildHabitsXlsxBytes(
+        profile: TeacherProfile,
+        dateIso: String,
+        className: String,
+        entries: List<StudentHabitEntry>
+    ): ByteArray {
+        val sheet1 = habitsSheetXml(profile, dateIso, className, entries)
+        return packageWorkbook(listOf("Jurnal 7 Kebiasaan" to sheet1))
+    }
+
+    fun exportAndShareGradebookXlsx(
+        context: Context,
+        profile: TeacherProfile,
+        subject: String,
+        className: String,
+        kktpThreshold: Double,
+        entries: List<GradebookEntry>
+    ): Result<File> = runCatching {
+        val bytes = buildGradebookXlsxBytes(profile, subject, className, kktpThreshold, entries)
+        shareXlsxBytes(
+            context = context,
+            bytes = bytes,
+            baseName = "Rekap_KKTP_${subject}_${className}",
+            chooserTitle = "Ekspor & Bagikan Rekap Nilai Excel (.xlsx)"
+        )
+    }
+
+    fun exportAndShareHabitsXlsx(
+        context: Context,
+        profile: TeacherProfile,
+        dateIso: String,
+        className: String,
+        entries: List<StudentHabitEntry>
+    ): Result<File> = runCatching {
+        val bytes = buildHabitsXlsxBytes(profile, dateIso, className, entries)
+        shareXlsxBytes(
+            context = context,
+            bytes = bytes,
+            baseName = "Jurnal_7_Kebiasaan_${dateIso}",
+            chooserTitle = "Ekspor & Bagikan Jurnal 7 Kebiasaan Excel (.xlsx)"
+        )
+    }
+
+    private fun shareXlsxBytes(
+        context: Context,
+        bytes: ByteArray,
+        baseName: String,
+        chooserTitle: String
+    ): File {
+        val dir = File(context.cacheDir, "exported_pdfs").apply { mkdirs() }
+        val safeName = baseName.replace(Regex("[^A-Za-z0-9_-]"), "_")
+            .replace(Regex("_+"), "_")
+            .trim('_')
+            .take(42)
+            .ifBlank { "rekap_ajarmerdeka" }
+        val file = File(dir, "${safeName}_${System.currentTimeMillis()}.xlsx")
+        FileOutputStream(file).use { it.write(bytes) }
+
+        val uri = FileProvider.getUriForFile(
+            context,
+            "${context.packageName}.fileprovider",
+            file
+        )
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = XLSX_MIME
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, safeName)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(sendIntent, chooserTitle))
+        return file
+    }
+
+    private fun packageWorkbook(sheets: List<Pair<String, String>>): ByteArray {
+        val bos = ByteArrayOutputStream()
+        ZipOutputStream(bos).use { zip ->
+            writeZipEntry(zip, "[Content_Types].xml", contentTypesXml(sheets.size))
+            writeZipEntry(zip, "_rels/.rels", rootRelsXml())
+            writeZipEntry(zip, "xl/workbook.xml", workbookXml(sheets.map { it.first }))
+            writeZipEntry(zip, "xl/_rels/workbook.xml.rels", workbookRelsXml(sheets.size))
+            writeZipEntry(zip, "xl/styles.xml", stylesXml())
+            sheets.forEachIndexed { idx, (_, xml) ->
+                writeZipEntry(zip, "xl/worksheets/sheet${idx + 1}.xml", xml)
+            }
+        }
+        return bos.toByteArray()
+    }
+
+    private fun writeZipEntry(zip: ZipOutputStream, path: String, content: String) {
+        zip.putNextEntry(ZipEntry(path))
+        zip.write(content.toByteArray(Charsets.UTF_8))
+        zip.closeEntry()
+    }
+
+    /**
+     * Escapes XML characters and neutralizes spreadsheet formula injection on user text cells.
+     */
+    private fun safeText(raw: String): String {
+        val cleaned = raw.replace(XML_INVALID_CHARS, "")
+        val neutralized = if (cleaned.isNotEmpty() && cleaned[0] in listOf('=', '+', '-', '@', '\t', '\r')) {
+            "'$cleaned"
+        } else {
+            cleaned
+        }
+        return neutralized
+            .replace("&", "&amp;")
+            .replace("<", "&lt;")
+            .replace(">", "&gt;")
+            .replace("\"", "&quot;")
+            .replace("'", "&apos;")
+    }
+
+    private fun textCell(ref: String, value: String, styleId: Int = 0): String =
+        """<c r="$ref" t="inlineStr" s="$styleId"><is><t>${safeText(value)}</t></is></c>"""
+
+    private fun numberCell(ref: String, value: Double, styleId: Int = 3): String =
+        """<c r="$ref" s="$styleId"><v>${String.format(Locale.US, "%.1f", value)}</v></c>"""
+
+    private fun intCell(ref: String, value: Int, styleId: Int = 3): String =
+        """<c r="$ref" s="$styleId"><v>$value</v></c>"""
+
+    private fun formulaCell(ref: String, formula: String, styleId: Int = 3, isString: Boolean = false): String {
+        val typeAttr = if (isString) """ t="str"""" else ""
+        return """<c r="$ref"$typeAttr s="$styleId"><f>$formula</f></c>"""
+    }
+
+    private fun gradebookSheetXml(
+        profile: TeacherProfile,
+        subject: String,
+        className: String,
+        kktpThreshold: Double,
+        entries: List<GradebookEntry>
+    ): String {
+        val sb = StringBuilder()
+        val dataStartRow = 8
+        sb.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    <col min="1" max="1" width="6" customWidth="1"/>
+    <col min="2" max="2" width="28" customWidth="1"/>
+    <col min="3" max="3" width="15" customWidth="1"/>
+    <col min="4" max="4" width="13" customWidth="1"/>
+    <col min="5" max="5" width="13" customWidth="1"/>
+    <col min="6" max="6" width="15" customWidth="1"/>
+    <col min="7" max="7" width="14" customWidth="1"/>
+    <col min="8" max="8" width="18" customWidth="1"/>
+    <col min="9" max="9" width="24" customWidth="1"/>
+  </cols>
+  <sheetData>
+    <row r="1">${textCell("A1", "REKAP NILAI & KETERCAPAIAN KKTP — ${profile.schoolName}", styleId = 2)}</row>
+    <row r="2">${textCell("A2", "Mata Pelajaran: $subject | Kelas: $className | Guru: ${profile.teacherName}", styleId = 0)}</row>
+    <row r="3">${textCell("A3", "Bobot: Formatif 30% • Sumatif 40% • Proyek/Kokurikuler 30%", styleId = 0)}</row>
+    <row r="5">${textCell("A5", "Batas KKTP", styleId = 4)}${numberCell("B5", kktpThreshold, styleId = 4)}</row>
+    <row r="7">
+      ${textCell("A7", "No", styleId = 1)}
+      ${textCell("B7", "Nama Peserta Didik", styleId = 1)}
+      ${textCell("C7", "NISN", styleId = 1)}
+      ${textCell("D7", "Formatif", styleId = 1)}
+      ${textCell("E7", "Sumatif", styleId = 1)}
+      ${textCell("F7", "Proyek", styleId = 1)}
+      ${textCell("G7", "Nilai Akhir", styleId = 1)}
+      ${textCell("H7", "Status KKTP", styleId = 1)}
+      ${textCell("I7", "Catatan Guru", styleId = 1)}
+    </row>""")
+
+        entries.forEachIndexed { idx, e ->
+            val r = dataStartRow + idx
+            sb.append(
+                """
+    <row r="$r">
+      ${intCell("A$r", idx + 1)}
+      ${textCell("B$r", e.studentName, styleId = 3)}
+      ${textCell("C$r", e.nisn, styleId = 3)}
+      ${numberCell("D$r", e.formativeScore)}
+      ${numberCell("E$r", e.summativeScore)}
+      ${numberCell("F$r", e.projectScore)}
+      ${formulaCell("G$r", "ROUND(D$r*0.3+E$r*0.4+F$r*0.3,1)")}
+      ${formulaCell("H$r", "IF(G$r&gt;=\$B\$5,&quot;Tuntas&quot;,&quot;Perlu Bimbingan&quot;)", isString = true)}
+      ${textCell("I$r", e.note, styleId = 3)}
+    </row>"""
+            )
+        }
+
+        val lastRow = (dataStartRow + entries.size - 1).coerceAtLeast(dataStartRow)
+        val summaryRow = lastRow + 2
+        if (entries.isNotEmpty()) {
+            sb.append(
+                """
+    <row r="$summaryRow">
+      ${textCell("B$summaryRow", "Rata-rata Kelas", styleId = 4)}
+      ${formulaCell("D$summaryRow", "ROUND(AVERAGE(D$dataStartRow:D$lastRow),1)", styleId = 4)}
+      ${formulaCell("E$summaryRow", "ROUND(AVERAGE(E$dataStartRow:E$lastRow),1)", styleId = 4)}
+      ${formulaCell("F$summaryRow", "ROUND(AVERAGE(F$dataStartRow:F$lastRow),1)", styleId = 4)}
+      ${formulaCell("G$summaryRow", "ROUND(AVERAGE(G$dataStartRow:G$lastRow),1)", styleId = 4)}
+      ${formulaCell("H$summaryRow", "COUNTIF(H$dataStartRow:H$lastRow,&quot;Tuntas&quot;)&amp;&quot; / ${entries.size} Tuntas&quot;", styleId = 4, isString = true)}
+    </row>"""
+            )
+        }
+        val footerRow = summaryRow + 2
+        sb.append(
+            """
+    <row r="$footerRow">${textCell("A$footerRow", "${TeacherProfile.footerAttribution()} • Permendikdasmen No. 10 & 13/2025", styleId = 0)}</row>
+  </sheetData>
+</worksheet>"""
+        )
+        return sb.toString()
+    }
+
+    private fun habitsSheetXml(
+        profile: TeacherProfile,
+        dateIso: String,
+        className: String,
+        entries: List<StudentHabitEntry>
+    ): String {
+        val sb = StringBuilder()
+        val dataStartRow = 6
+        sb.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    <col min="1" max="1" width="6" customWidth="1"/>
+    <col min="2" max="2" width="26" customWidth="1"/>
+    <col min="3" max="3" width="13" customWidth="1"/>
+    <col min="4" max="10" width="13" customWidth="1"/>
+    <col min="11" max="11" width="12" customWidth="1"/>
+    <col min="12" max="12" width="24" customWidth="1"/>
+  </cols>
+  <sheetData>
+    <row r="1">${textCell("A1", "JURNAL 7 KEBIASAAN ANAK INDONESIA HEBAT — ${profile.schoolName}", styleId = 2)}</row>
+    <row r="2">${textCell("A2", "Tanggal: ${CalendarDateUtils.formatDisplayDate(dateIso)} | Kelas: ${className.ifBlank { "Semua Kelas" }} | Guru: ${profile.teacherName}", styleId = 0)}</row>
+    <row r="4">
+      ${textCell("A4", "No", styleId = 1)}
+      ${textCell("B4", "Nama Siswa", styleId = 1)}
+      ${textCell("C4", "Kelas", styleId = 1)}
+      ${HabitKey.entries.mapIndexed { i, h -> textCell("${('D' + i)}4", h.shortLabel, styleId = 1) }.joinToString("\n      ")}
+      ${textCell("K4", "Skor (/7)", styleId = 1)}
+      ${textCell("L4", "Catatan Refleksi", styleId = 1)}
+    </row>""")
+
+        entries.forEachIndexed { idx, e ->
+            val r = dataStartRow + idx
+            val habitCells = HabitKey.entries.mapIndexed { hIdx, h ->
+                intCell("${('D' + hIdx)}$r", if (h in e.completedHabits) 1 else 0)
+            }.joinToString("\n      ")
+            sb.append(
+                """
+    <row r="$r">
+      ${intCell("A$r", idx + 1)}
+      ${textCell("B$r", e.studentName, styleId = 3)}
+      ${textCell("C$r", e.className, styleId = 3)}
+      $habitCells
+      ${formulaCell("K$r", "SUM(D$r:J$r)", styleId = 4)}
+      ${textCell("L$r", e.reflectionNote, styleId = 3)}
+    </row>"""
+            )
+        }
+
+        val footerRow = (dataStartRow + entries.size + 1).coerceAtLeast(dataStartRow + 1)
+        sb.append(
+            """
+    <row r="$footerRow">${textCell("A$footerRow", "${TeacherProfile.footerAttribution()} • Kokurikuler Lintas Disiplin (1 = Terlaksana, 0 = Belum)", styleId = 0)}</row>
+  </sheetData>
+</worksheet>"""
+        )
+        return sb.toString()
+    }
+
+    private fun contentTypesXml(sheetCount: Int): String {
+        val sheetOverrides = (1..sheetCount).joinToString("\n  ") { i ->
+            """<Override PartName="/xl/worksheets/sheet$i.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>"""
+        }
+        return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+  $sheetOverrides
+</Types>"""
+    }
+
+    private fun rootRelsXml(): String = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>"""
+
+    private fun workbookXml(sheetNames: List<String>): String {
+        val sheetsXml = sheetNames.mapIndexed { idx, name ->
+            """<sheet name="${safeText(name.take(31))}" sheetId="${idx + 1}" r:id="rId${idx + 1}"/>"""
+        }.joinToString("\n    ")
+        return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    $sheetsXml
+  </sheets>
+</workbook>"""
+    }
+
+    private fun workbookRelsXml(sheetCount: Int): String {
+        val sheetRels = (1..sheetCount).joinToString("\n  ") { i ->
+            """<Relationship Id="rId$i" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet$i.xml"/>"""
+        }
+        return """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  $sheetRels
+  <Relationship Id="rId${sheetCount + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>"""
+    }
+
+    private fun stylesXml(): String = """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <fonts count="4">
+    <font><sz val="10"/><name val="Calibri"/><color rgb="FF16201F"/></font>
+    <font><b/><sz val="10"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>
+    <font><b/><sz val="13"/><name val="Calibri"/><color rgb="FF0D4F4B"/></font>
+    <font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF0D4F4B"/></font>
+  </fonts>
+  <fills count="4">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF0D4F4B"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFEBF5F4"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FF98C2BD"/></left>
+      <right style="thin"><color rgb="FF98C2BD"/></right>
+      <top style="thin"><color rgb="FF98C2BD"/></top>
+      <bottom style="thin"><color rgb="FF98C2BD"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellXfs count="5">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" applyFont="1"/>
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="1" applyBorder="1"/>
+    <xf numFmtId="0" fontId="3" fillId="3" borderId="1" applyFont="1" applyFill="1" applyBorder="1"/>
+  </cellXfs>
+</styleSheet>"""
+}

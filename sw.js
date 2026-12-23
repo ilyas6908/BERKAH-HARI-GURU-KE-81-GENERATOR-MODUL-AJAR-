@@ -1,4 +1,4 @@
-const APP_VERSION = "1.2.0";
+const APP_VERSION = "1.4.0";
 const CACHE_NAME = "ajarmerdeka-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",

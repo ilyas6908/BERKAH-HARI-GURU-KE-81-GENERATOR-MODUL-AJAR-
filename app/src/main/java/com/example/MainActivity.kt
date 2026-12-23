@@ -68,10 +68,21 @@ import com.example.data.ai.CurriculumAiRepository
 import com.example.data.ai.LessonPlanAiRepository
 import com.example.data.analytics.DraftProgressItem
 import com.example.data.backup.LocalBackupStore
+import com.example.data.profile.SchoolAssetStore
+import com.example.data.profile.SchoolPrintAssets
 import com.example.data.profile.TeacherPhotoStore
 import com.example.data.model.AiStudioTab
+import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
+import com.example.data.model.HabitKey
+import com.example.data.model.StudentHabitEntry
+import com.example.data.model.TeacherProfile
 import com.example.data.repository.CurriculumRepository
+import com.example.data.repository.GradebookSnapshot
+import com.example.data.repository.GradebookStore
+import com.example.data.repository.MgmpShareRepository
+import com.example.data.repository.SevenHabitsStore
+import com.example.data.repository.WorkspaceSyncRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOut
@@ -79,15 +90,23 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarResult
 import com.example.ui.components.AppVersionInfoDialog
 import com.example.ui.components.AppVersionTracker
+import com.example.ui.components.CpBankPickerDialog
+import com.example.ui.components.ImportFromMgmpDialog
 import com.example.ui.screens.AiStudioHubScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BackupAndProfileScreen
 import com.example.ui.screens.CollectionScreen
 import com.example.ui.screens.GeneratorScreen
+import com.example.ui.screens.GradebookKktpScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.LessonPlanModuleScreen
 import com.example.ui.screens.ProgressAnalyticsScreen
+import com.example.ui.screens.SevenHabitsJournalScreen
 import com.example.ui.theme.AjarMerdekaTheme
+import com.example.ui.viewmodel.UiState
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import com.example.ui.viewmodel.AiGenState
 import com.example.ui.viewmodel.AiStudioViewModel
 import com.example.ui.viewmodel.LessonPlanViewModel
@@ -190,10 +209,31 @@ private fun AuthenticatedAppShell(
     var agendaItems by remember(currentUserId) { mutableStateOf<List<CalendarAgendaItem>>(emptyList()) }
     val teacherPhotoStore = remember(context) { TeacherPhotoStore(context.filesDir) }
     var teacherPhoto by remember(currentUserId) { mutableStateOf<Bitmap?>(null) }
+    val schoolAssetStore = remember(context) { SchoolAssetStore(context.filesDir) }
+    var schoolAssets by remember(currentUserId) { mutableStateOf(SchoolPrintAssets()) }
+    var onboardingDismissed by remember(currentUserId) {
+        mutableStateOf(SchoolAssetStore.isOnboardingDismissed(context, currentUserId))
+    }
+    val habitsStore = remember(context) { SevenHabitsStore(context.filesDir) }
+    var habitEntries by remember(currentUserId) { mutableStateOf<List<StudentHabitEntry>>(emptyList()) }
+    val gradebookStore = remember(context) { GradebookStore(context.filesDir) }
+    var gradebookSnapshot by remember(currentUserId) { mutableStateOf(GradebookSnapshot()) }
+    val firestoreDb = remember(context) {
+        FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
+    }
+    val workspaceSyncRepo = remember(firestoreDb) { WorkspaceSyncRepository(firestoreDb) }
+    val mgmpShareRepo = remember(firestoreDb) { MgmpShareRepository(firestoreDb) }
+    var isSyncingWorkspace by remember(currentUserId) { mutableStateOf(false) }
+    var lastWorkspaceSyncLabel by remember(currentUserId) { mutableStateOf("") }
+    var showHomeCpBankDialog by remember { mutableStateOf(false) }
+    var showHomeMgmpDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(currentUserId) {
         agendaItems = agendaStore.loadItems(currentUserId)
         teacherPhoto = teacherPhotoStore.loadPhoto(currentUserId)
+        schoolAssets = schoolAssetStore.loadAll(context, currentUserId)
+        habitEntries = habitsStore.loadEntries(currentUserId)
+        gradebookSnapshot = gradebookStore.load(currentUserId)
     }
 
     val viewModel: MainViewModel = viewModel(
@@ -396,6 +436,43 @@ private fun AuthenticatedAppShell(
         }
     }
 
+    if (showHomeCpBankDialog) {
+        CpBankPickerDialog(
+            onSelectCp = { entry ->
+                val targetPreset = DeepLearningCatalog.phasePresets.getOrElse(entry.presetIndex) {
+                    DeepLearningCatalog.phasePresets[4]
+                }
+                viewModel.updateForm {
+                    it.copy(
+                        selectedPresetIndex = entry.presetIndex,
+                        grade = targetPreset.sampleGrades.first(),
+                        subject = entry.subject,
+                        topic = entry.sampleTopic,
+                        localContextNotes = "Acuan CP (${entry.sourceRef} — ${entry.element}): ${entry.cpText}"
+                    )
+                }
+                showHomeCpBankDialog = false
+                navigateToTab("generator")
+            },
+            onDismiss = { showHomeCpBankDialog = false }
+        )
+    }
+
+    if (showHomeMgmpDialog) {
+        ImportFromMgmpDialog(
+            shareRepository = mgmpShareRepo,
+            onImportTemplate = { record ->
+                viewModel.importSharedDocument(
+                    doc = record.toTeachingDocument(currentUserId),
+                    sourceLabel = record.groupName.ifBlank { record.ownerName }
+                )
+                showHomeMgmpDialog = false
+                navigateToTab("koleksi")
+            },
+            onDismiss = { showHomeMgmpDialog = false }
+        )
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 680.dp
 
@@ -496,7 +573,73 @@ private fun AuthenticatedAppShell(
                                 agendaItems = updated
                                 scope.launch { agendaStore.saveItems(currentUserId, updated) }
                             },
-                            teacherPhoto = teacherPhoto
+                            teacherPhoto = teacherPhoto,
+                            schoolLogo = schoolAssets.logo,
+                            hasLogoOrSignature = schoolAssets.logo != null ||
+                                schoolAssets.teacherSignature != null ||
+                                schoolAssets.principalSignature != null,
+                            showOnboarding = !onboardingDismissed,
+                            onDismissOnboarding = {
+                                onboardingDismissed = true
+                                SchoolAssetStore.setOnboardingDismissed(context, currentUserId, true)
+                            },
+                            onOpenCpBank = { showHomeCpBankDialog = true },
+                            onOpenSevenHabits = { navigateToTab("seven_habits") },
+                            onOpenGradebook = { navigateToTab("gradebook_kktp") },
+                            onOpenMgmpImport = { showHomeMgmpDialog = true }
+                        )
+                    }
+
+                    composable("seven_habits") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        SevenHabitsJournalScreen(
+                            entries = habitEntries,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onAddStudent = { name, nisn, className, dateIso, note ->
+                                val newItem = StudentHabitEntry(
+                                    id = "hbt_${System.currentTimeMillis()}_${habitEntries.size}",
+                                    studentName = name,
+                                    nisn = nisn,
+                                    className = className,
+                                    dateIso = dateIso,
+                                    reflectionNote = note
+                                )
+                                val updated = habitEntries + newItem
+                                habitEntries = updated
+                                scope.launch { habitsStore.saveEntries(currentUserId, updated) }
+                            },
+                            onToggleHabit = { entryId, habit ->
+                                val updated = habitEntries.map { entry ->
+                                    if (entry.id == entryId) {
+                                        val nextSet = if (habit in entry.completedHabits) entry.completedHabits - habit
+                                        else entry.completedHabits + habit
+                                        entry.copy(completedHabits = nextSet)
+                                    } else entry
+                                }
+                                habitEntries = updated
+                                scope.launch { habitsStore.saveEntries(currentUserId, updated) }
+                            },
+                            onDeleteEntry = { entryId ->
+                                val updated = habitEntries.filterNot { it.id == entryId }
+                                habitEntries = updated
+                                scope.launch { habitsStore.saveEntries(currentUserId, updated) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("gradebook_kktp") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        GradebookKktpScreen(
+                            snapshot = gradebookSnapshot,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onUpdateSnapshot = { next ->
+                                gradebookSnapshot = next
+                                scope.launch { gradebookStore.save(currentUserId, next) }
+                            },
+                            onBack = { navController.popBackStack() }
                         )
                     }
 
@@ -617,7 +760,16 @@ private fun AuthenticatedAppShell(
                             onUpdateDoc = viewModel::updateDocument,
                             onDeleteDoc = viewModel::deleteDocument,
                             onNavigateToGenerator = { navigateToTab("generator") },
-                            profileState = profileState
+                            profileState = profileState,
+                            onDuplicateDoc = viewModel::duplicateDocument,
+                            schoolLogo = schoolAssets.logo,
+                            mgmpShareRepository = mgmpShareRepo,
+                            onImportMgmpRecord = { record ->
+                                viewModel.importSharedDocument(
+                                    doc = record.toTeachingDocument(currentUserId),
+                                    sourceLabel = record.groupName.ifBlank { record.ownerName }
+                                )
+                            }
                         )
                     }
 
@@ -667,6 +819,125 @@ private fun AuthenticatedAppShell(
                                     teacherPhotoStore.deletePhoto(currentUserId)
                                     teacherPhoto = null
                                     snackbarHostState.showSnackbar("Foto profil guru dihapus.")
+                                }
+                            },
+                            schoolAssets = schoolAssets,
+                            onPickSchoolLogo = { uri ->
+                                scope.launch {
+                                    schoolAssetStore.saveFromUri(
+                                        context, currentUserId, SchoolAssetStore.AssetKind.SCHOOL_LOGO, uri
+                                    ).onSuccess { bmp ->
+                                        schoolAssets = schoolAssets.copy(logo = bmp)
+                                        snackbarHostState.showSnackbar("Logo sekolah diperbarui.")
+                                    }.onFailure { err ->
+                                        snackbarHostState.showSnackbar("Gagal memuat logo: ${err.localizedMessage ?: "format tidak didukung"}")
+                                    }
+                                }
+                            },
+                            onRemoveSchoolLogo = {
+                                scope.launch {
+                                    schoolAssetStore.deleteAsset(currentUserId, SchoolAssetStore.AssetKind.SCHOOL_LOGO)
+                                    schoolAssets = schoolAssets.copy(logo = null)
+                                    snackbarHostState.showSnackbar("Logo sekolah dihapus.")
+                                }
+                            },
+                            onPickTeacherSignature = { uri ->
+                                scope.launch {
+                                    schoolAssetStore.saveFromUri(
+                                        context, currentUserId, SchoolAssetStore.AssetKind.TEACHER_SIGNATURE, uri
+                                    ).onSuccess { bmp ->
+                                        schoolAssets = schoolAssets.copy(teacherSignature = bmp)
+                                        snackbarHostState.showSnackbar("Tanda tangan guru disimpan.")
+                                    }.onFailure { err ->
+                                        snackbarHostState.showSnackbar("Gagal memuat TTD guru: ${err.localizedMessage ?: "format tidak didukung"}")
+                                    }
+                                }
+                            },
+                            onRemoveTeacherSignature = {
+                                scope.launch {
+                                    schoolAssetStore.deleteAsset(currentUserId, SchoolAssetStore.AssetKind.TEACHER_SIGNATURE)
+                                    schoolAssets = schoolAssets.copy(teacherSignature = null)
+                                    snackbarHostState.showSnackbar("Tanda tangan guru dihapus.")
+                                }
+                            },
+                            onPickPrincipalSignature = { uri ->
+                                scope.launch {
+                                    schoolAssetStore.saveFromUri(
+                                        context, currentUserId, SchoolAssetStore.AssetKind.PRINCIPAL_SIGNATURE, uri
+                                    ).onSuccess { bmp ->
+                                        schoolAssets = schoolAssets.copy(principalSignature = bmp)
+                                        snackbarHostState.showSnackbar("Tanda tangan kepala sekolah disimpan.")
+                                    }.onFailure { err ->
+                                        snackbarHostState.showSnackbar("Gagal memuat TTD kepsek: ${err.localizedMessage ?: "format tidak didukung"}")
+                                    }
+                                }
+                            },
+                            onRemovePrincipalSignature = {
+                                scope.launch {
+                                    schoolAssetStore.deleteAsset(currentUserId, SchoolAssetStore.AssetKind.PRINCIPAL_SIGNATURE)
+                                    schoolAssets = schoolAssets.copy(principalSignature = null)
+                                    snackbarHostState.showSnackbar("Tanda tangan kepala sekolah dihapus.")
+                                }
+                            },
+                            onSelectHeaderTemplate = { tpl ->
+                                SchoolAssetStore.saveHeaderTemplate(context, currentUserId, tpl)
+                                schoolAssets = schoolAssets.copy(headerTemplate = tpl)
+                                scope.launch {
+                                    snackbarHostState.showSnackbar("Template kop surat: ${tpl.label}")
+                                }
+                            },
+                            isSyncingWorkspace = isSyncingWorkspace,
+                            lastWorkspaceSyncLabel = lastWorkspaceSyncLabel,
+                            onPushWorkspaceSync = {
+                                scope.launch {
+                                    isSyncingWorkspace = true
+                                    workspaceSyncRepo.pushWorkspace(
+                                        userId = currentUserId,
+                                        schoolAssets = schoolAssets,
+                                        agendaItems = agendaItems,
+                                        habitEntries = habitEntries,
+                                        gradebook = gradebookSnapshot
+                                    ).onSuccess {
+                                        val stamp = SimpleDateFormat("dd MMM, HH:mm", Locale.forLanguageTag("id-ID")).format(Date())
+                                        lastWorkspaceSyncLabel = stamp
+                                        snackbarHostState.showSnackbar("Aset sekolah, agenda, jurnal 7 kebiasaan & nilai berhasil diunggah ke Cloud.")
+                                    }.onFailure { err ->
+                                        snackbarHostState.showSnackbar("Gagal unggah cloud: ${err.localizedMessage ?: "jaringan tidak tersedia"}")
+                                    }
+                                    isSyncingWorkspace = false
+                                }
+                            },
+                            onPullWorkspaceSync = {
+                                scope.launch {
+                                    isSyncingWorkspace = true
+                                    workspaceSyncRepo.pullWorkspace(context, currentUserId)
+                                        .onSuccess { synced ->
+                                            if (synced == null) {
+                                                snackbarHostState.showSnackbar("Belum ada data sinkronisasi cloud pada akun ini.")
+                                            } else {
+                                                schoolAssets = SchoolPrintAssets(
+                                                    logo = synced.logo,
+                                                    teacherSignature = synced.teacherSignature,
+                                                    principalSignature = synced.principalSignature,
+                                                    headerTemplate = synced.headerTemplate
+                                                )
+                                                agendaItems = synced.agendaItems
+                                                habitEntries = synced.habitEntries
+                                                gradebookSnapshot = synced.gradebook
+                                                agendaStore.saveItems(currentUserId, synced.agendaItems)
+                                                habitsStore.saveEntries(currentUserId, synced.habitEntries)
+                                                gradebookStore.save(currentUserId, synced.gradebook)
+                                                val stamp = synced.updatedAtMillis?.let {
+                                                    SimpleDateFormat("dd MMM, HH:mm", Locale.forLanguageTag("id-ID")).format(Date(it))
+                                                } ?: "Baru saja"
+                                                lastWorkspaceSyncLabel = stamp
+                                                snackbarHostState.showSnackbar("Data multi-perangkat berhasil ditarik dari Cloud.")
+                                            }
+                                        }
+                                        .onFailure { err ->
+                                            snackbarHostState.showSnackbar("Gagal tarik cloud: ${err.localizedMessage ?: "jaringan tidak tersedia"}")
+                                        }
+                                    isSyncingWorkspace = false
                                 }
                             }
                         )

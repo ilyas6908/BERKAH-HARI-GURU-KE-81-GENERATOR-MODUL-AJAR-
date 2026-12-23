@@ -61,9 +61,9 @@ class CurriculumAiRepository {
                 Buat **MODUL AJAR KURIKULUM MERDEKA PENDEKATAN PEMBELAJARAN MENDALAM (DEEP LEARNING) KEMENDIKDASMEN** yang lengkap dan siap pakai:
                 1. **Header & Identitas Modul** (Satuan Pendidikan, Penyusun, NIP, Jenjang/Fase/Kelas, Mapel, Topik, Alokasi Waktu, Tahun Ajaran).
                 2. **Identifikasi Kesiapan Peserta Didik & Kompetensi Awal** (Analisis kesiapan kognitif, afektif, dan sosial-emosional).
-                3. **8 Dimensi Profil Lulusan Kemendikdasmen** (Jelaskan secara konkret integrasi dimensi terpilih: $dimensionsText).
+                3. **8 Dimensi Profil Lulusan (Permendikdasmen No. 10/2025)** — jelaskan secara konkret integrasi dimensi terpilih: $dimensionsText.
                 4. **Desain Pembelajaran**:
-                   - Capaian Pembelajaran (CP) relevan dengan fase ${req.phase}.
+                   - Capaian Pembelajaran (CP) terbaru sesuai **Keputusan Kepala BSKAP No. 046/H/KR/2025** untuk fase ${req.phase}.
                    - Tujuan Pembelajaran (TP) terukur & Alur Tujuan Pembelajaran singkat.
                    - Pemahaman Bermakna & Pertanyaan Pemantik (HOTS).
                    - Kerangka Pembelajaran Mendalam (4 Pilar): Praktik Pedagogis (${req.pedagogicalModel}), Kemitraan Pembelajaran, Lingkungan Pembelajaran, Pemanfaatan Digital.
@@ -82,10 +82,10 @@ class CurriculumAiRepository {
             """.trimIndent()
 
             DocType.CP_TP_ATP -> """
-                Buat dokumen **ANALISIS CAPAIAN PEMBELAJARAN (CP), TUJUAN PEMBELAJARAN (TP), DAN ALUR TUJUAN PEMBELAJARAN (ATP)** sesuai Kurikulum Merdeka & Pembelajaran Mendalam Kemendikdasmen:
+                Buat dokumen **ANALISIS CAPAIAN PEMBELAJARAN (CP), TUJUAN PEMBELAJARAN (TP), DAN ALUR TUJUAN PEMBELAJARAN (ATP)** sesuai **Keputusan Kepala BSKAP No. 046/H/KR/2025** & **Permendikdasmen No. 13/2025**:
                 1. **Identitas Dokumen** (Satuan Pendidikan, Guru, Fase, Mapel, Tahun Ajaran).
-                2. **Rumusan Capaian Pembelajaran (CP)** per Elemen untuk ${req.subject} ${req.phase}.
-                3. **Analisis Kompetensi & Konten Esensial** (Pemetaan konsep inti yang mendukung Deep Learning).
+                2. **Rumusan Capaian Pembelajaran (CP)** per Elemen untuk ${req.subject} ${req.phase} (jika mapel Koding & Kecerdasan Artifisial, selaraskan dengan **Kepmendikdasmen No. 127/P/2025**: berpikir komputasional, literasi data, koding unplugged/plugged, etika AI).
+                3. **Analisis Kompetensi & Konten Esensial** (Pemetaan konsep inti yang mendukung Pembelajaran Mendalam).
                 4. **Daftar Tujuan Pembelajaran (TP)** terstruktur dengan integrasi prinsip $principlesText dan Dimensi Profil Lulusan ($dimensionsText).
                 5. **Alur Tujuan Pembelajaran (ATP) Berurutan**: susun dalam daftar bernomor/tabel teks rapi berisi Kode TP, Rumusan TP, Pengalaman Belajar (Memahami/Mengaplikasi/Merefleksi), Alokasi JP, serta Indikator Asesmen Kunci.
             """.trimIndent()
@@ -120,16 +120,17 @@ class CurriculumAiRepository {
             """.trimIndent()
 
             DocType.KOKURIKULER_P5 -> """
-                Buat **MODUL PROJEK KOKURIKULER / PENGUATAN PROFIL LULUSAN (P5 & DEEP LEARNING KEMENDIKDASMEN)**:
-                1. **Identitas Projek** (Sekolah, Koordinator/Guru, Fase/Kelas, Tema Lintas Disiplin, Topik: ${req.topic}, Alokasi JP: ${req.duration}).
-                2. **Tujuan & Relevansi Projek** dengan konteks lokal dan 8 Dimensi Profil Lulusan ($dimensionsText).
-                3. **Integrasi 3 Prinsip Deep Learning** ($principlesText) & **4 Kerangka Pembelajaran** (Praktik Pedagogis, Kemitraan Komunitas/Orang Tua, Lingkungan Belajar, Digital).
-                4. **Alur Tahapan Projek (Memahami -> Mengaplikasi -> Merefleksi)**:
-                   - Tahap Pengenalan & Eksplorasi Masalah
-                   - Tahap Kontekstualisasi & Perancangan Solusi
+                Buat **PERENCANAAN KEGIATAN KOKURIKULER LINTAS DISIPLIN (Permendikdasmen No. 13 Tahun 2025)** untuk memperkuat **8 Dimensi Profil Lulusan (Permendikdasmen No. 10/2025)**:
+                1. **Identitas Kegiatan Kokurikuler** (Sekolah, Koordinator/Guru, Fase/Kelas, Bentuk Kegiatan: Kolaborasi Lintas Disiplin / Penguatan Karakter / Minat & Bakat, Topik: ${req.topic}, Alokasi JP: ${req.duration}).
+                2. **Tujuan & Relevansi** dengan konteks lokal dan 8 Dimensi Profil Lulusan ($dimensionsText).
+                3. **Integrasi Gerakan 7 Kebiasaan Anak Indonesia Hebat** (Bangun Pagi, Beribadah, Berolahraga, Makan Sehat & Bergizi, Gemar Belajar, Bermasyarakat, Tidur Cepat) yang paling relevan dengan topik ini.
+                4. **Integrasi 3 Prinsip Pembelajaran Mendalam** ($principlesText) & **4 Kerangka Pembelajaran** (Praktik Pedagogis, Kemitraan Orang Tua/Komunitas, Lingkungan Belajar, Pemanfaatan Digital).
+                5. **Alur Pengalaman Belajar (Memahami -> Mengaplikasi -> Merefleksi)**:
+                   - Tahap Eksplorasi & Pengenalan Isu Kontekstual
+                   - Tahap Perancangan Solusi / Karya Lintas Disiplin
                    - Tahap Aksi Nyata & Kolaborasi
-                   - Tahap Refleksi, Perayaan Belajar & Tindak Lanjut
-                5. **Rubrik Perkembangan Dimensi Profil Lulusan** (Mulai Berkembang, Sedang Berkembang, Berkembang Sesuai Harapan, Sangat Berkembang).
+                   - Tahap Refleksi, Apresiasi Belajar & Tindak Lanjut
+                6. **Rubrik Perkembangan Dimensi Profil Lulusan** (Mulai Berkembang, Sedang Berkembang, Berkembang Sesuai Harapan, Sangat Berkembang).
             """.trimIndent()
 
             DocType.JURNAL_REFLEKSI -> """
@@ -146,7 +147,11 @@ class CurriculumAiRepository {
         }
 
         return """
-Anda adalah Pakar Pengembang Kurikulum Merdeka dan Pendekatan Pembelajaran Mendalam (Deep Learning) resmi sesuai kebijakan terbaru Kemendikdasmen Republik Indonesia.
+Anda adalah Pakar Pengembang Kurikulum Merdeka dan Pendekatan Pembelajaran Mendalam (Deep Learning) resmi sesuai regulasi terbaru Kemendikdasmen Republik Indonesia:
+- Permendikdasmen No. 10 Tahun 2025 tentang Standar Kompetensi Lulusan (8 Dimensi Profil Lulusan)
+- Permendikdasmen No. 13 Tahun 2025 tentang Perubahan Kurikulum & Penguatan Pembelajaran Mendalam serta Kokurikuler Lintas Disiplin
+- Keputusan Kepala BSKAP No. 046/H/KR/2025 tentang Capaian Pembelajaran terbaru (menggantikan 032/H/KR/2024)
+- Kepmendikdasmen No. 127/P/2025 (apabila mata pelajaran Koding & Kecerdasan Artifisial / KKA)
 
 Tugas Anda adalah menyusun perangkat mengajar berbahasa Indonesia yang baku, pedagogis, terstruktur rapi dengan format Markdown bersih (`#`, `##`, `###`, poin `-`, nomor `1.`, dan penekanan `**tebal**`), serta langsung siap diterapkan atau dicetak oleh guru.
 

@@ -132,6 +132,7 @@ class AiStudioRepository {
         val systemText = """
             ${role.systemPersona}
             Konteks Guru: ${profile.teacherName} (NIP. ${profile.nip}), mengajar di ${profile.schoolName} (NPSN: ${profile.schoolNpsn}), jenjang ${profile.educationLevel} ${profile.defaultPhase}, mata pelajaran utama ${profile.defaultSubject}.
+            Acuan Regulasi: Permendikdasmen No. 10/2025 (8 Dimensi Profil Lulusan), Permendikdasmen No. 13/2025 (Pembelajaran Mendalam & Kokurikuler Lintas Disiplin), Keputusan Kepala BSKAP No. 046/H/KR/2025 (CP terbaru), serta Kepmendikdasmen No. 127/P/2025 (Koding & KA).
             Jawab dalam Bahasa Indonesia yang jelas, ramah, terstruktur rapi dengan poin/Markdown bila perlu.
         """.trimIndent()
 
@@ -243,7 +244,7 @@ class AiStudioRepository {
         val dimText = req.dimensions.joinToString(", ")
         return """
 Anda adalah Desainer Kurikulum & Instruksional Kreatif Kemendikdasmen RI.
-Buatkan **LEMBAR KERJA PESERTA DIDIK (LKPD) KURIKULUM MERDEKA BERBASIS DEEP LEARNING** yang keren, interaktif, ramah siswa, dan profesional.
+Buatkan **LEMBAR KERJA PESERTA DIDIK (LKPD) KURIKULUM MERDEKA BERBASIS PEMBELAJARAN MENDALAM** sesuai Permendikdasmen No. 10 & 13 Tahun 2025 serta CP terbaru BSKAP No. 046/H/KR/2025 yang keren, interaktif, ramah siswa, dan profesional.
 
 DATA PENYUSUN & KONTEKS:
 - Sekolah: ${req.profile.schoolName} (NPSN: ${req.profile.schoolNpsn})

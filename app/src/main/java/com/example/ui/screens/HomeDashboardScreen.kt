@@ -100,14 +100,13 @@ import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
 import com.example.data.model.TeacherProfile
 import com.example.data.model.TeachingDocument
-import com.example.ui.components.AvatarInitialsGeneratorCard
 import com.example.ui.components.DarkLightModeToggleCard
 import com.example.ui.components.DocTypeBadge
 import com.example.ui.components.FloatingWhatsAppCta
-import com.example.ui.components.FontFamilyMixEditorialCard
 import com.example.ui.components.InfiniteLogoSlider
 import com.example.ui.components.InteractiveCalendarAgendaSection
 import com.example.ui.components.LinearMagicBorderCard
+import com.example.ui.components.OnboardingChecklistCard
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
 import com.example.ui.components.TypingHeroBanner
@@ -135,10 +134,19 @@ fun HomeDashboardScreen(
     onAddAgendaItem: (dateIso: String, title: String, note: String, type: AgendaEntryType) -> Unit = { _, _, _, _ -> },
     onDeleteAgendaItem: (id: String) -> Unit = {},
     teacherPhoto: Bitmap? = null,
+    schoolLogo: Bitmap? = null,
+    hasLogoOrSignature: Boolean = false,
+    showOnboarding: Boolean = true,
+    onDismissOnboarding: () -> Unit = {},
+    onOpenCpBank: () -> Unit = {},
+    onOpenSevenHabits: () -> Unit = {},
+    onOpenGradebook: () -> Unit = {},
+    onOpenMgmpImport: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
     val docs = (docsState as? UiState.Success)?.data ?: emptyList()
+    val schoolConfigured = profile.schoolName.isNotBlank() && profile.teacherName.isNotBlank()
     val cloudBackupsCount = (cloudBackupsState as? UiState.Success)?.data?.size ?: 0
     val totalBackupsCount = cloudBackupsCount + localBackups.size
     val docCountsByType = remember(docs) {
@@ -168,7 +176,8 @@ fun HomeDashboardScreen(
         ) {
             item {
                 PoweredByHeaderBanner(
-                    subtitle = "${profile.teacherName} • ${profile.schoolHeaderLine()}"
+                    subtitle = "${profile.teacherName} • ${profile.schoolHeaderLine()}",
+                    customLogo = schoolLogo
                 )
             }
 
@@ -196,6 +205,19 @@ fun HomeDashboardScreen(
                     isDarkTheme = isDarkTheme,
                     onToggleTheme = onToggleTheme
                 )
+            }
+
+            if (showOnboarding && !(schoolConfigured && hasLogoOrSignature && docs.isNotEmpty())) {
+                item {
+                    OnboardingChecklistCard(
+                        schoolConfigured = schoolConfigured,
+                        logoOrSignatureConfigured = hasLogoOrSignature,
+                        firstDocCreated = docs.isNotEmpty(),
+                        onOpenProfile = onNavigateToBackup,
+                        onStartFirstDoc = onNavigateToLessonPlan,
+                        onDismiss = onDismissOnboarding
+                    )
+                }
             }
 
             // Agenda & Pengumuman + Calendar Grid directly BELOW Statistics
@@ -373,6 +395,65 @@ fun HomeDashboardScreen(
             }
 
             item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        WorkspaceActionTile(
+                            title = "Bank CP",
+                            subtitle = "BSKAP 046/25",
+                            icon = Icons.Filled.AutoStories,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenCpBank,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_cp_bank")
+                        )
+                        WorkspaceActionTile(
+                            title = "7 Kebiasaan",
+                            subtitle = "Jurnal Siswa",
+                            icon = Icons.Filled.SelfImprovement,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.8f),
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            onClick = onOpenSevenHabits,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_seven_habits")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        WorkspaceActionTile(
+                            title = "Nilai KKTP",
+                            subtitle = "Ekspor Excel",
+                            icon = Icons.AutoMirrored.Filled.FactCheck,
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.8f),
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            onClick = onOpenGradebook,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_gradebook")
+                        )
+                        WorkspaceActionTile(
+                            title = "MGMP/KKG",
+                            subtitle = "Kode Berbagi",
+                            icon = Icons.Filled.Diversity3,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            onClick = onOpenMgmpImport,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_mgmp")
+                        )
+                    }
+                }
+            }
+
+            item {
                 Card(
                     onClick = onNavigateToLessonPlan,
                     shape = RoundedCornerShape(20.dp),
@@ -483,14 +564,6 @@ fun HomeDashboardScreen(
                     description = "Buat perangkat ajar lengkap dengan kop surat ${profile.schoolName.ifBlank { "sekolah Anda" }}, tabel rubrik KKTP, dan lembar pengesahan otomatis.",
                     onClick = onNavigateToLessonPlan
                 )
-            }
-
-            item {
-                FontFamilyMixEditorialCard(profile = profile)
-            }
-
-            item {
-                AvatarInitialsGeneratorCard(defaultName = profile.teacherName.ifBlank { "Nama Guru" })
             }
 
             item {
@@ -1413,6 +1486,24 @@ private fun DeepLearningGuideCard(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    Text(
+                        text = "7 Kebiasaan Anak Indonesia Hebat: ${DeepLearningCatalog.sevenHabits.joinToString(" • ")}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.25f))
+                    Text(
+                        text = "Dasar Regulasi Terbaru Kemendikdasmen:",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    DeepLearningCatalog.regulationReferences.forEach { reg ->
+                        Text(
+                            text = "• $reg",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
