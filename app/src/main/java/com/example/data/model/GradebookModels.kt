@@ -22,6 +22,74 @@ enum class GradeColumnKey(val label: String, val shortLabel: String) {
     PROYEK("Proyek / Kokurikuler", "Proy")
 }
 
+enum class FormativeCategory(val label: String, val shortLabel: String) {
+    KUIS("Kuis Harian", "Kuis"),
+    TUGAS("Tugas / PR", "Tugas"),
+    OBSERVASI("Observasi / Sikap", "Obs"),
+    DISKUSI("Keaktifan / Diskusi", "Disk"),
+    UH("Ulangan Harian", "UH"),
+    PRAKTIK("Praktik Cepat", "Prak")
+}
+
+data class DailyFormativeRecord(
+    val id: String,
+    val title: String,
+    val dateIso: String,
+    val className: String = "Kelas 7A",
+    val category: FormativeCategory = FormativeCategory.KUIS,
+    val note: String = "",
+    val scores: Map<String, Double> = emptyMap() // keyed by studentName (trimmed lowercase or exact name)
+) {
+    fun scoreFor(studentName: String): Double? {
+        val exact = scores[studentName]
+        if (exact != null) return exact
+        return scores.entries.firstOrNull { it.key.equals(studentName.trim(), ignoreCase = true) }?.value
+    }
+
+    fun classAverage(): Double {
+        if (scores.isEmpty()) return 0.0
+        val avg = scores.values.average()
+        return (avg * 10.0).roundToInt() / 10.0
+    }
+}
+
+object DailyFormativeHelper {
+    fun averageForStudent(records: List<DailyFormativeRecord>, studentName: String, className: String): Double? {
+        val vals = records
+            .filter { className.isBlank() || it.className.equals(className, ignoreCase = true) }
+            .mapNotNull { it.scoreFor(studentName) }
+        if (vals.isEmpty()) return null
+        return ((vals.average() * 10.0).roundToInt() / 10.0).coerceIn(0.0, 100.0)
+    }
+
+    fun buildMarkdown(
+        subject: String,
+        className: String,
+        records: List<DailyFormativeRecord>
+    ): String = buildString {
+        appendLine("# REKAP NILAI HARIAN & FORMATIF")
+        appendLine("Asesmen Formatif Berkelanjutan — Kurikulum Merdeka")
+        appendLine()
+        appendLine("- **Mata Pelajaran**: ${subject.ifBlank { "-" }}")
+        appendLine("- **Kelas**: ${className.ifBlank { "Semua Kelas" }}")
+        appendLine("- **Jumlah Sesi Penilaian**: ${records.size}")
+        appendLine()
+        if (records.isEmpty()) {
+            appendLine("- Belum ada sesi nilai harian/formatif.")
+        } else {
+            records.sortedByDescending { it.dateIso }.forEachIndexed { idx, r ->
+                appendLine("## ${idx + 1}. [${r.category.label}] ${r.title} (${r.dateIso})")
+                appendLine("- **Kelas**: ${r.className} • **Rata-rata**: ${GradebookReportBuilder.formatNum(r.classAverage())} • **Jumlah Nilai**: ${r.scores.size}")
+                if (r.note.isNotBlank()) appendLine("- **Catatan**: ${r.note}")
+                r.scores.entries.sortedBy { it.key }.forEach { (name, sc) ->
+                    appendLine("  - $name: **${GradebookReportBuilder.formatNum(sc)}**")
+                }
+                appendLine()
+            }
+        }
+    }
+}
+
 data class GradebookWeights(
     val formativePct: Int = 20,
     val summativePct: Int = 35,

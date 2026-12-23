@@ -2727,7 +2727,7 @@
             : "Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.";
         }
 
-        const waSeriesLabel = "v1.6.1 • Build 8";
+        const waSeriesLabel = "v1.7.0 • Build 10";
         const waMsg = "Halo Admin SakuGuru (08315882350) [" + waSeriesLabel + "]" + (hasSchool ? " dari " + schoolName : "") + ", saya ingin bertanya.";
         const waUrl = "https://wa.me/628315882350?text=" + encodeURIComponent(waMsg);
         const waAdminChipLink = document.getElementById("waAdminChipLink");
@@ -2863,8 +2863,8 @@
       applySchoolIdentity(loadSchoolIdentity());
 
       // 9. App Version Series & Update Toast / Notification
-      const APP_VERSION = "1.6.1";
-      const APP_BUILD = 8;
+      const APP_VERSION = "1.7.0";
+      const APP_BUILD = 10;
       const LAST_VERSION_KEY = "ajarmerdeka_last_seen_version_v1";
       const LAST_BUILD_KEY = "ajarmerdeka_last_seen_build_v1";
       const APP_SERIES_LABEL = "v" + APP_VERSION + " • Build " + APP_BUILD;
@@ -2989,7 +2989,7 @@
           showUpdateToast({
             badge: "v" + lastVer + " → v" + APP_VERSION,
             title: "Aplikasi Berhasil Diperbarui",
-            message: "SakuGuru kini di " + APP_SERIES_LABEL + ": Rebranding resmi SakuGuru dinamis sesuai nama guru, Buku Nilai Multi-Kolom & Katrol Nilai Transparan, Administrasi Harian Guru, serta Studio Ujian Online CBT.",
+            message: "SakuGuru kini di " + APP_SERIES_LABEL + ": Laporan Ortu WA/PDF, Dasbor Wali Kelas (Leger & Early Warning), Minggu Efektif & Surat Resmi PDF, Alat Kelas Interaktif (Spin Wheel, Kelompok, Timer), serta Impor CSV Nilai Harian & Arsip Semester.",
             actionable: false,
             duration: 8000
           });

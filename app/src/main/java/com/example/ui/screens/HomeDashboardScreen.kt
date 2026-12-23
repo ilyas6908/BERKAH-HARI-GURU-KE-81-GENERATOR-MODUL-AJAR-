@@ -47,8 +47,10 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Diversity3
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventAvailable
@@ -65,6 +67,7 @@ import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.filled.SupervisorAccount
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -157,6 +160,9 @@ fun HomeDashboardScreen(
     onOpenKkaStudio: () -> Unit = {},
     onOpenDailyAdmin: () -> Unit = {},
     onOpenCbtExam: () -> Unit = {},
+    onOpenParentHomeroom: () -> Unit = {},
+    onOpenAcademicLetters: () -> Unit = {},
+    onOpenClassroomToolkit: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -585,6 +591,44 @@ fun HomeDashboardScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("quick_action_cbt_exam")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        WorkspaceActionTile(
+                            title = "Ortu & Wali",
+                            subtitle = "WA • Leger",
+                            icon = Icons.Filled.SupervisorAccount,
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f),
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            onClick = onOpenParentHomeroom,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_parent_homeroom")
+                        )
+                        WorkspaceActionTile(
+                            title = "Minggu & Surat",
+                            subtitle = "JP • Kop PDF",
+                            icon = Icons.Filled.Description,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            onClick = onOpenAcademicLetters,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_academic_letters")
+                        )
+                        WorkspaceActionTile(
+                            title = "Alat Kelas",
+                            subtitle = "Wheel • Timer",
+                            icon = Icons.Filled.Casino,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenClassroomToolkit,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_classroom_toolkit")
                         )
                     }
                 }

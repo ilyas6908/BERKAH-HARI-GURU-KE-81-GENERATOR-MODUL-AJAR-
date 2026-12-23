@@ -1,4 +1,4 @@
-const APP_VERSION = "1.6.1";
+const APP_VERSION = "1.7.0";
 const CACHE_NAME = "sakuguru-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",

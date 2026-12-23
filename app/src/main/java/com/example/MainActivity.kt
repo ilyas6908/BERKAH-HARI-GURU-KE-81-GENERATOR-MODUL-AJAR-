@@ -78,12 +78,14 @@ import com.example.data.model.AttendanceStatus
 import com.example.data.model.DailyAdminSnapshot
 import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
+import com.example.data.model.EffectiveWeeksSnapshot
 import com.example.data.model.GradeColumnKey
 import com.example.data.model.GradebookEntry
 import com.example.data.model.HabitKey
 import com.example.data.model.RosterStudent
 import com.example.data.model.StudentHabitEntry
 import com.example.data.model.TeacherProfile
+import com.example.data.repository.AcademicToolsStore
 import com.example.data.repository.CbtExamSnapshot
 import com.example.data.repository.CbtExamStore
 import com.example.data.repository.CurriculumRepository
@@ -93,6 +95,8 @@ import com.example.data.repository.GradebookStore
 import com.example.data.repository.MgmpShareRepository
 import com.example.data.repository.ScheduleAttendanceSnapshot
 import com.example.data.repository.ScheduleAttendanceStore
+import com.example.data.repository.SemesterArchiveEntry
+import com.example.data.repository.SemesterArchiveStore
 import com.example.data.repository.SevenHabitsStore
 import com.example.data.repository.StudentRosterStore
 import com.example.data.repository.WorkspaceSyncRepository
@@ -107,10 +111,12 @@ import com.example.ui.components.CpBankPickerDialog
 import com.example.ui.components.ImportFromMgmpDialog
 import com.example.ui.components.SlideDeckPreviewDialog
 import com.example.ui.components.SupervisionBundleDialog
+import com.example.ui.screens.AcademicCalendarLettersScreen
 import com.example.ui.screens.AiStudioHubScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BackupAndProfileScreen
 import com.example.ui.screens.CbtExamScreen
+import com.example.ui.screens.ClassroomToolkitScreen
 import com.example.ui.screens.CollectionScreen
 import com.example.ui.screens.DailyAdminScreen
 import com.example.ui.screens.EraporNarrativeScreen
@@ -119,6 +125,7 @@ import com.example.ui.screens.GradebookKktpScreen
 import com.example.ui.screens.HomeDashboardScreen
 import com.example.ui.screens.KkaStudioScreen
 import com.example.ui.screens.LessonPlanModuleScreen
+import com.example.ui.screens.ParentAndHomeroomScreen
 import com.example.ui.screens.ProgressAnalyticsScreen
 import com.example.ui.screens.QuestionBankScreen
 import com.example.ui.screens.ScheduleAttendanceScreen
@@ -248,6 +255,10 @@ private fun AuthenticatedAppShell(
     var dailyAdminSnapshot by remember(currentUserId) { mutableStateOf(DailyAdminSnapshot()) }
     val cbtExamStore = remember(context) { CbtExamStore(context.filesDir) }
     var cbtExamSnapshot by remember(currentUserId) { mutableStateOf(CbtExamSnapshot()) }
+    val academicToolsStore = remember(context) { AcademicToolsStore(context.filesDir) }
+    var effectiveWeeksSnapshot by remember(currentUserId) { mutableStateOf(EffectiveWeeksSnapshot()) }
+    val semesterArchiveStore = remember(context) { SemesterArchiveStore(context.filesDir) }
+    var semesterArchives by remember(currentUserId) { mutableStateOf<List<SemesterArchiveEntry>>(emptyList()) }
     val firestoreDb = remember(context) {
         FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
     }
@@ -270,6 +281,8 @@ private fun AuthenticatedAppShell(
         scheduleSnapshot = scheduleStore.load(currentUserId)
         dailyAdminSnapshot = dailyAdminStore.load(currentUserId)
         cbtExamSnapshot = cbtExamStore.load(currentUserId)
+        effectiveWeeksSnapshot = academicToolsStore.loadEffectiveWeeks(currentUserId)
+        semesterArchives = semesterArchiveStore.listArchives(currentUserId)
     }
 
     val viewModel: MainViewModel = viewModel(
@@ -656,7 +669,10 @@ private fun AuthenticatedAppShell(
                             onOpenSupervisionBundle = { showHomeSupervisionDialog = true },
                             onOpenKkaStudio = { navigateToTab("kka_studio") },
                             onOpenDailyAdmin = { navigateToTab("daily_admin") },
-                            onOpenCbtExam = { navigateToTab("cbt_exam") }
+                            onOpenCbtExam = { navigateToTab("cbt_exam") },
+                            onOpenParentHomeroom = { navigateToTab("parent_homeroom") },
+                            onOpenAcademicLetters = { navigateToTab("academic_letters") },
+                            onOpenClassroomToolkit = { navigateToTab("classroom_toolkit") }
                         )
                     }
 
@@ -954,10 +970,67 @@ private fun AuthenticatedAppShell(
                             rosterStudents = rosterStudents,
                             attendancePercentByStudent = attPct,
                             habitsPercentByStudent = habPct,
+                            semesterArchives = semesterArchives,
+                            onSaveSemesterArchive = { label ->
+                                scope.launch {
+                                    semesterArchiveStore.saveArchive(currentUserId, label, gradebookSnapshot)
+                                    semesterArchives = semesterArchiveStore.listArchives(currentUserId)
+                                }
+                            },
+                            onRestoreSemesterArchive = { restored ->
+                                gradebookSnapshot = restored
+                                scope.launch { gradebookStore.save(currentUserId, restored) }
+                            },
+                            onDeleteSemesterArchive = { arcId ->
+                                scope.launch {
+                                    semesterArchiveStore.deleteArchive(currentUserId, arcId)
+                                    semesterArchives = semesterArchiveStore.listArchives(currentUserId)
+                                }
+                            },
                             onUpdateSnapshot = { next ->
                                 gradebookSnapshot = next
                                 scope.launch { gradebookStore.save(currentUserId, next) }
                             },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("parent_homeroom") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        ParentAndHomeroomScreen(
+                            gradebook = gradebookSnapshot,
+                            rosterStudents = rosterStudents,
+                            attendanceEntries = scheduleSnapshot.attendance,
+                            habitEntries = habitEntries,
+                            anecdotes = dailyAdminSnapshot.anecdotes,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("academic_letters") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        AcademicCalendarLettersScreen(
+                            effectiveWeeks = effectiveWeeksSnapshot,
+                            rosterStudents = rosterStudents,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onUpdateEffectiveWeeks = { next ->
+                                effectiveWeeksSnapshot = next
+                                scope.launch { academicToolsStore.saveEffectiveWeeks(currentUserId, next) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("classroom_toolkit") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        ClassroomToolkitScreen(
+                            rosterStudents = rosterStudents,
+                            gradebook = gradebookSnapshot,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
                             onBack = { navController.popBackStack() }
                         )
                     }

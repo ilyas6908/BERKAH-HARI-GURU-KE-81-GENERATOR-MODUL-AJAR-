@@ -3,6 +3,8 @@ package com.example.ui.screens
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -35,7 +37,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.TableView
 import androidx.compose.material.icons.filled.Tune
@@ -52,10 +56,13 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -67,19 +74,30 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.data.agenda.CalendarDateUtils
+import com.example.data.model.DailyFormativeRecord
+import com.example.data.model.FormativeCategory
 import com.example.data.model.GradebookEntry
 import com.example.data.model.GradebookReportBuilder
 import com.example.data.model.GradebookWeights
 import com.example.data.model.RosterStudent
 import com.example.data.model.ScoreCurveMethod
 import com.example.data.model.TeacherProfile
+import com.example.data.repository.DailyFormativeCsvParser
 import com.example.data.repository.GradebookSnapshot
+import com.example.data.repository.GradebookStore
+import com.example.data.repository.SemesterArchiveEntry
+import com.example.ui.components.DailyFormativeEditorDialog
 import com.example.ui.components.DocTypeBadge
 import com.example.ui.components.DocumentExporter
 import com.example.ui.components.ExcelXlsxExporter
 import com.example.ui.components.GradebookCurveDialog
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
+import com.example.ui.components.dailyFormativeItems
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -90,6 +108,10 @@ fun GradebookKktpScreen(
     rosterStudents: List<RosterStudent> = emptyList(),
     attendancePercentByStudent: Map<String, Double> = emptyMap(),
     habitsPercentByStudent: Map<String, Double> = emptyMap(),
+    semesterArchives: List<SemesterArchiveEntry> = emptyList(),
+    onSaveSemesterArchive: (label: String) -> Unit = {},
+    onRestoreSemesterArchive: (GradebookSnapshot) -> Unit = {},
+    onDeleteSemesterArchive: (archiveId: String) -> Unit = {},
     onUpdateSnapshot: (GradebookSnapshot) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -97,11 +119,38 @@ fun GradebookKktpScreen(
     BackHandler { onBack() }
     val context = LocalContext.current
 
+    var selectedTab by remember { mutableIntStateOf(0) }
     var editingEntry by remember { mutableStateOf<GradebookEntry?>(null) }
     var showAddDialog by remember { mutableStateOf(false) }
     var showCurveDialog by remember { mutableStateOf(false) }
+    var showArchiveDialog by remember { mutableStateOf(false) }
     var showWeightsPanel by remember { mutableStateOf(false) }
     var selectedClassFilter by remember { mutableStateOf("Semua") }
+    var showFormativeDialog by remember { mutableStateOf(false) }
+    var editingFormative by remember { mutableStateOf<DailyFormativeRecord?>(null) }
+
+    val csvImportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
+                ?: error("File tidak dapat dibaca")
+            val targetCls = if (selectedClassFilter == "Semua") snapshot.className else selectedClassFilter
+            val rec = DailyFormativeCsvParser.parseToRecord(
+                rawCsv = raw,
+                title = "Impor CSV ${CalendarDateUtils.todayIso()}",
+                dateIso = CalendarDateUtils.todayIso(),
+                className = targetCls,
+                category = FormativeCategory.TUGAS
+            )
+            require(rec.scores.isNotEmpty()) { "Format CSV kosong. Gunakan kolom: Nama,Nilai" }
+            onUpdateSnapshot(snapshot.copy(dailyFormatives = listOf(rec) + snapshot.dailyFormatives))
+            Toast.makeText(context, "Berhasil impor ${rec.scores.size} nilai harian dari CSV.", Toast.LENGTH_SHORT).show()
+        }.onFailure { err ->
+            Toast.makeText(context, "Gagal impor CSV: ${err.localizedMessage ?: "format tidak didukung"}", Toast.LENGTH_LONG).show()
+        }
+    }
 
     val distinctClasses = remember(snapshot.entries, snapshot.className) {
         (listOf("Semua") + snapshot.entries.map { it.className }.filter { it.isNotBlank() }).distinct()
@@ -155,6 +204,98 @@ fun GradebookKktpScreen(
                 Toast.makeText(context, "Semua nilai dikembalikan ke nilai asli.", Toast.LENGTH_SHORT).show()
             },
             onDismiss = { showCurveDialog = false }
+        )
+    }
+
+    if (showArchiveDialog) {
+        var archiveLabel by remember { mutableStateOf("Ganjil ${profile.academicYear.ifBlank { "2026/2027" }} • ${snapshot.subject}") }
+        val fmt = remember { SimpleDateFormat("dd MMM yyyy, HH:mm", Locale.forLanguageTag("id-ID")) }
+        AlertDialog(
+            onDismissRequest = { showArchiveDialog = false },
+            title = { Text("Arsip Nilai per Semester") },
+            text = {
+                Column(
+                    modifier = Modifier.verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        "Simpan salinan penuh nilai multi-kolom & nilai harian saat ini sebagai arsip semester, lalu pulihkan kapan saja.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    OutlinedTextField(
+                        value = archiveLabel,
+                        onValueChange = { archiveLabel = it },
+                        label = { Text("Label Arsip (mis. Ganjil 2026/2027)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("archive_label_input")
+                    )
+                    Button(
+                        onClick = {
+                            onSaveSemesterArchive(archiveLabel.trim().ifBlank { "Arsip ${snapshot.subject}" })
+                            Toast.makeText(context, "Snapshot semester berhasil diarsipkan.", Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("save_semester_archive_btn")
+                    ) {
+                        Icon(Icons.Filled.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Simpan Arsip Saat Ini")
+                    }
+                    if (semesterArchives.isEmpty()) {
+                        Text(
+                            "Belum ada arsip semester tersimpan.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        semesterArchives.forEach { arc ->
+                            Surface(
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(arc.label, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                                        Text(
+                                            "${arc.entryCount} nilai • ${arc.formativeCount} harian • ${fmt.format(Date(arc.savedAtMillis))}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            runCatching {
+                                                val restored = GradebookStore.decodeFromJson(arc.payloadJson)
+                                                onRestoreSemesterArchive(restored)
+                                                showArchiveDialog = false
+                                                Toast.makeText(context, "Arsip '${arc.label}' dimuat.", Toast.LENGTH_SHORT).show()
+                                            }.onFailure {
+                                                Toast.makeText(context, "Gagal memulihkan arsip.", Toast.LENGTH_SHORT).show()
+                                            }
+                                        },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Icon(Icons.Filled.Restore, contentDescription = "Pulihkan arsip", tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                    IconButton(
+                                        onClick = { onDeleteSemesterArchive(arc.id) },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Icon(Icons.Filled.Delete, contentDescription = "Hapus arsip", tint = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showArchiveDialog = false }) { Text("Tutup") }
+            }
         )
     }
 
@@ -288,6 +429,35 @@ fun GradebookKktpScreen(
         )
     }
 
+    if (showFormativeDialog || editingFormative != null) {
+        val candidateNames = remember(snapshot.entries, rosterStudents, selectedClassFilter) {
+            (snapshot.entries.filter {
+                selectedClassFilter == "Semua" || it.className.equals(selectedClassFilter, ignoreCase = true)
+            }.map { it.studentName } + rosterStudents.filter {
+                selectedClassFilter == "Semua" || it.className.equals(selectedClassFilter, ignoreCase = true)
+            }.map { it.name }).distinct().sorted()
+        }
+        DailyFormativeEditorDialog(
+            initial = editingFormative,
+            defaultClassName = if (selectedClassFilter == "Semua") snapshot.className else selectedClassFilter,
+            candidateStudents = candidateNames,
+            onSave = { rec ->
+                val next = if (editingFormative == null) {
+                    listOf(rec) + snapshot.dailyFormatives
+                } else {
+                    snapshot.dailyFormatives.map { if (it.id == rec.id) rec else it }
+                }
+                onUpdateSnapshot(snapshot.copy(dailyFormatives = next))
+                showFormativeDialog = false
+                editingFormative = null
+            },
+            onDismiss = {
+                showFormativeDialog = false
+                editingFormative = null
+            }
+        )
+    }
+
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier
@@ -312,6 +482,9 @@ fun GradebookKktpScreen(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
+                    IconButton(onClick = { showArchiveDialog = true }, modifier = Modifier.size(48.dp).testTag("open_semester_archive_btn")) {
+                        Icon(Icons.Filled.Inventory2, contentDescription = "Arsip semester")
+                    }
                     IconButton(onClick = { showWeightsPanel = !showWeightsPanel }, modifier = Modifier.size(48.dp)) {
                         Icon(Icons.Filled.Settings, contentDescription = "Atur bobot nilai")
                     }
@@ -324,6 +497,45 @@ fun GradebookKktpScreen(
                     customLogo = schoolLogo
                 )
             }
+
+            item {
+                TabRow(selectedTabIndex = selectedTab) {
+                    Tab(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        text = { Text("Rekap & Katrol", maxLines = 1) },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("gradebook_tab_rekap")
+                    )
+                    Tab(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        text = { Text("Nilai Harian (${snapshot.dailyFormatives.size})", maxLines = 1) },
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("gradebook_tab_harian")
+                    )
+                }
+            }
+
+            if (selectedTab == 1) {
+                dailyFormativeItems(
+                    snapshot = snapshot,
+                    selectedClassFilter = selectedClassFilter,
+                    profile = profile,
+                    rosterStudents = rosterStudents,
+                    onAddClick = { showFormativeDialog = true },
+                    onEditClick = { editingFormative = it },
+                    onDeleteClick = { id ->
+                        onUpdateSnapshot(snapshot.copy(dailyFormatives = snapshot.dailyFormatives.filterNot { it.id == id }))
+                    },
+                    onSyncToFormativeColumn = { updated ->
+                        onUpdateSnapshot(updated)
+                        selectedTab = 0
+                    },
+                    onImportCsvClick = {
+                        csvImportLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/plain"))
+                    },
+                    context = context
+                )
+            } else {
 
             item {
                 Card(
@@ -478,7 +690,8 @@ fun GradebookKktpScreen(
                                         className = if (selectedClassFilter == "Semua") snapshot.className else selectedClassFilter,
                                         kktpThreshold = snapshot.kktpThreshold,
                                         weights = weights,
-                                        entries = visibleEntries
+                                        entries = visibleEntries,
+                                        dailyFormatives = snapshot.dailyFormatives
                                     ).onFailure {
                                         Toast.makeText(context, it.localizedMessage ?: "Gagal ekspor Excel", Toast.LENGTH_SHORT).show()
                                     }
@@ -640,6 +853,7 @@ fun GradebookKktpScreen(
                     }
                 }
             }
+            } // end selectedTab == 0
 
             item { PoweredByFooter() }
         }

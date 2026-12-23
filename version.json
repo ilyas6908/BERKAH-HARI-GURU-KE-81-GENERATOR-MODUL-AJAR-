@@ -1,9 +1,21 @@
 {
-  "version": "1.6.1",
-  "build": 8,
+  "version": "1.7.0",
+  "build": 10,
   "releasedAt": "2026-12-23",
-  "notes": "Pembaruan identitas resmi menjadi SakuGuru dengan judul beranda dinamis mengikuti nama guru di Profil Guru (mis. SakuGuru Pak Ilyas).",
+  "notes": "Laporan Ortu WA/PDF, Dasbor Wali Kelas (Leger & Early Warning), Minggu Efektif & JP Otomatis, Surat Resmi Kop PDF, Alat Kelas Interaktif (Spin Wheel, Kelompok, Timer), serta Impor CSV Nilai Harian & Arsip Semester.",
   "history": [
+    {
+      "version": "1.7.0",
+      "build": 10,
+      "date": "2026-12-23",
+      "notes": "Laporan Orang Tua 1-Klik WA/PDF, Dasbor Wali Kelas & Leger/Early Warning, Kalkulator Minggu Efektif & JP, 4 Template Surat Resmi PDF, Alat Kelas (Spin Wheel, Kelompok, Timer), Impor CSV Nilai Harian & Arsip Semester."
+    },
+    {
+      "version": "1.6.2",
+      "build": 9,
+      "date": "2026-12-23",
+      "notes": "Nilai Harian / Formatif multi-sesi (input cepat per kelas, sinkron ke kolom Formatif, PDF & sheet Excel khusus)."
+    },
     {
       "version": "1.6.1",
       "build": 8,

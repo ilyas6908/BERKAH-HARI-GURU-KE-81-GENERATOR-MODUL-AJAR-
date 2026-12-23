@@ -68,6 +68,18 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "1.7.0",
+            buildNumber = 10,
+            date = "2026-12-23",
+            summary = "Paket Lengkap Produktivitas Guru: Laporan Orang Tua 1-Klik via WhatsApp & PDF mini, Dasbor Wali Kelas (Leger & Early Warning), Kalender Akademik & Minggu Efektif Otomatis (JP), Surat Menyurat Sekolah Otomatis (4 template PDF kop resmi), Alat Mengajar Interaktif (Spin Wheel, Bagi Kelompok, Timer Kelas), serta Impor CSV Nilai Harian & Arsip Semester."
+        ),
+        AppReleaseEntry(
+            versionName = "1.6.2",
+            buildNumber = 9,
+            date = "2026-12-23",
+            summary = "Tab baru Nilai Harian / Formatif Berkelanjutan (Kuis, Tugas, Observasi, Diskusi, UH, Praktik Cepat) dengan input cepat per kelas, sinkron otomatis rata-rata ke kolom Formatif Buku Nilai Pro, cetak PDF, dan sheet Excel khusus (.xlsx)."
+        ),
+        AppReleaseEntry(
             versionName = "1.6.1",
             buildNumber = 8,
             date = "2026-12-23",

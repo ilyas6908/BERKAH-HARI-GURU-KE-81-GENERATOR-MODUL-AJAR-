@@ -280,16 +280,87 @@ object ExcelXlsxExporter {
         className: String,
         kktpThreshold: Double,
         weights: com.example.data.model.GradebookWeights,
-        entries: List<GradebookEntry>
+        entries: List<GradebookEntry>,
+        dailyFormatives: List<com.example.data.model.DailyFormativeRecord> = emptyList()
     ): Result<File> = runCatching {
         val sheet1 = gradebookProSheetXml(profile, subject, className, kktpThreshold, weights, entries)
-        val bytes = packageWorkbook(listOf("Nilai Multi-Kolom" to sheet1))
+        val sheets = buildList {
+            add("Nilai Multi-Kolom" to sheet1)
+            if (dailyFormatives.isNotEmpty()) {
+                add(
+                    "Nilai Harian Formatif" to dailyFormativeSheetXml(
+                        profile, subject, className, entries, dailyFormatives
+                    )
+                )
+            }
+        }
+        val bytes = packageWorkbook(sheets)
         shareXlsxBytes(
             context = context,
             bytes = bytes,
             baseName = "Buku_Nilai_Pro_${subject}_${className}",
             chooserTitle = "Ekspor Buku Nilai Siap e-Rapor (.xlsx)"
         )
+    }
+
+    private fun dailyFormativeSheetXml(
+        profile: TeacherProfile,
+        subject: String,
+        className: String,
+        entries: List<GradebookEntry>,
+        dailyFormatives: List<com.example.data.model.DailyFormativeRecord>
+    ): String {
+        val sb = StringBuilder()
+        val dataStartRow = 6
+        val maxSessions = dailyFormatives.take(18) // Fits cleanly within columns C..T
+        val names = (entries.map { it.studentName } + maxSessions.flatMap { it.scores.keys })
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .sorted()
+
+        sb.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetData>
+    <row r="1">${textCell("A1", "LOG NILAI HARIAN / FORMATIF — ${profile.schoolName}", styleId = 2)}</row>
+    <row r="2">${textCell("A2", "Mapel: $subject | Kelas: $className | Guru: ${profile.teacherName}", styleId = 0)}</row>
+    <row r="4">
+      ${textCell("A4", "No", styleId = 1)}
+      ${textCell("B4", "Nama Siswa", styleId = 1)}
+      ${maxSessions.mapIndexed { idx, s ->
+            textCell("${('C' + idx)}4", "${s.category.shortLabel}: ${s.title.take(14)}", styleId = 1)
+        }.joinToString("\n      ")}
+      ${textCell("${('C' + maxSessions.size)}4", "Rata-rata", styleId = 1)}
+    </row>""")
+
+        val lastSessionCol = ('C' + (maxSessions.size - 1).coerceAtLeast(0))
+        val avgCol = ('C' + maxSessions.size)
+
+        names.forEachIndexed { rIdx, name ->
+            val r = dataStartRow + rIdx
+            val cells = maxSessions.mapIndexed { cIdx, s ->
+                val v = s.scoreFor(name)
+                if (v != null) numberCell("${('C' + cIdx)}$r", v)
+                else textCell("${('C' + cIdx)}$r", "", styleId = 3)
+            }.joinToString("\n      ")
+            sb.append(
+                """
+    <row r="$r">
+      ${intCell("A$r", rIdx + 1)}
+      ${textCell("B$r", name, styleId = 3)}
+      $cells
+      ${formulaCell("$avgCol$r", "IFERROR(ROUND(AVERAGE(C$r:$lastSessionCol$r),1),0)", styleId = 4)}
+    </row>"""
+            )
+        }
+        val footerRow = dataStartRow + names.size + 1
+        sb.append(
+            """
+    <row r="$footerRow">${textCell("A$footerRow", "${TeacherProfile.footerAttribution()} • Nilai Harian & Formatif Berkelanjutan", styleId = 0)}</row>
+  </sheetData>
+</worksheet>"""
+        )
+        return sb.toString()
     }
 
     private fun gradebookProSheetXml(

@@ -1,5 +1,7 @@
 package com.example.data.repository
 
+import com.example.data.model.DailyFormativeRecord
+import com.example.data.model.FormativeCategory
 import com.example.data.model.GradebookEntry
 import com.example.data.model.GradebookWeights
 import com.example.data.model.ScoreCurveConfig
@@ -16,7 +18,8 @@ data class GradebookSnapshot(
     val kktpThreshold: Double = 75.0,
     val weights: GradebookWeights = GradebookWeights(),
     val lastCurveConfig: ScoreCurveConfig = ScoreCurveConfig(),
-    val entries: List<GradebookEntry> = emptyList()
+    val entries: List<GradebookEntry> = emptyList(),
+    val dailyFormatives: List<DailyFormativeRecord> = emptyList()
 )
 
 class GradebookStore(private val rootFilesDir: File) {
@@ -89,6 +92,22 @@ class GradebookStore(private val rootFilesDir: File) {
                 put("habitsBonusMax", snapshot.lastCurveConfig.habitsBonusMax)
                 put("reason", snapshot.lastCurveConfig.reason)
             }
+            val dfArr = JSONArray()
+            snapshot.dailyFormatives.forEach { d ->
+                val scoresObj = JSONObject()
+                d.scores.forEach { (k, v) -> scoresObj.put(k, v) }
+                dfArr.put(
+                    JSONObject().apply {
+                        put("id", d.id)
+                        put("title", d.title)
+                        put("dateIso", d.dateIso)
+                        put("className", d.className)
+                        put("category", d.category.name)
+                        put("note", d.note)
+                        put("scores", scoresObj)
+                    }
+                )
+            }
             return JSONObject().apply {
                 put("subject", snapshot.subject)
                 put("className", snapshot.className)
@@ -96,6 +115,7 @@ class GradebookStore(private val rootFilesDir: File) {
                 put("weights", weightsObj)
                 put("lastCurveConfig", curveObj)
                 put("entries", arr)
+                put("dailyFormatives", dfArr)
             }.toString()
         }
 
@@ -164,13 +184,41 @@ class GradebookStore(private val rootFilesDir: File) {
                     }
                 }
             }
+            val dailyFormatives = buildList {
+                val dArr = root.optJSONArray("dailyFormatives") ?: return@buildList
+                for (i in 0 until dArr.length()) {
+                    val o = dArr.optJSONObject(i) ?: continue
+                    val id = o.optString("id").takeIf { it.isNotBlank() } ?: continue
+                    val cat = FormativeCategory.entries.firstOrNull { it.name == o.optString("category") }
+                        ?: FormativeCategory.KUIS
+                    val sObj = o.optJSONObject("scores") ?: JSONObject()
+                    val map = mutableMapOf<String, Double>()
+                    val keys = sObj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        map[k] = sObj.optDouble(k, 0.0).coerceIn(0.0, 100.0)
+                    }
+                    add(
+                        DailyFormativeRecord(
+                            id = id,
+                            title = o.optString("title").take(80),
+                            dateIso = o.optString("dateIso").take(20),
+                            className = o.optString("className", "Kelas 7A").take(40),
+                            category = cat,
+                            note = o.optString("note").take(200),
+                            scores = map
+                        )
+                    )
+                }
+            }
             return GradebookSnapshot(
                 subject = root.optString("subject", "IPA").take(60),
                 className = root.optString("className", "Kelas 7A").take(40),
                 kktpThreshold = root.optDouble("kktpThreshold", 75.0).coerceIn(50.0, 95.0),
                 weights = weights,
                 lastCurveConfig = curveConfig,
-                entries = entries
+                entries = entries,
+                dailyFormatives = dailyFormatives
             )
         }
     }
