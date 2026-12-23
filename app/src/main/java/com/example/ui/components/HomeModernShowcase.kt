@@ -732,13 +732,15 @@ fun AvatarInitialsGeneratorCard(
  */
 @Composable
 fun InfiniteLogoSlider(
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    schoolName: String = "Multi-Sekolah"
 ) {
-    val partners = remember {
+    val activeSchoolLabel = schoolName.trim().ifBlank { "Multi-Sekolah" }
+    val partners = remember(activeSchoolLabel) {
         listOf(
             "Kemendikdasmen" to Color(0xFF0EA5E9),
             "Kurikulum Merdeka" to Color(0xFF14B8A6),
-            "SMPN 1 Gondang" to Color(0xFFF59E0B),
+            activeSchoolLabel to Color(0xFFF59E0B),
             "Deep Learning" to Color(0xFF8B5CF6),
             "Firebase Cloud" to Color(0xFF10B981),
             "PDF Kop A4" to Color(0xFFEC4899)
@@ -833,7 +835,11 @@ const val ADMIN_WHATSAPP_DISPLAY = "08315882350"
 const val ADMIN_WHATSAPP_E164 = "628315882350"
 
 fun buildAdminWhatsAppUrl(
-    message: String = "Halo Admin AjarMerdeka ($ADMIN_WHATSAPP_DISPLAY) SMPN 1 Gondang, saya ingin bertanya."
+    schoolName: String = "",
+    message: String = run {
+        val schoolPart = schoolName.trim().takeIf { it.isNotEmpty() }?.let { " ($it)" } ?: ""
+        "Halo Admin AjarMerdeka ($ADMIN_WHATSAPP_DISPLAY)$schoolPart, saya ingin bertanya."
+    }
 ): String = "https://wa.me/$ADMIN_WHATSAPP_E164?text=" + Uri.encode(message)
 
 /**
@@ -843,7 +849,8 @@ fun buildAdminWhatsAppUrl(
 @Composable
 fun FloatingWhatsAppCta(
     modifier: Modifier = Modifier,
-    adminPhoneDisplay: String = ADMIN_WHATSAPP_DISPLAY
+    adminPhoneDisplay: String = ADMIN_WHATSAPP_DISPLAY,
+    schoolName: String = ""
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -856,7 +863,7 @@ fun FloatingWhatsAppCta(
     var bubbleHeightPx by remember { mutableIntStateOf(with(density) { 210.dp.roundToPx() }) }
 
     val openWhatsAppChat: () -> Unit = {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(buildAdminWhatsAppUrl()))
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(buildAdminWhatsAppUrl(schoolName = schoolName)))
         runCatching { context.startActivity(intent) }
     }
 

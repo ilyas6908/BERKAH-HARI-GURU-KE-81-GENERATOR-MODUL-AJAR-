@@ -626,6 +626,12 @@ fun BackupAndProfileScreen(
                             }
                         }
 
+                        Text(
+                            text = "Mendukung Multi-Sekolah: identitas sekolah, guru, dan kepala sekolah yang Anda simpan otomatis dipakai di header aplikasi, dokumen PDF, dan lembar pengesahan.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
                         // Teacher Profile Photo Insert Row (Zero-permission Android Photo Picker)
                         val liveInitials = remember(teacherName) { CalendarDateUtils.extractInitials(teacherName) }
                         Surface(

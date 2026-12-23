@@ -78,6 +78,25 @@ data class TeacherProfile(
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null
 ) {
+    fun schoolHeaderLine(): String {
+        val name = schoolName.trim().ifBlank { "Multi-Sekolah" }
+        val npsnTrim = schoolNpsn.trim()
+        return if (npsnTrim.isNotEmpty()) "$name • NPSN $npsnTrim" else name
+    }
+
+    fun signatureCity(): String {
+        val addr = schoolAddress.trim()
+        if (addr.isEmpty()) return "Tempat"
+        val kabKotaRegex = Regex("""(?i)\b(?:kab\.?|kota|kabupaten)\s+([a-zA-Z\s]+?)(?:,|\d|$)""")
+        kabKotaRegex.find(addr)?.groupValues?.getOrNull(1)?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?.let { return it }
+        val parts = addr.split(",")
+            .map { it.trim() }
+            .filter { it.isNotEmpty() && !it.matches(Regex("""^\d{5}$""")) }
+        return parts.lastOrNull() ?: "Tempat"
+    }
+
     companion object {
         const val DEFAULT_TEACHER_NAME = "Ilyas, S.Pd."
         const val DEFAULT_TEACHER_NIP = "196908052007011026"

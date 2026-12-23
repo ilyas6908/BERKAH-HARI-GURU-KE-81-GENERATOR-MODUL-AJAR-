@@ -947,7 +947,7 @@ object ProfessionalPdfRenderer {
             y += 14f
             val rightColX = pageWidthPts / 2f + 16f
             canvas.drawText("Mengetahui,", margin, y, bodyPaint)
-            canvas.drawText("Mojokerto, ________________________", rightColX, y, bodyPaint)
+            canvas.drawText("${profile.signatureCity()}, ________________________", rightColX, y, bodyPaint)
             y += 13f
             canvas.drawText("Kepala ${profile.schoolName}", margin, y, bodyPaint)
             canvas.drawText("Guru Mata Pelajaran / Penyusun", rightColX, y, bodyPaint)

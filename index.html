@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>AjarMerdeka — SMPN 1 Gondang Kab. Mojokerto</title>
-  <meta name="description" content="Generator perangkat mengajar sesuai Kurikulum Merdeka dan Deep Learning Kemendikdasmen untuk SMPN 1 Gondang Kab. Mojokerto. Bisa diinstal di HP, Tablet, PC, Laptop, iOS, iPad, dan Mac." />
+  <title>AjarMerdeka — Perangkat Ajar Multi-Sekolah</title>
+  <meta name="description" content="Generator perangkat mengajar sesuai Kurikulum Merdeka dan Deep Learning Kemendikdasmen untuk semua sekolah di Indonesia. Bisa diinstal di HP, Tablet, PC, Laptop, iOS, iPad, dan Mac." />
   <meta name="theme-color" content="#0d4f4b" media="(prefers-color-scheme: light)" />
   <meta name="theme-color" content="#081110" media="(prefers-color-scheme: dark)" />
   <meta name="mobile-web-app-capable" content="yes" />
@@ -1225,8 +1225,86 @@
       .agenda-form-row { grid-template-columns: 1fr; }
     }
 
+    .update-toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 90;
+      width: min(440px, calc(100vw - 24px));
+      background: var(--surface);
+      border: 1px solid rgba(20, 184, 166, 0.55);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.42);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+    .update-toast.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+      pointer-events: auto;
+    }
+    .update-toast-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .update-toast-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(20, 184, 166, 0.16);
+      border: 1px solid rgba(20, 184, 166, 0.45);
+      color: var(--accent);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.72rem;
+      font-weight: 800;
+    }
+    .update-toast-title {
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+    .update-toast-msg {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+    .update-toast-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+    .version-pill-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 8px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .version-pill-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
     @media print {
-      .wa-widget, .theme-toggle, .cal-nav-btn, .agenda-form, .btn-delete, .install-modal-backdrop, .install-btn { display: none !important; }
+      .wa-widget, .update-toast, .version-pill-btn, .theme-toggle, .cal-nav-btn, .agenda-form, .btn-delete, .install-modal-backdrop, .install-btn, .school-chip-btn { display: none !important; }
       .topbar { position: static; background: #fff !important; border-bottom: 1px solid #cbd5e1; }
       body { background: #fff !important; color: #0f172a !important; }
       footer {
@@ -1373,12 +1451,61 @@
       font-size: 0.88rem;
     }
 
+    .school-form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .school-form-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .school-form-field.full {
+      grid-column: 1 / -1;
+    }
+    .school-form-field label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .school-chip-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .school-chip-btn:hover {
+      border-color: var(--accent);
+    }
+    .school-stat-card {
+      cursor: pointer;
+    }
+    .school-stat-card:hover {
+      border-color: var(--accent);
+    }
+    .brand-sub-clickable {
+      cursor: pointer;
+      display: inline-block;
+    }
+    .brand-sub-clickable:hover {
+      color: var(--accent);
+    }
     @media (max-width: 920px) {
       .devices-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
 
     @media (max-width: 560px) {
       .devices-grid { grid-template-columns: 1fr; }
+      .school-form-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -1386,10 +1513,10 @@
   <header class="topbar">
     <div class="container topbar-inner">
       <a class="brand" href="#beranda">
-        <img class="brand-logo" src="app/src/main/res/drawable/img_smpn1_gondang_logo.jpg" alt="Logo SMPN 1 Gondang" />
+        <img id="brandLogoImg" class="brand-logo" src="icons/icon-192.png" alt="Logo Sekolah" />
         <div>
           <span class="brand-title">AjarMerdeka</span>
-          <span class="brand-sub">SMPN 1 GONDANG KAB. MOJOKERTO • NPSN 20502646</span>
+          <span id="brandSub" class="brand-sub brand-sub-clickable" title="Klik untuk mengatur identitas sekolah & guru">MULTI-SEKOLAH • ATUR IDENTITAS SEKOLAH</span>
         </div>
       </a>
       <div class="topbar-actions">
@@ -1397,6 +1524,9 @@
         <a class="nav-link" href="#agenda">Agenda</a>
         <a class="nav-link" href="#fitur">Fitur</a>
         <a class="nav-link" href="#instal">Instal</a>
+        <button id="openSchoolModalBtn" class="school-chip-btn" type="button" aria-label="Atur identitas sekolah dan guru">
+          Atur Sekolah
+        </button>
         <button id="installTopBtn" class="install-btn" type="button" aria-label="Instal aplikasi ke perangkat">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
@@ -1441,13 +1571,13 @@
             <span><span id="typingText" class="typing-target"></span><span class="typing-cursor" aria-hidden="true"></span></span>
           </div>
           <p class="hero-desc">
-            Portal resmi perangkat mengajar Kurikulum Merdeka &amp; Pembelajaran Mendalam (Deep Learning)
-            SMPN 1 Gondang Kab. Mojokerto. Kelola RPP+, LKPD Pro+, ilustrasi materi, ekspor PDF berkop sekolah, serta agenda harian dalam satu ekosistem modern.
+            Portal perangkat mengajar Kurikulum Merdeka &amp; Pembelajaran Mendalam (Deep Learning)
+            untuk <strong id="heroSchoolText">semua sekolah di Indonesia (Multi-Sekolah)</strong>. Kelola RPP+, LKPD Pro+, ilustrasi materi, ekspor PDF berkop sekolah, serta agenda harian dalam satu ekosistem modern.
           </p>
           <div class="hero-cta-row">
             <button id="installHeroBtn" type="button" class="btn-primary">Instal di Perangkat Ini</button>
+            <button id="heroSchoolBtn" type="button" class="btn-secondary">Atur Identitas Sekolah</button>
             <a href="#agenda" class="btn-secondary">Buka Kalender &amp; Agenda</a>
-            <a href="#instal" class="btn-secondary">Panduan Multi-Device</a>
           </div>
         </div>
       </div>
@@ -1477,10 +1607,10 @@
           <div class="stat-value">PDF A4</div>
           <div class="stat-note">Kop resmi sekolah &amp; pengesahan otomatis</div>
         </div>
-        <div class="stat-card">
-          <div class="stat-label">NPSN Sekolah</div>
-          <div class="stat-value" style="font-size:1.5rem;">20502646</div>
-          <div class="stat-note">SMPN 1 Gondang Kab. Mojokerto</div>
+        <div id="schoolStatCard" class="stat-card school-stat-card" role="button" tabindex="0" aria-label="Klik untuk mengatur identitas sekolah">
+          <div class="stat-label" id="statSchoolLabel">Identitas Sekolah</div>
+          <div class="stat-value" id="statSchoolNpsn" style="font-size:1.35rem;">Multi-Sekolah</div>
+          <div class="stat-note" id="statSchoolNote">Klik untuk atur nama sekolah, NPSN &amp; guru</div>
         </div>
       </div>
 
@@ -1584,7 +1714,7 @@
           <div class="magic-card-inner">
             <span class="magic-tag">PDF A4 Resmi</span>
             <h3>Ekspor &amp; Kop Surat Sekolah</h3>
-            <p>Cetak atau bagikan file PDF langsung berlogo SMPN 1 Gondang, NPSN 20502646, serta kolom pengesahan Kepala Sekolah dan guru.</p>
+            <p id="pdfCardDesc">Cetak atau bagikan file PDF langsung berlogo dan berkop resmi sekolah Anda, lengkap dengan NPSN serta kolom pengesahan Kepala Sekolah dan guru.</p>
           </div>
         </article>
       </div>
@@ -1605,13 +1735,7 @@
             <strong>Monospace presisi (JetBrains Mono)</strong> untuk kode dokumen, metadata sekolah, dan struktur JSON backup.
           </p>
         </div>
-        <pre class="editorial-mono-block"><code><span class="mono-comment">// Identitas Resmi Sekolah</span>
-<span class="mono-key">"sekolah"</span>: <span class="mono-val">"SMPN 1 GONDANG KAB. MOJOKERTO"</span>,
-<span class="mono-key">"npsn"</span>:    <span class="mono-val">"20502646"</span>,
-<span class="mono-key">"guru"</span>:    <span class="mono-val">"Ilyas, S.Pd."</span>,
-<span class="mono-key">"nip"</span>:     <span class="mono-val">"196908052007011026"</span>,
-<span class="mono-key">"kepsek"</span>:  <span class="mono-val">"Subai, S.Pd."</span>,
-<span class="mono-key">"kurikulum"</span>: <span class="mono-val">"Merdeka • Deep Learning"</span></code></pre>
+        <pre class="editorial-mono-block"><code id="editorialMetaCode"></code></pre>
       </div>
     </section>
 
@@ -1634,7 +1758,7 @@
         <div class="avatar-controls" style="display:flex;flex-direction:column;gap:10px;">
           <div>
             <label for="avatarNameInput">Nama Lengkap Guru / Profil</label>
-            <input id="avatarNameInput" class="input" type="text" value="Ilyas, S.Pd." placeholder="Contoh: Raka Pratama atau Ilyas, S.Pd." maxlength="64" />
+            <input id="avatarNameInput" class="input" type="text" value="" placeholder="Contoh: Raka Pratama atau Siti Aminah, S.Pd." maxlength="64" />
           </div>
           <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
             <input id="avatarPhotoInput" type="file" accept="image/*" style="display:none;" />
@@ -1657,7 +1781,7 @@
         <div class="marquee-track">
           <div class="partner-pill"><span class="partner-dot" style="background:#0ea5e9;"></span>Kemendikdasmen</div>
           <div class="partner-pill"><span class="partner-dot" style="background:#14b8a6;"></span>Kurikulum Merdeka</div>
-          <div class="partner-pill"><span class="partner-dot" style="background:#f59e0b;"></span>SMPN 1 Gondang</div>
+          <div class="partner-pill" id="partnerSchoolPill1"><span class="partner-dot" style="background:#f59e0b;"></span><span id="partnerSchoolText1">Multi-Sekolah</span></div>
           <div class="partner-pill"><span class="partner-dot" style="background:#8b5cf6;"></span>Deep Learning Studio</div>
           <div class="partner-pill"><span class="partner-dot" style="background:#10b981;"></span>Firebase Cloud</div>
           <div class="partner-pill"><span class="partner-dot" style="background:#3b82f6;"></span>Android Jetpack Compose</div>
@@ -1665,7 +1789,7 @@
           <!-- Duplicate for seamless loop -->
           <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#0ea5e9;"></span>Kemendikdasmen</div>
           <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#14b8a6;"></span>Kurikulum Merdeka</div>
-          <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#f59e0b;"></span>SMPN 1 Gondang</div>
+          <div class="partner-pill" aria-hidden="true" id="partnerSchoolPill2"><span class="partner-dot" style="background:#f59e0b;"></span><span id="partnerSchoolText2">Multi-Sekolah</span></div>
           <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#8b5cf6;"></span>Deep Learning Studio</div>
           <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#10b981;"></span>Firebase Cloud</div>
           <div class="partner-pill" aria-hidden="true"><span class="partner-dot" style="background:#3b82f6;"></span>Android Jetpack Compose</div>
@@ -1718,13 +1842,89 @@
     </div>
   </div>
 
+  <!-- Multi-School Identity Editor Modal -->
+  <div id="schoolModalBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="schoolModalTitle">
+    <div class="install-modal" style="max-width:520px;max-height:90vh;overflow-y:auto;">
+      <div class="install-modal-head">
+        <h3 id="schoolModalTitle">Identitas Sekolah &amp; Guru (Multi-Sekolah)</h3>
+        <button id="schoolModalClose" class="wa-close-btn" type="button" aria-label="Tutup pengaturan sekolah">&times;</button>
+      </div>
+      <p style="font-size:0.84rem;color:var(--text-muted);">Atur identitas sekolah Anda sendiri. Data tersimpan di perangkat ini dan otomatis diterapkan ke header, statistik, kop cetak, dan pesan WhatsApp.</p>
+      <form id="schoolIdentityForm">
+        <div class="school-form-grid">
+          <div class="school-form-field full">
+            <label for="inputSchoolName">Nama Sekolah / Satuan Pendidikan</label>
+            <input id="inputSchoolName" class="input" type="text" placeholder="Contoh: SMPN 1 Nusantara / SDN 2 Harapan" maxlength="100" />
+          </div>
+          <div class="school-form-field">
+            <label for="inputSchoolNpsn">NPSN Sekolah</label>
+            <input id="inputSchoolNpsn" class="input" type="text" placeholder="Contoh: 20502646" maxlength="20" />
+          </div>
+          <div class="school-form-field">
+            <label for="inputSchoolLogo">Logo Sekolah (Opsional)</label>
+            <div style="display:flex;gap:6px;align-items:center;">
+              <input id="inputSchoolLogo" type="file" accept="image/*" style="display:none;" />
+              <label for="inputSchoolLogo" class="btn-secondary" style="cursor:pointer;padding:8px 12px;font-size:0.8rem;">Pilih Logo</label>
+              <button id="removeSchoolLogoBtn" type="button" class="btn-delete" style="display:none;padding:8px 10px;font-size:0.78rem;">Hapus</button>
+            </div>
+          </div>
+          <div class="school-form-field full">
+            <label for="inputSchoolAddress">Alamat Sekolah</label>
+            <input id="inputSchoolAddress" class="input" type="text" placeholder="Jalan, Kecamatan, Kabupaten/Kota, Kode Pos" maxlength="160" />
+          </div>
+          <div class="school-form-field">
+            <label for="inputTeacherName">Nama Guru</label>
+            <input id="inputTeacherName" class="input" type="text" placeholder="Contoh: Budi Santoso, S.Pd." maxlength="80" />
+          </div>
+          <div class="school-form-field">
+            <label for="inputTeacherNip">NIP Guru (Opsional)</label>
+            <input id="inputTeacherNip" class="input" type="text" placeholder="NIP / NUPTK" maxlength="40" />
+          </div>
+          <div class="school-form-field">
+            <label for="inputPrincipalName">Nama Kepala Sekolah</label>
+            <input id="inputPrincipalName" class="input" type="text" placeholder="Nama Kepala Sekolah" maxlength="80" />
+          </div>
+          <div class="school-form-field">
+            <label for="inputPrincipalNip">NIP Kepala Sekolah (Opsional)</label>
+            <input id="inputPrincipalNip" class="input" type="text" placeholder="NIP Kepala Sekolah" maxlength="40" />
+          </div>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;">
+          <button id="resetSchoolBtn" type="button" class="btn-secondary" style="padding:10px 14px;font-size:0.86rem;">Mode Multi-Sekolah</button>
+          <button type="submit" class="btn-primary" style="padding:10px 16px;font-size:0.86rem;">Simpan Identitas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <footer>
     <div class="container">
       <p><strong id="footerAttribution">AjarMerdeka by Ilyas Auliya Alqarany @2026</strong></p>
-      <p>SMPN 1 GONDANG KAB. MOJOKERTO • NPSN: 20502646 • Jalan Raya Karangkuten, Kec. Gondang, Kab. Mojokerto, 61372</p>
-      <p>Guru: Ilyas, S.Pd. (NIP. 196908052007011026) • Kepala Sekolah: Subai, S.Pd. (NIP. 196812071997031003)</p>
+      <p id="footerSchoolLine">Platform Multi-Sekolah • Kurikulum Merdeka &amp; Deep Learning Kemendikdasmen</p>
+      <p id="footerTeacherLine">Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.</p>
+      <p>
+        <button id="checkUpdateFooterBtn" class="version-pill-btn" type="button" aria-label="Cek pembaruan aplikasi">
+          Seri Versi <span id="footerVersionLabel">v1.2.0 • Build 3</span> • Cek Update
+        </button>
+      </p>
     </div>
   </footer>
+
+  <!-- App Update Toast / Notification -->
+  <div id="updateToast" class="update-toast" role="status" aria-live="polite" aria-atomic="true">
+    <div class="update-toast-head">
+      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span id="updateToastBadge" class="update-toast-badge">v1.2.0</span>
+        <span id="updateToastTitle" class="update-toast-title">Pembaruan Aplikasi</span>
+      </div>
+      <button id="updateToastCloseBtn" class="wa-close-btn" type="button" aria-label="Tutup notifikasi update">&times;</button>
+    </div>
+    <div id="updateToastMsg" class="update-toast-msg"></div>
+    <div id="updateToastActions" class="update-toast-actions">
+      <button id="updateToastLaterBtn" type="button" class="btn-secondary" style="padding:7px 12px;font-size:0.8rem;">Nanti</button>
+      <button id="updateToastApplyBtn" type="button" class="btn-primary" style="padding:7px 14px;font-size:0.8rem;">Perbarui Sekarang</button>
+    </div>
+  </div>
 
   <!-- Floating WhatsApp CTA (Draggable, Admin 08315882350) -->
   <div id="waWidget" class="wa-widget">
@@ -1736,7 +1936,7 @@
         </div>
         <button id="waCloseBtn" class="wa-close-btn" type="button" aria-label="Tutup pesan">&times;</button>
       </div>
-      <a class="wa-admin-chip" href="https://wa.me/628315882350?text=Halo%20Admin%20AjarMerdeka%20(08315882350)%20SMPN%201%20Gondang%2C%20saya%20ingin%20bertanya." target="_blank" rel="noopener noreferrer">
+      <a id="waAdminChipLink" class="wa-admin-chip" href="https://wa.me/628315882350?text=Halo%20Admin%20AjarMerdeka%20(08315882350)%2C%20saya%20ingin%20bertanya." target="_blank" rel="noopener noreferrer">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="#16a34a" aria-hidden="true">
           <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.07 21 3 13.93 3 5a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
         </svg>
@@ -1745,9 +1945,9 @@
           <span class="wa-admin-chip-num">08315882350</span>
         </span>
       </a>
-      <p>Ada pertanyaan tentang RPP+, LKPD Pro+, atau penggunaan aplikasi SMPN 1 Gondang? Silakan kirim pesan lewat WhatsApp.</p>
+      <p id="waBubbleDesc">Ada pertanyaan tentang RPP+, LKPD Pro+, atau penggunaan aplikasi AjarMerdeka untuk sekolah Anda? Silakan kirim pesan lewat WhatsApp.</p>
       <div class="wa-drag-hint">Geser ikon WA untuk memindahkan posisi. Kembali ke kanan bawah saat aplikasi dibuka ulang.</div>
-      <a class="wa-send-link" href="https://wa.me/628315882350?text=Halo%20Admin%20AjarMerdeka%20(08315882350)%20SMPN%201%20Gondang%2C%20saya%20ingin%20bertanya." target="_blank" rel="noopener noreferrer">
+      <a id="waSendLink" class="wa-send-link" href="https://wa.me/628315882350?text=Halo%20Admin%20AjarMerdeka%20(08315882350)%2C%20saya%20ingin%20bertanya." target="_blank" rel="noopener noreferrer">
         Chat Admin WhatsApp
       </a>
     </div>
@@ -1956,14 +2156,14 @@
             date: selectedIso,
             type: "agenda",
             title: "Penyusunan Modul Ajar Deep Learning",
-            note: "Ruang Guru SMPN 1 Gondang • Pukul 09.00 WIB"
+            note: "Ruang Guru • Pukul 09.00 WIB"
           },
           {
             id: "seed-2",
             date: selectedIso,
             type: "pengumuman",
             title: "Batas Pengumpulan Perangkat Semester",
-            note: "Pengesahan Kepala Sekolah: Subai, S.Pd."
+            note: "Pengesahan Kepala Sekolah • Sesuai identitas sekolah aktif"
           }
         ];
       }
@@ -2348,8 +2548,488 @@
         });
       }
       document.addEventListener("keydown", function (e) {
-        if (e.key === "Escape") closeInstallGuide();
+        if (e.key === "Escape") {
+          closeInstallGuide();
+          closeSchoolModal();
+        }
       });
+
+      // 8. Multi-School Identity Manager (saved locally per browser/device)
+      const SCHOOL_KEY = "ajarmerdeka_school_identity_v1";
+      const SCHOOL_LOGO_KEY = "ajarmerdeka_school_logo_v1";
+      const schoolModalBackdrop = document.getElementById("schoolModalBackdrop");
+      const schoolModalClose = document.getElementById("schoolModalClose");
+      const schoolIdentityForm = document.getElementById("schoolIdentityForm");
+      const openSchoolModalBtn = document.getElementById("openSchoolModalBtn");
+      const heroSchoolBtn = document.getElementById("heroSchoolBtn");
+      const schoolStatCard = document.getElementById("schoolStatCard");
+      const resetSchoolBtn = document.getElementById("resetSchoolBtn");
+      const brandSubEl = document.getElementById("brandSub");
+      const brandLogoImg = document.getElementById("brandLogoImg");
+      const inputSchoolLogo = document.getElementById("inputSchoolLogo");
+      const removeSchoolLogoBtn = document.getElementById("removeSchoolLogoBtn");
+
+      const fields = {
+        schoolName: document.getElementById("inputSchoolName"),
+        npsn: document.getElementById("inputSchoolNpsn"),
+        address: document.getElementById("inputSchoolAddress"),
+        teacherName: document.getElementById("inputTeacherName"),
+        teacherNip: document.getElementById("inputTeacherNip"),
+        principalName: document.getElementById("inputPrincipalName"),
+        principalNip: document.getElementById("inputPrincipalNip")
+      };
+
+      function loadSchoolIdentity() {
+        try {
+          const raw = localStorage.getItem(SCHOOL_KEY);
+          if (raw) return JSON.parse(raw) || {};
+        } catch (e) {}
+        return {};
+      }
+
+      function saveSchoolIdentity(data) {
+        try { localStorage.setItem(SCHOOL_KEY, JSON.stringify(data)); } catch (e) {}
+      }
+
+      function loadSchoolLogo() {
+        try { return localStorage.getItem(SCHOOL_LOGO_KEY); } catch (e) { return null; }
+      }
+
+      function appendMonoLine(parent, key, value) {
+        const k = document.createElement("span");
+        k.className = "mono-key";
+        k.textContent = JSON.stringify(key);
+        const sep = document.createTextNode(": ");
+        const v = document.createElement("span");
+        v.className = "mono-val";
+        v.textContent = JSON.stringify(value);
+        parent.appendChild(k);
+        parent.appendChild(sep);
+        parent.appendChild(v);
+        parent.appendChild(document.createTextNode(",\n"));
+      }
+
+      function applySchoolIdentity(data) {
+        const schoolName = (data.schoolName || "").trim();
+        const npsn = (data.npsn || "").trim();
+        const address = (data.address || "").trim();
+        const teacherName = (data.teacherName || "").trim();
+        const teacherNip = (data.teacherNip || "").trim();
+        const principalName = (data.principalName || "").trim();
+        const principalNip = (data.principalNip || "").trim();
+
+        const hasSchool = Boolean(schoolName);
+        const headerLine = hasSchool
+          ? (npsn ? schoolName + " • NPSN " + npsn : schoolName)
+          : "MULTI-SEKOLAH • ATUR IDENTITAS SEKOLAH";
+
+        if (brandSubEl) brandSubEl.textContent = headerLine;
+        document.title = hasSchool
+          ? "AjarMerdeka — " + schoolName
+          : "AjarMerdeka — Perangkat Ajar Multi-Sekolah";
+
+        const logoData = loadSchoolLogo();
+        if (brandLogoImg) {
+          brandLogoImg.src = logoData || "icons/icon-192.png";
+          brandLogoImg.alt = hasSchool ? "Logo " + schoolName : "Logo AjarMerdeka";
+        }
+        if (removeSchoolLogoBtn) {
+          removeSchoolLogoBtn.style.display = logoData ? "inline-flex" : "none";
+        }
+
+        const heroSchoolText = document.getElementById("heroSchoolText");
+        if (heroSchoolText) {
+          heroSchoolText.textContent = hasSchool ? schoolName : "semua sekolah di Indonesia (Multi-Sekolah)";
+        }
+
+        const statSchoolLabel = document.getElementById("statSchoolLabel");
+        const statSchoolNpsn = document.getElementById("statSchoolNpsn");
+        const statSchoolNote = document.getElementById("statSchoolNote");
+        if (statSchoolLabel) statSchoolLabel.textContent = hasSchool && npsn ? "NPSN Sekolah" : "Identitas Sekolah";
+        if (statSchoolNpsn) statSchoolNpsn.textContent = hasSchool ? (npsn || "Aktif") : "Multi-Sekolah";
+        if (statSchoolNote) statSchoolNote.textContent = hasSchool ? schoolName : "Klik untuk atur nama sekolah, NPSN & guru";
+
+        const pdfCardDesc = document.getElementById("pdfCardDesc");
+        if (pdfCardDesc) {
+          pdfCardDesc.textContent = hasSchool
+            ? "Cetak atau bagikan file PDF langsung berkop resmi " + schoolName + (npsn ? " (NPSN " + npsn + ")" : "") + ", serta kolom pengesahan Kepala Sekolah dan guru."
+            : "Cetak atau bagikan file PDF langsung berlogo dan berkop resmi sekolah Anda, lengkap dengan NPSN serta kolom pengesahan Kepala Sekolah dan guru.";
+        }
+
+        const p1 = document.getElementById("partnerSchoolText1");
+        const p2 = document.getElementById("partnerSchoolText2");
+        if (p1) p1.textContent = schoolName || "Multi-Sekolah";
+        if (p2) p2.textContent = schoolName || "Multi-Sekolah";
+
+        const metaCode = document.getElementById("editorialMetaCode");
+        if (metaCode) {
+          metaCode.textContent = "";
+          const cmt = document.createElement("span");
+          cmt.className = "mono-comment";
+          cmt.textContent = hasSchool ? "// Identitas Sekolah Aktif\n" : "// Mode Multi-Sekolah (Dapat Diubah)\n";
+          metaCode.appendChild(cmt);
+          appendMonoLine(metaCode, "sekolah", schoolName || "Isi Nama Sekolah Anda");
+          appendMonoLine(metaCode, "npsn", npsn || "-");
+          appendMonoLine(metaCode, "guru", teacherName || "Nama Guru");
+          appendMonoLine(metaCode, "nip", teacherNip || "-");
+          appendMonoLine(metaCode, "kepsek", principalName || "Nama Kepala Sekolah");
+          const kLast = document.createElement("span");
+          kLast.className = "mono-key";
+          kLast.textContent = "\"kurikulum\"";
+          const vLast = document.createElement("span");
+          vLast.className = "mono-val";
+          vLast.textContent = "\"Merdeka • Deep Learning\"";
+          metaCode.appendChild(kLast);
+          metaCode.appendChild(document.createTextNode(": "));
+          metaCode.appendChild(vLast);
+        }
+
+        const footerSchoolLine = document.getElementById("footerSchoolLine");
+        const footerTeacherLine = document.getElementById("footerTeacherLine");
+        if (footerSchoolLine) {
+          if (hasSchool) {
+            const parts = [schoolName];
+            if (npsn) parts.push("NPSN: " + npsn);
+            if (address) parts.push(address);
+            footerSchoolLine.textContent = parts.join(" • ");
+          } else {
+            footerSchoolLine.textContent = "Platform Multi-Sekolah • Kurikulum Merdeka & Deep Learning Kemendikdasmen";
+          }
+        }
+        if (footerTeacherLine) {
+          const tParts = [];
+          if (teacherName) tParts.push("Guru: " + teacherName + (teacherNip ? " (NIP. " + teacherNip + ")" : ""));
+          if (principalName) tParts.push("Kepala Sekolah: " + principalName + (principalNip ? " (NIP. " + principalNip + ")" : ""));
+          footerTeacherLine.textContent = tParts.length
+            ? tParts.join(" • ")
+            : "Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.";
+        }
+
+        const waMsg = "Halo Admin AjarMerdeka (08315882350)" + (hasSchool ? " dari " + schoolName : "") + ", saya ingin bertanya.";
+        const waUrl = "https://wa.me/628315882350?text=" + encodeURIComponent(waMsg);
+        const waAdminChipLink = document.getElementById("waAdminChipLink");
+        const waSendLink = document.getElementById("waSendLink");
+        const waBubbleDesc = document.getElementById("waBubbleDesc");
+        if (waAdminChipLink) waAdminChipLink.href = waUrl;
+        if (waSendLink) waSendLink.href = waUrl;
+        if (waBubbleDesc) {
+          waBubbleDesc.textContent = hasSchool
+            ? "Ada pertanyaan tentang RPP+, LKPD Pro+, atau penggunaan AjarMerdeka di " + schoolName + "? Silakan kirim pesan lewat WhatsApp."
+            : "Ada pertanyaan tentang RPP+, LKPD Pro+, atau penggunaan aplikasi AjarMerdeka untuk sekolah Anda? Silakan kirim pesan lewat WhatsApp.";
+        }
+
+        if (avatarNameInput && teacherName && !avatarNameInput.value.trim()) {
+          avatarNameInput.value = teacherName;
+          updateAvatar();
+        }
+      }
+
+      function openSchoolModal() {
+        const current = loadSchoolIdentity();
+        if (fields.schoolName) fields.schoolName.value = current.schoolName || "";
+        if (fields.npsn) fields.npsn.value = current.npsn || "";
+        if (fields.address) fields.address.value = current.address || "";
+        if (fields.teacherName) fields.teacherName.value = current.teacherName || "";
+        if (fields.teacherNip) fields.teacherNip.value = current.teacherNip || "";
+        if (fields.principalName) fields.principalName.value = current.principalName || "";
+        if (fields.principalNip) fields.principalNip.value = current.principalNip || "";
+        if (schoolModalBackdrop) schoolModalBackdrop.classList.add("is-open");
+      }
+
+      function closeSchoolModal() {
+        if (schoolModalBackdrop) schoolModalBackdrop.classList.remove("is-open");
+      }
+
+      if (openSchoolModalBtn) openSchoolModalBtn.addEventListener("click", openSchoolModal);
+      if (heroSchoolBtn) heroSchoolBtn.addEventListener("click", openSchoolModal);
+      if (brandSubEl) {
+        brandSubEl.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          openSchoolModal();
+        });
+      }
+      if (schoolStatCard) {
+        schoolStatCard.addEventListener("click", openSchoolModal);
+        schoolStatCard.addEventListener("keydown", function (e) {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            openSchoolModal();
+          }
+        });
+      }
+      if (schoolModalClose) schoolModalClose.addEventListener("click", closeSchoolModal);
+      if (schoolModalBackdrop) {
+        schoolModalBackdrop.addEventListener("click", function (e) {
+          if (e.target === schoolModalBackdrop) closeSchoolModal();
+        });
+      }
+
+      if (schoolIdentityForm) {
+        schoolIdentityForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const data = {
+            schoolName: (fields.schoolName && fields.schoolName.value.trim()) || "",
+            npsn: (fields.npsn && fields.npsn.value.trim()) || "",
+            address: (fields.address && fields.address.value.trim()) || "",
+            teacherName: (fields.teacherName && fields.teacherName.value.trim()) || "",
+            teacherNip: (fields.teacherNip && fields.teacherNip.value.trim()) || "",
+            principalName: (fields.principalName && fields.principalName.value.trim()) || "",
+            principalNip: (fields.principalNip && fields.principalNip.value.trim()) || ""
+          };
+          saveSchoolIdentity(data);
+          if (avatarNameInput && data.teacherName) {
+            avatarNameInput.value = data.teacherName;
+            updateAvatar();
+          }
+          applySchoolIdentity(data);
+          closeSchoolModal();
+        });
+      }
+
+      if (resetSchoolBtn) {
+        resetSchoolBtn.addEventListener("click", function () {
+          try {
+            localStorage.removeItem(SCHOOL_KEY);
+            localStorage.removeItem(SCHOOL_LOGO_KEY);
+          } catch (e) {}
+          if (inputSchoolLogo) inputSchoolLogo.value = "";
+          applySchoolIdentity({});
+          closeSchoolModal();
+        });
+      }
+
+      if (inputSchoolLogo) {
+        inputSchoolLogo.addEventListener("change", function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file || !file.type.startsWith("image/")) return;
+          const reader = new FileReader();
+          reader.onload = function (ev) {
+            const img = new Image();
+            img.onload = function () {
+              const size = 128;
+              const side = Math.min(img.width, img.height);
+              const sx = (img.width - side) / 2;
+              const sy = (img.height - side) / 2;
+              const canvas = document.createElement("canvas");
+              canvas.width = size;
+              canvas.height = size;
+              const ctx = canvas.getContext("2d");
+              ctx.drawImage(img, sx, sy, side, side, 0, 0, size, size);
+              try {
+                localStorage.setItem(SCHOOL_LOGO_KEY, canvas.toDataURL("image/png"));
+              } catch (err) {}
+              applySchoolIdentity(loadSchoolIdentity());
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      if (removeSchoolLogoBtn) {
+        removeSchoolLogoBtn.addEventListener("click", function () {
+          try { localStorage.removeItem(SCHOOL_LOGO_KEY); } catch (e) {}
+          if (inputSchoolLogo) inputSchoolLogo.value = "";
+          applySchoolIdentity(loadSchoolIdentity());
+        });
+      }
+
+      applySchoolIdentity(loadSchoolIdentity());
+
+      // 9. App Version Series & Update Toast / Notification
+      const APP_VERSION = "1.2.0";
+      const APP_BUILD = 3;
+      const LAST_VERSION_KEY = "ajarmerdeka_last_seen_version_v1";
+      const LAST_BUILD_KEY = "ajarmerdeka_last_seen_build_v1";
+      const APP_SERIES_LABEL = "v" + APP_VERSION + " • Build " + APP_BUILD;
+
+      const footerVersionLabel = document.getElementById("footerVersionLabel");
+      if (footerVersionLabel) footerVersionLabel.textContent = APP_SERIES_LABEL;
+
+      const updateToast = document.getElementById("updateToast");
+      const updateToastBadge = document.getElementById("updateToastBadge");
+      const updateToastTitle = document.getElementById("updateToastTitle");
+      const updateToastMsg = document.getElementById("updateToastMsg");
+      const updateToastActions = document.getElementById("updateToastActions");
+      const updateToastApplyBtn = document.getElementById("updateToastApplyBtn");
+      const updateToastLaterBtn = document.getElementById("updateToastLaterBtn");
+      const updateToastCloseBtn = document.getElementById("updateToastCloseBtn");
+      const checkUpdateFooterBtn = document.getElementById("checkUpdateFooterBtn");
+
+      let toastTimer = null;
+      let waitingSwWorker = null;
+
+      function hideUpdateToast() {
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+        if (updateToast) updateToast.classList.remove("is-visible");
+      }
+
+      function showUpdateToast(opts) {
+        if (!updateToast) return;
+        if (toastTimer) {
+          clearTimeout(toastTimer);
+          toastTimer = null;
+        }
+        if (updateToastBadge) updateToastBadge.textContent = opts.badge || ("v" + APP_VERSION);
+        if (updateToastTitle) updateToastTitle.textContent = opts.title || "Notifikasi Aplikasi";
+        if (updateToastMsg) updateToastMsg.textContent = opts.message || "";
+        if (updateToastActions) {
+          updateToastActions.style.display = opts.actionable ? "flex" : "none";
+        }
+        updateToast.classList.add("is-visible");
+        if (!opts.sticky) {
+          toastTimer = setTimeout(hideUpdateToast, opts.duration || 6500);
+        }
+      }
+
+      function applyAvailableUpdate() {
+        if (waitingSwWorker) {
+          waitingSwWorker.postMessage({ type: "SKIP_WAITING" });
+        } else {
+          const url = new URL(location.href);
+          url.searchParams.set("v", Date.now().toString());
+          location.replace(url.toString());
+        }
+      }
+
+      if (updateToastApplyBtn) updateToastApplyBtn.addEventListener("click", applyAvailableUpdate);
+      if (updateToastLaterBtn) updateToastLaterBtn.addEventListener("click", hideUpdateToast);
+      if (updateToastCloseBtn) updateToastCloseBtn.addEventListener("click", hideUpdateToast);
+
+      function isNewerVersion(remoteVer, remoteBuild) {
+        if (typeof remoteBuild === "number" && remoteBuild > APP_BUILD) return true;
+        if (!remoteVer || typeof remoteVer !== "string") return false;
+        const a = remoteVer.split(".").map(function (n) { return parseInt(n, 10) || 0; });
+        const b = APP_VERSION.split(".").map(function (n) { return parseInt(n, 10) || 0; });
+        for (let i = 0; i < Math.max(a.length, b.length); i++) {
+          const av = a[i] || 0;
+          const bv = b[i] || 0;
+          if (av !== bv) return av > bv;
+        }
+        return false;
+      }
+
+      async function checkVersionJson(manual) {
+        try {
+          const res = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          const remoteVer = data.version || APP_VERSION;
+          const remoteBuild = Number(data.build || APP_BUILD);
+          if (isNewerVersion(remoteVer, remoteBuild)) {
+            showUpdateToast({
+              badge: "v" + APP_VERSION + " → v" + remoteVer,
+              title: "Pembaruan Aplikasi Tersedia!",
+              message: data.notes || "Versi baru (Build " + remoteBuild + ") siap digunakan. Klik Perbarui Sekarang untuk memuat fitur terbaru.",
+              actionable: true,
+              sticky: true
+            });
+          } else if (manual) {
+            showUpdateToast({
+              badge: APP_SERIES_LABEL,
+              title: "Versi Terbaru Aktif",
+              message: "Anda sudah menggunakan AjarMerdeka seri versi terbaru (" + APP_SERIES_LABEL + ").",
+              actionable: false,
+              duration: 5000
+            });
+          }
+        } catch (err) {
+          if (manual) {
+            showUpdateToast({
+              badge: APP_SERIES_LABEL,
+              title: "Cek Pembaruan",
+              message: "Tidak dapat terhubung ke server versi saat ini. Aplikasi berjalan pada " + APP_SERIES_LABEL + ".",
+              actionable: false,
+              duration: 5000
+            });
+          }
+        }
+      }
+
+      if (checkUpdateFooterBtn) {
+        checkUpdateFooterBtn.addEventListener("click", function () {
+          checkVersionJson(true);
+        });
+      }
+
+      // Show "just updated" toast when browser loads a newer version series than before
+      try {
+        const lastVer = localStorage.getItem(LAST_VERSION_KEY);
+        const lastBuild = parseInt(localStorage.getItem(LAST_BUILD_KEY) || "0", 10);
+        if (lastVer && (lastBuild < APP_BUILD || lastVer !== APP_VERSION)) {
+          showUpdateToast({
+            badge: "v" + lastVer + " → v" + APP_VERSION,
+            title: "Aplikasi Berhasil Diperbarui",
+            message: "AjarMerdeka kini di " + APP_SERIES_LABEL + ": Mode Multi-Sekolah dinamis, editor identitas & logo sekolah, serta toast notifikasi update otomatis.",
+            actionable: false,
+            duration: 8000
+          });
+        }
+        localStorage.setItem(LAST_VERSION_KEY, APP_VERSION);
+        localStorage.setItem(LAST_BUILD_KEY, String(APP_BUILD));
+      } catch (e) {}
+
+      // Listen for Service Worker updates and reload cleanly when user accepts
+      if ("serviceWorker" in navigator) {
+        let refreshingAfterUpdate = false;
+        navigator.serviceWorker.addEventListener("controllerchange", function () {
+          if (refreshingAfterUpdate) return;
+          refreshingAfterUpdate = true;
+          location.reload();
+        });
+        navigator.serviceWorker.addEventListener("message", function (event) {
+          if (event.data && event.data.type === "SW_UPDATED") {
+            const ver = event.data.version || APP_VERSION;
+            if (ver !== APP_VERSION) {
+              showUpdateToast({
+                badge: "v" + ver,
+                title: "Pembaruan Siap Diterapkan",
+                message: "AjarMerdeka versi v" + ver + " telah diunduh. Muat ulang untuk menerapkan perubahan terbaru.",
+                actionable: true,
+                sticky: true
+              });
+            }
+          }
+        });
+        navigator.serviceWorker.getRegistration().then(function (reg) {
+          if (!reg) return;
+          if (reg.waiting) {
+            waitingSwWorker = reg.waiting;
+            showUpdateToast({
+              badge: "Update Siap",
+              title: "Pembaruan Aplikasi Tersedia",
+              message: "Versi terbaru AjarMerdeka telah diunduh di latar belakang. Klik Perbarui Sekarang.",
+              actionable: true,
+              sticky: true
+            });
+          }
+          reg.addEventListener("updatefound", function () {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener("statechange", function () {
+              if (newWorker.state === "installed" && navigator.serviceWorker.controller) {
+                waitingSwWorker = newWorker;
+                showUpdateToast({
+                  badge: "Update Siap",
+                  title: "Pembaruan Aplikasi Tersedia",
+                  message: "Versi baru AjarMerdeka telah siap. Klik Perbarui Sekarang untuk mendapatkan seri versi terbaru.",
+                  actionable: true,
+                  sticky: true
+                });
+              }
+            });
+          });
+        }).catch(function () {});
+      }
+
+      // Check version.json shortly after load when served over HTTP(S)
+      if (location.protocol === "https:" || location.protocol === "http:") {
+        setTimeout(function () { checkVersionJson(false); }, 1800);
+      }
     })();
   </script>
 </body>

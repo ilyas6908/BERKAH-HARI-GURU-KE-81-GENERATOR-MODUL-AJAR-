@@ -1,4 +1,5 @@
-const CACHE_NAME = "ajarmerdeka-pwa-v1";
+const APP_VERSION = "1.2.0";
+const CACHE_NAME = "ajarmerdeka-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -6,16 +7,21 @@ const APP_SHELL = [
   "./icons/apple-touch-icon-180.png",
   "./icons/icon-192.png",
   "./icons/icon-512.png",
-  "./icons/icon-maskable-512.png",
-  "./app/src/main/res/drawable/img_smpn1_gondang_logo.jpg"
+  "./icons/icon-maskable-512.png"
 ];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME).then((cache) => {
       return cache.addAll(APP_SHELL);
-    }).then(() => self.skipWaiting())
+    })
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("activate", (event) => {
@@ -26,7 +32,13 @@ self.addEventListener("activate", (event) => {
           .filter((key) => key !== CACHE_NAME)
           .map((key) => caches.delete(key))
       );
-    }).then(() => self.clients.claim())
+    }).then(() => self.clients.claim()).then(() => {
+      return self.clients.matchAll({ type: "window" }).then((clients) => {
+        clients.forEach((client) => {
+          client.postMessage({ type: "SW_UPDATED", version: APP_VERSION });
+        });
+      });
+    })
   );
 });
 
@@ -36,7 +48,6 @@ self.addEventListener("fetch", (event) => {
 
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) {
-    // External assets (e.g. Google Fonts): network first, fall back to cache
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -45,6 +56,14 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
         .catch(() => caches.match(req))
+    );
+    return;
+  }
+
+  // Always check version.json directly from network so update notifications stay fresh
+  if (url.pathname.endsWith("/version.json") || url.pathname === "/version.json") {
+    event.respondWith(
+      fetch(req, { cache: "no-store" }).catch(() => caches.match(req))
     );
     return;
   }
@@ -63,7 +82,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin static assets: cache first, update in background
+  // Same-origin static assets: cache first, refresh in background
   event.respondWith(
     caches.match(req).then((cached) => {
       const fetched = fetch(req)

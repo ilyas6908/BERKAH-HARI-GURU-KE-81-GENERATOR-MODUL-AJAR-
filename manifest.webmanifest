@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "AjarMerdeka — SMPN 1 Gondang",
+  "name": "AjarMerdeka — Perangkat Ajar Multi-Sekolah",
   "short_name": "AjarMerdeka",
-  "description": "Generator perangkat mengajar Kurikulum Merdeka & Deep Learning untuk SMPN 1 Gondang Kab. Mojokerto. Dapat diinstal di HP, Tablet, PC, Laptop, iOS, iPad, dan Mac.",
+  "description": "Generator perangkat mengajar Kurikulum Merdeka & Deep Learning untuk semua sekolah di Indonesia. Dapat diinstal di HP, Tablet, PC, Laptop, iOS, iPad, dan Mac.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",

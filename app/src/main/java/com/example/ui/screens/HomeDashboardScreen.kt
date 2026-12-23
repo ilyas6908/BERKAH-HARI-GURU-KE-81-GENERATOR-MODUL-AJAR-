@@ -168,7 +168,7 @@ fun HomeDashboardScreen(
         ) {
             item {
                 PoweredByHeaderBanner(
-                    subtitle = "${profile.teacherName} • ${profile.schoolName}"
+                    subtitle = "${profile.teacherName} • ${profile.schoolHeaderLine()}"
                 )
             }
 
@@ -480,7 +480,7 @@ fun HomeDashboardScreen(
                 LinearMagicBorderCard(
                     tag = "SOROTAN • MAGIC BORDER",
                     title = "Ekspor PDF Resmi & Studio Deep Learning",
-                    description = "Buat perangkat ajar lengkap dengan kop surat SMPN 1 Gondang, tabel rubrik KKTP, dan lembar pengesahan otomatis.",
+                    description = "Buat perangkat ajar lengkap dengan kop surat ${profile.schoolName.ifBlank { "sekolah Anda" }}, tabel rubrik KKTP, dan lembar pengesahan otomatis.",
                     onClick = onNavigateToLessonPlan
                 )
             }
@@ -490,7 +490,7 @@ fun HomeDashboardScreen(
             }
 
             item {
-                AvatarInitialsGeneratorCard(defaultName = "Raka Pratama")
+                AvatarInitialsGeneratorCard(defaultName = profile.teacherName.ifBlank { "Nama Guru" })
             }
 
             item {
@@ -500,7 +500,7 @@ fun HomeDashboardScreen(
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                         color = MaterialTheme.colorScheme.onBackground
                     )
-                    InfiniteLogoSlider()
+                    InfiniteLogoSlider(schoolName = profile.schoolName)
                 }
             }
 
@@ -517,7 +517,8 @@ fun HomeDashboardScreen(
         }
 
         FloatingWhatsAppCta(
-            modifier = Modifier.fillMaxSize()
+            modifier = Modifier.fillMaxSize(),
+            schoolName = profile.schoolName
         )
     }
 }

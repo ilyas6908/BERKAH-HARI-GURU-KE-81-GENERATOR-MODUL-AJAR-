@@ -75,6 +75,10 @@ import com.example.data.repository.CurriculumRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
 import com.example.firebase.signOut
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
+import com.example.ui.components.AppVersionInfoDialog
+import com.example.ui.components.AppVersionTracker
 import com.example.ui.screens.AiStudioHubScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BackupAndProfileScreen
@@ -343,6 +347,21 @@ private fun AuthenticatedAppShell(
     val isDictatingInline by aiStudioViewModel.isDictatingInline.collectAsStateWithLifecycle()
 
     val snackbarHostState = remember { SnackbarHostState() }
+    var showVersionHistoryDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        val updateMessage = AppVersionTracker.consumeUpdateToastMessage(context)
+        if (updateMessage != null) {
+            val result = snackbarHostState.showSnackbar(
+                message = updateMessage,
+                actionLabel = "Riwayat",
+                duration = SnackbarDuration.Long
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                showVersionHistoryDialog = true
+            }
+        }
+    }
     LaunchedEffect(viewModel) {
         viewModel.messages.collect { message ->
             snackbarHostState.showSnackbar(message)
@@ -357,6 +376,10 @@ private fun AuthenticatedAppShell(
         aiStudioViewModel.messages.collect { message ->
             snackbarHostState.showSnackbar(message)
         }
+    }
+
+    if (showVersionHistoryDialog) {
+        AppVersionInfoDialog(onDismiss = { showVersionHistoryDialog = false })
     }
 
     val navController = rememberNavController()

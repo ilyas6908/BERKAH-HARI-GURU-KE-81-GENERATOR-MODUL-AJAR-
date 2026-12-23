@@ -94,14 +94,14 @@ object CalendarDateUtils {
             id = "seed_agenda_1",
             dateIso = todayIso,
             title = "Penyusunan RPP+ Deep Learning",
-            note = "Ruang Guru SMPN 1 Gondang • 09.00 WIB",
+            note = "Ruang Guru • 09.00 WIB",
             type = AgendaEntryType.AGENDA
         ),
         CalendarAgendaItem(
             id = "seed_pengumuman_1",
             dateIso = todayIso,
             title = "Batas Pengesahan Perangkat Ajar",
-            note = "Mengetahui Kepala Sekolah: Subai, S.Pd.",
+            note = "Mengetahui Kepala Sekolah • Sesuai profil sekolah aktif",
             type = AgendaEntryType.PENGUMUMAN
         )
     )

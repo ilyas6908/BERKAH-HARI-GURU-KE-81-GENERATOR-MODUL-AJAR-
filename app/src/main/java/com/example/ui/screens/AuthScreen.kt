@@ -155,7 +155,7 @@ fun AuthScreen(
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.img_smpn1_gondang_logo),
-                                contentDescription = "Logo Resmi SMPN 1 Gondang",
+                                contentDescription = "Logo AjarMerdeka",
                                 contentScale = ContentScale.Fit,
                                 modifier = Modifier
                                     .fillMaxSize()
@@ -168,7 +168,7 @@ fun AuthScreen(
                                 shape = RoundedCornerShape(8.dp)
                             ) {
                                 Text(
-                                    text = "SMPN 1 GONDANG • KURIKULUM MERDEKA",
+                                    text = "MULTI-SEKOLAH • KURIKULUM MERDEKA",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                     color = MaterialTheme.colorScheme.onSecondary,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)

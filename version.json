@@ -1,0 +1,26 @@
+{
+  "version": "1.2.0",
+  "build": 3,
+  "releasedAt": "2026-12-22",
+  "notes": "Mode Multi-Sekolah dinamis, editor identitas & logo sekolah, WA Admin 08315882350 bisa dipindah, serta toast notifikasi update & seri versi.",
+  "history": [
+    {
+      "version": "1.2.0",
+      "build": 3,
+      "date": "2026-12-22",
+      "notes": "Mode Multi-Sekolah dinamis, editor identitas & logo sekolah, dan notifikasi update dengan seri versi."
+    },
+    {
+      "version": "1.1.0",
+      "build": 2,
+      "date": "2026-12-22",
+      "notes": "Linear Magic Border, WA Admin 08315882350 draggable, foto profil guru, footer dinamis, dan instalasi PWA multi-device."
+    },
+    {
+      "version": "1.0.0",
+      "build": 1,
+      "date": "2026-12-22",
+      "notes": "Rilis awal AjarMerdeka Studio dengan generator RPP+, LKPD Pro+, ekspor PDF A4, dan kalender agenda."
+    }
+  ]
+}

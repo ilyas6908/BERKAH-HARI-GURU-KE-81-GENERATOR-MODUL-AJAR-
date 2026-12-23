@@ -24,12 +24,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
@@ -70,7 +74,7 @@ fun PoweredByHeaderBanner(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.img_smpn1_gondang_logo),
-                        contentDescription = "Logo SMPN 1 Gondang",
+                        contentDescription = "Logo Sekolah",
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxSize()
@@ -122,6 +126,7 @@ fun PoweredByFooter(modifier: Modifier = Modifier) {
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
     val appName = stringResource(id = R.string.app_name)
     val footerText = stringResource(id = R.string.powered_by_footer, appName, currentYear)
+    var showVersionDialog by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -158,6 +163,24 @@ fun PoweredByFooter(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
             textAlign = TextAlign.Center
         )
+        Spacer(modifier = Modifier.height(6.dp))
+        Surface(
+            onClick = { showVersionDialog = true },
+            shape = RoundedCornerShape(999.dp),
+            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
+            modifier = Modifier.testTag("app_version_footer_pill")
+        ) {
+            Text(
+                text = "Seri Versi ${AppVersionTracker.currentSeriesLabel()}",
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+        }
+    }
+
+    if (showVersionDialog) {
+        AppVersionInfoDialog(onDismiss = { showVersionDialog = false })
     }
 }
 
