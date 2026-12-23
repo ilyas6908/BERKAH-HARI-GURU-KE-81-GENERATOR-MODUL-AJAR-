@@ -1,0 +1,169 @@
+package com.example.data.repository
+
+import androidx.annotation.Keep
+import com.example.data.model.TeacherProfile
+import com.google.firebase.Firebase
+import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.FieldValue
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.IgnoreExtraProperties
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.tasks.await
+import java.security.SecureRandom
+
+@Keep
+@IgnoreExtraProperties
+data class SchoolWorkspaceRecord(
+    @DocumentId val schoolCode: String = "",
+    val adminUid: String = "",
+    val schoolName: String = "",
+    val schoolNpsn: String = "",
+    val staffCount: Long = 0L,
+    val studentCount: Long = 0L,
+    val announcement: String = "",
+    val lastActorName: String = "",
+    val lastActorRole: String = "TU / Admin",
+    val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class SchoolDispositionRecord(
+    @DocumentId val id: String = "",
+    val authorUid: String = "",
+    val authorName: String = "",
+    val authorRole: String = "TU / Admin",
+    val title: String = "",
+    val message: String = "",
+    val status: String = "Menunggu Disposisi",
+    val createdAt: Timestamp? = null
+)
+
+/**
+ * Multi-user institution collaboration backed by /school_workspaces/{schoolCode}.
+ * Uses unguessable 10-char SecureRandom codes; collection listing is blocked in rules.
+ */
+class SchoolCloudSyncRepository(
+    private val db: FirebaseFirestore,
+    private val auth: FirebaseAuth = Firebase.auth
+) {
+    private val random = SecureRandom()
+
+    private fun requireUid(): String = auth.currentUser?.uid
+        ?: throw IllegalStateException("Masuk dengan Google terlebih dahulu untuk menggunakan Cloud Lembaga.")
+
+    fun generateSchoolCode(): String = buildString(10) {
+        repeat(10) { append(CODE_ALPHABET[random.nextInt(CODE_ALPHABET.length)]) }
+    }
+
+    fun normalizeCode(raw: String): String =
+        raw.trim().uppercase().replace(Regex("[^A-Z0-9]"), "")
+
+    fun isValidCode(code: String): Boolean = CODE_REGEX.matches(code)
+
+    suspend fun createOrPublishWorkspace(
+        existingCode: String,
+        profile: TeacherProfile,
+        roleLabel: String,
+        staffCount: Int,
+        studentCount: Int,
+        announcement: String
+    ): Result<String> = try {
+        val uid = requireUid()
+        val norm = normalizeCode(existingCode)
+        val code = if (isValidCode(norm)) norm else generateSchoolCode()
+        val payload = mapOf(
+            "adminUid" to uid,
+            "schoolName" to profile.schoolName.trim().ifBlank { "Satuan Pendidikan" }.take(150),
+            "schoolNpsn" to profile.schoolNpsn.trim().take(30),
+            "staffCount" to staffCount.toLong().coerceIn(0L, 10000L),
+            "studentCount" to studentCount.toLong().coerceIn(0L, 50000L),
+            "announcement" to announcement.trim().take(500),
+            "lastActorName" to profile.teacherName.trim().ifBlank { "Pengguna" }.take(120),
+            "lastActorRole" to roleLabel.trim().ifBlank { "TU / Admin" }.take(40),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        db.collection("school_workspaces").document(code).set(payload).await()
+        Result.success(code)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    suspend fun fetchWorkspace(rawCode: String): Result<SchoolWorkspaceRecord> {
+        val code = normalizeCode(rawCode)
+        return try {
+            requireUid()
+            require(isValidCode(code)) { "Kode lembaga harus 8–12 huruf/angka." }
+            val snap = db.collection("school_workspaces").document(code).get().await()
+            if (!snap.exists()) {
+                return Result.failure(IllegalArgumentException("Kode lembaga $code tidak ditemukan."))
+            }
+            val rec = snap.toObject(SchoolWorkspaceRecord::class.java)
+                ?: return Result.failure(IllegalStateException("Data lembaga tidak dapat dibaca."))
+            Result.success(rec)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun postDisposition(
+        rawCode: String,
+        authorName: String,
+        authorRole: String,
+        title: String,
+        message: String,
+        status: String
+    ): Result<Unit> {
+        val code = normalizeCode(rawCode)
+        return try {
+            val uid = requireUid()
+            require(isValidCode(code)) { "Kode lembaga tidak valid." }
+            val docId = "dsp_${System.currentTimeMillis()}"
+            val payload = mapOf(
+                "authorUid" to uid,
+                "authorName" to authorName.trim().ifBlank { "Pengguna" }.take(120),
+                "authorRole" to authorRole.trim().ifBlank { "TU / Admin" }.take(40),
+                "title" to title.trim().ifBlank { "Catatan Lembaga" }.take(140),
+                "message" to message.trim().take(600),
+                "status" to status.trim().ifBlank { "Menunggu Disposisi" }.take(40),
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("school_workspaces").document(code)
+                .collection("dispositions").document(docId).set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchDispositions(rawCode: String): Result<List<SchoolDispositionRecord>> {
+        val code = normalizeCode(rawCode)
+        return try {
+            requireUid()
+            require(isValidCode(code)) { "Kode lembaga tidak valid." }
+            val snap = db.collection("school_workspaces").document(code)
+                .collection("dispositions").get().await()
+            val list = snap.documents.mapNotNull { it.toObject(SchoolDispositionRecord::class.java) }
+                .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
+            Result.success(list)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    companion object {
+        private const val CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        private val CODE_REGEX = Regex("^[A-Z0-9]{8,12}$")
+    }
+}

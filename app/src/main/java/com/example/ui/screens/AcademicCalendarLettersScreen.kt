@@ -60,6 +60,7 @@ import com.example.data.model.HolidayPeriod
 import com.example.data.model.OfficialLetterBuilder
 import com.example.data.model.OfficialLetterType
 import com.example.data.model.RosterStudent
+import com.example.data.model.SchoolStaffMember
 import com.example.data.model.TeacherProfile
 import com.example.ui.components.DocTypeBadge
 import com.example.ui.components.DocumentExporter
@@ -71,6 +72,7 @@ import com.example.ui.components.PoweredByHeaderBanner
 fun AcademicCalendarLettersScreen(
     effectiveWeeks: EffectiveWeeksSnapshot,
     rosterStudents: List<RosterStudent>,
+    staffList: List<SchoolStaffMember> = emptyList(),
     profile: TeacherProfile,
     schoolLogo: Bitmap?,
     onUpdateEffectiveWeeks: (EffectiveWeeksSnapshot) -> Unit,
@@ -318,6 +320,22 @@ fun AcademicCalendarLettersScreen(
                                                 className = r.className
                                             },
                                             label = { Text(r.name.substringBefore(" ")) },
+                                            modifier = Modifier.heightIn(min = 48.dp)
+                                        )
+                                    }
+                                }
+                            } else if (staffList.isNotEmpty() && letterType == OfficialLetterType.SK_PANITIA) {
+                                Text("Isi cepat dari Direktori GTK & TU:", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    staffList.take(8).forEach { stf ->
+                                        FilterChip(
+                                            selected = studentOrRecipient == stf.name,
+                                            onClick = {
+                                                studentOrRecipient = stf.name
+                                                nisnOrId = stf.nipOrNuptk
+                                                className = stf.subjectOrUnit.ifBlank { stf.role.label }
+                                            },
+                                            label = { Text(stf.name.substringBefore(" ")) },
                                             modifier = Modifier.heightIn(min = 48.dp)
                                         )
                                     }

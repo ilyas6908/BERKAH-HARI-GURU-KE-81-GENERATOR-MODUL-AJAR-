@@ -68,6 +68,18 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "1.9.0",
+            buildNumber = 12,
+            date = "2026-12-23",
+            summary = "Pusat Operasi Sekolah & Kolaborasi Cloud: Buku Induk Siswa & Arsip PPDB/Mutasi PDF, Keuangan Sekolah & Kas BOS/Komite (BKU & Kuitansi Terbilang PDF), Presensi Harian GTK/TU, Cetak Batch Kartu Pegawai & Kartu Pelajar QR Code PDF (2×4 A4), serta Ruang Kolaborasi Multi-Akun Berbasis Peran di Cloud (Disposisi & Kode Sekolah)."
+        ),
+        AppReleaseEntry(
+            versionName = "1.8.0",
+            buildNumber = 11,
+            date = "2026-12-23",
+            summary = "Universal Satuan Pendidikan (Guru, Wali Kelas & TU): Impor data Guru, Wali Kelas & Tendik dari Excel (.xlsx) & CSV lengkap dengan Template Excel (.xlsx 2 sheet) & CSV, Mode Kerja Universal (Guru/Wali ↔ TU/Admin), Buku Agenda Surat Masuk/Keluar PDF, Inventaris Sarpras PDF, dan 1-klik terapkan profil GTK/Kepsek ke aplikasi."
+        ),
+        AppReleaseEntry(
             versionName = "1.7.0",
             buildNumber = 10,
             date = "2026-12-23",

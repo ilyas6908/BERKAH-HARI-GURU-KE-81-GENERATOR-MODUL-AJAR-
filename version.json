@@ -1,9 +1,21 @@
 {
-  "version": "1.7.0",
-  "build": 10,
+  "version": "1.9.0",
+  "build": 12,
   "releasedAt": "2026-12-23",
-  "notes": "Laporan Ortu WA/PDF, Dasbor Wali Kelas (Leger & Early Warning), Minggu Efektif & JP Otomatis, Surat Resmi Kop PDF, Alat Kelas Interaktif (Spin Wheel, Kelompok, Timer), serta Impor CSV Nilai Harian & Arsip Semester.",
+  "notes": "Pusat Operasi Sekolah: Buku Induk & Mutasi PDF, Kas BOS/Komite (BKU & Kuitansi Terbilang PDF), Presensi GTK/TU, Batch Kartu ID QR PDF (2×4 A4), dan Kolaborasi Cloud Multi-Akun Berbasis Peran.",
   "history": [
+    {
+      "version": "1.9.0",
+      "build": 12,
+      "date": "2026-12-23",
+      "notes": "Buku Induk Siswa & Mutasi PDF, Keuangan/Kas BOS & Kuitansi Terbilang, Presensi Harian GTK/TU, Cetak Batch Kartu Pegawai & Pelajar QR A4 PDF, serta Ruang Kolaborasi Sekolah Cloud berbasis peran."
+    },
+    {
+      "version": "1.8.0",
+      "build": 11,
+      "date": "2026-12-23",
+      "notes": "Impor data Guru/Wali Kelas/Tendik + template Excel (.xlsx) & CSV, Mode Universal Guru ↔ TU, Agenda Surat Masuk/Keluar TU, Inventaris Sarpras, dan integrasi SK Tugas."
+    },
     {
       "version": "1.7.0",
       "build": 10,

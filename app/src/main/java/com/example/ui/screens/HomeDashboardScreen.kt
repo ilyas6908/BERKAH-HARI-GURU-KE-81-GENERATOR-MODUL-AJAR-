@@ -63,6 +63,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.Quiz
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Slideshow
@@ -104,6 +105,7 @@ import com.example.data.agenda.CalendarAgendaItem
 import com.example.data.agenda.CalendarDateUtils
 import com.example.data.backup.LocalBackupEntry
 import com.example.data.model.AiStudioTab
+import com.example.data.model.AppWorkMode
 import com.example.data.model.CloudBackupSnapshot
 import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
@@ -163,6 +165,13 @@ fun HomeDashboardScreen(
     onOpenParentHomeroom: () -> Unit = {},
     onOpenAcademicLetters: () -> Unit = {},
     onOpenClassroomToolkit: () -> Unit = {},
+    workMode: AppWorkMode = AppWorkMode.GURU,
+    staffCount: Int = 0,
+    onOpenSchoolStaffTu: (initialTab: Int) -> Unit = {},
+    masterStudentsCount: Int = 0,
+    financeEntriesCount: Int = 0,
+    linkedSchoolCode: String = "",
+    onOpenSchoolOperations: (initialTab: Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -630,6 +639,199 @@ fun HomeDashboardScreen(
                                 .weight(1f)
                                 .testTag("quick_action_classroom_toolkit")
                         )
+                    }
+                    Card(
+                        onClick = { onOpenSchoolStaffTu(0) },
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (workMode == AppWorkMode.TU_ADMIN)
+                                MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f)
+                            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.72f)
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            if (workMode == AppWorkMode.TU_ADMIN) MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+                            else MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        modifier = Modifier.fillMaxWidth().testTag("quick_action_school_staff_tu")
+                    ) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    DocTypeBadge(
+                                        text = if (workMode == AppWorkMode.TU_ADMIN) "MODE TU AKTIF • UNIVERSAL"
+                                        else "GTK, WALI KELAS & TATA USAHA"
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Direktori Guru, Wali Kelas & Pusat TU",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    Text(
+                                        text = "$staffCount GTK/Tendik terdata • Template Excel/CSV • Agenda Surat TU • Sarpras",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = "Buka Pusat GTK & TU",
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            if (workMode == AppWorkMode.TU_ADMIN) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                    WorkspaceActionTile(
+                                        title = "Data GTK",
+                                        subtitle = "Excel/CSV",
+                                        icon = Icons.Filled.Badge,
+                                        containerColor = MaterialTheme.colorScheme.surface,
+                                        contentColor = MaterialTheme.colorScheme.onSurface,
+                                        onClick = { onOpenSchoolStaffTu(0) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    WorkspaceActionTile(
+                                        title = "Surat TU",
+                                        subtitle = "Masuk/Keluar",
+                                        icon = Icons.Filled.Description,
+                                        containerColor = MaterialTheme.colorScheme.surface,
+                                        contentColor = MaterialTheme.colorScheme.onSurface,
+                                        onClick = { onOpenSchoolStaffTu(1) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    WorkspaceActionTile(
+                                        title = "Sarpras",
+                                        subtitle = "Inventaris",
+                                        icon = Icons.Filled.School,
+                                        containerColor = MaterialTheme.colorScheme.surface,
+                                        contentColor = MaterialTheme.colorScheme.onSurface,
+                                        onClick = { onOpenSchoolStaffTu(2) },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    Card(
+                        onClick = { onOpenSchoolOperations(0) },
+                        shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.62f)
+                        ),
+                        border = BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)
+                        ),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("quick_action_school_ops")
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    DocTypeBadge(
+                                        text = if (linkedSchoolCode.isNotBlank()) "OPERASI SEKOLAH • CLOUD $linkedSchoolCode"
+                                        else "OPERASI SEKOLAH • v1.9.0"
+                                    )
+                                    Spacer(modifier = Modifier.height(4.dp))
+                                    Text(
+                                        text = "Pusat Operasi Sekolah & Kolaborasi",
+                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                    )
+                                    Text(
+                                        text = "$masterStudentsCount Buku Induk • $financeEntriesCount Transaksi Kas • Absen GTK • Kartu ID QR • Cloud",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                    contentDescription = "Buka Pusat Operasi Sekolah",
+                                    tint = MaterialTheme.colorScheme.secondary
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                WorkspaceActionTile(
+                                    title = "Induk",
+                                    subtitle = "PPDB/Mutasi",
+                                    icon = Icons.Filled.Groups,
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    onClick = { onOpenSchoolOperations(0) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("quick_ops_master_students")
+                                )
+                                WorkspaceActionTile(
+                                    title = "Kas BOS",
+                                    subtitle = "BKU/Kuitansi",
+                                    icon = Icons.Filled.ReceiptLong,
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    onClick = { onOpenSchoolOperations(1) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("quick_ops_finance")
+                                )
+                                WorkspaceActionTile(
+                                    title = "Absen GTK",
+                                    subtitle = "Harian/Bln",
+                                    icon = Icons.Filled.EventAvailable,
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    onClick = { onOpenSchoolOperations(2) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("quick_ops_staff_att")
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                WorkspaceActionTile(
+                                    title = "Kartu ID QR",
+                                    subtitle = "Cetak 2×4 A4 PDF",
+                                    icon = Icons.Filled.Badge,
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    onClick = { onOpenSchoolOperations(3) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("quick_ops_id_cards")
+                                )
+                                WorkspaceActionTile(
+                                    title = "Cloud Sekolah",
+                                    subtitle = "Peran & Disposisi",
+                                    icon = Icons.Filled.CloudDone,
+                                    containerColor = MaterialTheme.colorScheme.surface,
+                                    contentColor = MaterialTheme.colorScheme.onSurface,
+                                    onClick = { onOpenSchoolOperations(4) },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("quick_ops_cloud")
+                                )
+                            }
+                        }
                     }
                 }
             }

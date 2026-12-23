@@ -16,8 +16,8 @@ android {
     applicationId = "com.aistudio.perangkatajar.kmdnra"
     minSdk = 24
     targetSdk = 36
-    versionCode = 10
-    versionName = "1.7.0"
+    versionCode = 12
+    versionName = "1.9.0"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

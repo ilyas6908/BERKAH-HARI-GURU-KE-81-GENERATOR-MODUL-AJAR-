@@ -83,6 +83,9 @@ import com.example.data.model.GradeColumnKey
 import com.example.data.model.GradebookEntry
 import com.example.data.model.HabitKey
 import com.example.data.model.RosterStudent
+import com.example.data.model.SchoolOpsSnapshot
+import com.example.data.model.SchoolStaffSnapshot
+import com.example.data.model.StaffRole
 import com.example.data.model.StudentHabitEntry
 import com.example.data.model.TeacherProfile
 import com.example.data.repository.AcademicToolsStore
@@ -95,6 +98,9 @@ import com.example.data.repository.GradebookStore
 import com.example.data.repository.MgmpShareRepository
 import com.example.data.repository.ScheduleAttendanceSnapshot
 import com.example.data.repository.ScheduleAttendanceStore
+import com.example.data.repository.SchoolCloudSyncRepository
+import com.example.data.repository.SchoolOpsStore
+import com.example.data.repository.SchoolStaffStore
 import com.example.data.repository.SemesterArchiveEntry
 import com.example.data.repository.SemesterArchiveStore
 import com.example.data.repository.SevenHabitsStore
@@ -129,6 +135,8 @@ import com.example.ui.screens.ParentAndHomeroomScreen
 import com.example.ui.screens.ProgressAnalyticsScreen
 import com.example.ui.screens.QuestionBankScreen
 import com.example.ui.screens.ScheduleAttendanceScreen
+import com.example.ui.screens.SchoolOperationsScreen
+import com.example.ui.screens.SchoolStaffAndTuScreen
 import com.example.ui.screens.SevenHabitsJournalScreen
 import com.example.ui.screens.StudentRosterScreen
 import com.example.ui.theme.AjarMerdekaTheme
@@ -259,11 +267,18 @@ private fun AuthenticatedAppShell(
     var effectiveWeeksSnapshot by remember(currentUserId) { mutableStateOf(EffectiveWeeksSnapshot()) }
     val semesterArchiveStore = remember(context) { SemesterArchiveStore(context.filesDir) }
     var semesterArchives by remember(currentUserId) { mutableStateOf<List<SemesterArchiveEntry>>(emptyList()) }
+    val schoolStaffStore = remember(context) { SchoolStaffStore(context.filesDir) }
+    var schoolStaffSnapshot by remember(currentUserId) { mutableStateOf(SchoolStaffSnapshot()) }
+    var schoolStaffInitialTab by remember { mutableStateOf(0) }
+    val schoolOpsStore = remember(context) { SchoolOpsStore(context.filesDir) }
+    var schoolOpsSnapshot by remember(currentUserId) { mutableStateOf(SchoolOpsSnapshot()) }
+    var schoolOpsInitialTab by remember { mutableStateOf(0) }
     val firestoreDb = remember(context) {
         FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
     }
     val workspaceSyncRepo = remember(firestoreDb) { WorkspaceSyncRepository(firestoreDb) }
     val mgmpShareRepo = remember(firestoreDb) { MgmpShareRepository(firestoreDb) }
+    val schoolCloudRepo = remember(firestoreDb) { SchoolCloudSyncRepository(firestoreDb) }
     var isSyncingWorkspace by remember(currentUserId) { mutableStateOf(false) }
     var lastWorkspaceSyncLabel by remember(currentUserId) { mutableStateOf("") }
     var showHomeCpBankDialog by remember { mutableStateOf(false) }
@@ -283,6 +298,8 @@ private fun AuthenticatedAppShell(
         cbtExamSnapshot = cbtExamStore.load(currentUserId)
         effectiveWeeksSnapshot = academicToolsStore.loadEffectiveWeeks(currentUserId)
         semesterArchives = semesterArchiveStore.listArchives(currentUserId)
+        schoolStaffSnapshot = schoolStaffStore.load(currentUserId)
+        schoolOpsSnapshot = schoolOpsStore.load(currentUserId)
     }
 
     val viewModel: MainViewModel = viewModel(
@@ -672,7 +689,20 @@ private fun AuthenticatedAppShell(
                             onOpenCbtExam = { navigateToTab("cbt_exam") },
                             onOpenParentHomeroom = { navigateToTab("parent_homeroom") },
                             onOpenAcademicLetters = { navigateToTab("academic_letters") },
-                            onOpenClassroomToolkit = { navigateToTab("classroom_toolkit") }
+                            onOpenClassroomToolkit = { navigateToTab("classroom_toolkit") },
+                            workMode = schoolStaffSnapshot.workMode,
+                            staffCount = schoolStaffSnapshot.staffList.size,
+                            onOpenSchoolStaffTu = { tab ->
+                                schoolStaffInitialTab = tab
+                                navigateToTab("school_staff_tu")
+                            },
+                            masterStudentsCount = schoolOpsSnapshot.masterStudents.size,
+                            financeEntriesCount = schoolOpsSnapshot.financeEntries.size,
+                            linkedSchoolCode = schoolOpsSnapshot.linkedSchoolCode,
+                            onOpenSchoolOperations = { tab ->
+                                schoolOpsInitialTab = tab
+                                navigateToTab("school_operations")
+                            }
                         )
                     }
 
@@ -1014,11 +1044,67 @@ private fun AuthenticatedAppShell(
                         AcademicCalendarLettersScreen(
                             effectiveWeeks = effectiveWeeksSnapshot,
                             rosterStudents = rosterStudents,
+                            staffList = schoolStaffSnapshot.staffList,
                             profile = activeProfile,
                             schoolLogo = schoolAssets.logo,
                             onUpdateEffectiveWeeks = { next ->
                                 effectiveWeeksSnapshot = next
                                 scope.launch { academicToolsStore.saveEffectiveWeeks(currentUserId, next) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("school_staff_tu") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        SchoolStaffAndTuScreen(
+                            snapshot = schoolStaffSnapshot,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            initialTab = schoolStaffInitialTab,
+                            onUpdateSnapshot = { next ->
+                                schoolStaffSnapshot = next
+                                scope.launch { schoolStaffStore.save(currentUserId, next) }
+                            },
+                            onApplyMemberToProfile = { member ->
+                                val updatedProfile = if (member.role == StaffRole.KEPALA_SEKOLAH) {
+                                    activeProfile.copy(
+                                        principalName = member.name,
+                                        principalNip = member.nipOrNuptk.ifBlank { activeProfile.principalNip }
+                                    )
+                                } else {
+                                    activeProfile.copy(
+                                        teacherName = member.name,
+                                        nip = member.nipOrNuptk.ifBlank { activeProfile.nip },
+                                        defaultSubject = member.subjectOrUnit.ifBlank { activeProfile.defaultSubject }
+                                    )
+                                }
+                                viewModel.saveTeacherProfile(updatedProfile)
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        if (member.role == StaffRole.KEPALA_SEKOLAH)
+                                            "Kepala sekolah aktif diperbarui ke ${member.name}."
+                                        else "Profil aktif diperbarui ke ${member.name}."
+                                    )
+                                }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("school_operations") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        SchoolOperationsScreen(
+                            snapshot = schoolOpsSnapshot,
+                            rosterStudents = rosterStudents,
+                            staffList = schoolStaffSnapshot.staffList,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            cloudRepo = schoolCloudRepo,
+                            initialTab = schoolOpsInitialTab,
+                            onUpdateSnapshot = { next ->
+                                schoolOpsSnapshot = next
+                                scope.launch { schoolOpsStore.save(currentUserId, next) }
                             },
                             onBack = { navController.popBackStack() }
                         )

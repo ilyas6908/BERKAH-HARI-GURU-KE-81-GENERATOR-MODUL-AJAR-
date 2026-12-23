@@ -300,5 +300,70 @@ service cloud.firestore {
       allow update: if false;
       allow delete: if isSignedIn() && isValidShareCode(shareCode) && existing().ownerUid == request.auth.uid;
     }
+
+    function isValidSchoolWorkspace(data) {
+      return data.adminUid is string && data.adminUid == request.auth.uid &&
+             data.schoolName is string && data.schoolName.size() >= 1 && data.schoolName.size() <= 150 &&
+             data.schoolNpsn is string && data.schoolNpsn.size() <= 30 &&
+             data.staffCount is int && data.staffCount >= 0 && data.staffCount <= 10000 &&
+             data.studentCount is int && data.studentCount >= 0 && data.studentCount <= 50000 &&
+             data.announcement is string && data.announcement.size() <= 500 &&
+             data.lastActorName is string && data.lastActorName.size() <= 120 &&
+             data.lastActorRole is string && data.lastActorRole.size() <= 40;
+    }
+
+    match /school_workspaces/{schoolCode} {
+      // Disallow collection listing so school codes cannot be enumerated
+      allow list: if false;
+      allow get: if isSignedIn() && isValidShareCode(schoolCode);
+
+      allow create: if isSignedIn() &&
+                       isValidShareCode(schoolCode) &&
+                       incoming().keys().hasAll([
+                         'adminUid', 'schoolName', 'schoolNpsn', 'staffCount', 'studentCount',
+                         'announcement', 'lastActorName', 'lastActorRole', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'adminUid', 'schoolName', 'schoolNpsn', 'staffCount', 'studentCount',
+                         'announcement', 'lastActorName', 'lastActorRole', 'updatedAt'
+                       ]) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidSchoolWorkspace(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidShareCode(schoolCode) &&
+                       existing().adminUid == request.auth.uid &&
+                       incoming().adminUid == existing().adminUid &&
+                       incoming().keys().hasOnly([
+                         'adminUid', 'schoolName', 'schoolNpsn', 'staffCount', 'studentCount',
+                         'announcement', 'lastActorName', 'lastActorRole', 'updatedAt'
+                       ]) &&
+                       incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                       isValidSchoolWorkspace(incoming());
+
+      allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().adminUid == request.auth.uid;
+
+      match /dispositions/{itemId} {
+        allow list, get: if isSignedIn() && isValidShareCode(schoolCode);
+        allow create: if isSignedIn() &&
+                         isValidShareCode(schoolCode) &&
+                         isValidId(itemId) &&
+                         incoming().keys().hasAll([
+                           'authorUid', 'authorName', 'authorRole', 'title', 'message', 'status', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'authorUid', 'authorName', 'authorRole', 'title', 'message', 'status', 'createdAt'
+                         ]) &&
+                         incoming().authorUid == request.auth.uid &&
+                         incoming().authorName is string && incoming().authorName.size() <= 120 &&
+                         incoming().authorRole is string && incoming().authorRole.size() <= 40 &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 140 &&
+                         incoming().message is string && incoming().message.size() <= 600 &&
+                         incoming().status is string && incoming().status.size() <= 40 &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().authorUid == request.auth.uid;
+      }
+    }
   }
 }
