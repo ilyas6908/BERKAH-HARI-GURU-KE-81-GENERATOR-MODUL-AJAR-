@@ -62,6 +62,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.data.agenda.AgendaEntryType
 import com.example.data.agenda.CalendarAgendaItem
+import com.example.data.agenda.CalendarDateUtils
 import com.example.data.agenda.LocalAgendaStore
 import com.example.data.ai.AiStudioRepository
 import com.example.data.ai.CurriculumAiRepository
@@ -72,16 +73,23 @@ import com.example.data.profile.SchoolAssetStore
 import com.example.data.profile.SchoolPrintAssets
 import com.example.data.profile.TeacherPhotoStore
 import com.example.data.model.AiStudioTab
+import com.example.data.model.AttendanceEntryItem
+import com.example.data.model.AttendanceStatus
 import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
+import com.example.data.model.GradebookEntry
 import com.example.data.model.HabitKey
+import com.example.data.model.RosterStudent
 import com.example.data.model.StudentHabitEntry
 import com.example.data.model.TeacherProfile
 import com.example.data.repository.CurriculumRepository
 import com.example.data.repository.GradebookSnapshot
 import com.example.data.repository.GradebookStore
 import com.example.data.repository.MgmpShareRepository
+import com.example.data.repository.ScheduleAttendanceSnapshot
+import com.example.data.repository.ScheduleAttendanceStore
 import com.example.data.repository.SevenHabitsStore
+import com.example.data.repository.StudentRosterStore
 import com.example.data.repository.WorkspaceSyncRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
@@ -92,16 +100,23 @@ import com.example.ui.components.AppVersionInfoDialog
 import com.example.ui.components.AppVersionTracker
 import com.example.ui.components.CpBankPickerDialog
 import com.example.ui.components.ImportFromMgmpDialog
+import com.example.ui.components.SlideDeckPreviewDialog
+import com.example.ui.components.SupervisionBundleDialog
 import com.example.ui.screens.AiStudioHubScreen
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.BackupAndProfileScreen
 import com.example.ui.screens.CollectionScreen
+import com.example.ui.screens.EraporNarrativeScreen
 import com.example.ui.screens.GeneratorScreen
 import com.example.ui.screens.GradebookKktpScreen
 import com.example.ui.screens.HomeDashboardScreen
+import com.example.ui.screens.KkaStudioScreen
 import com.example.ui.screens.LessonPlanModuleScreen
 import com.example.ui.screens.ProgressAnalyticsScreen
+import com.example.ui.screens.QuestionBankScreen
+import com.example.ui.screens.ScheduleAttendanceScreen
 import com.example.ui.screens.SevenHabitsJournalScreen
+import com.example.ui.screens.StudentRosterScreen
 import com.example.ui.theme.AjarMerdekaTheme
 import com.example.ui.viewmodel.UiState
 import java.text.SimpleDateFormat
@@ -218,6 +233,10 @@ private fun AuthenticatedAppShell(
     var habitEntries by remember(currentUserId) { mutableStateOf<List<StudentHabitEntry>>(emptyList()) }
     val gradebookStore = remember(context) { GradebookStore(context.filesDir) }
     var gradebookSnapshot by remember(currentUserId) { mutableStateOf(GradebookSnapshot()) }
+    val rosterStore = remember(context) { StudentRosterStore(context.filesDir) }
+    var rosterStudents by remember(currentUserId) { mutableStateOf<List<RosterStudent>>(emptyList()) }
+    val scheduleStore = remember(context) { ScheduleAttendanceStore(context.filesDir) }
+    var scheduleSnapshot by remember(currentUserId) { mutableStateOf(ScheduleAttendanceSnapshot()) }
     val firestoreDb = remember(context) {
         FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
     }
@@ -227,6 +246,8 @@ private fun AuthenticatedAppShell(
     var lastWorkspaceSyncLabel by remember(currentUserId) { mutableStateOf("") }
     var showHomeCpBankDialog by remember { mutableStateOf(false) }
     var showHomeMgmpDialog by remember { mutableStateOf(false) }
+    var showHomeSlidesDialog by remember { mutableStateOf(false) }
+    var showHomeSupervisionDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(currentUserId) {
         agendaItems = agendaStore.loadItems(currentUserId)
@@ -234,6 +255,8 @@ private fun AuthenticatedAppShell(
         schoolAssets = schoolAssetStore.loadAll(context, currentUserId)
         habitEntries = habitsStore.loadEntries(currentUserId)
         gradebookSnapshot = gradebookStore.load(currentUserId)
+        rosterStudents = rosterStore.loadStudents(currentUserId)
+        scheduleSnapshot = scheduleStore.load(currentUserId)
     }
 
     val viewModel: MainViewModel = viewModel(
@@ -473,6 +496,31 @@ private fun AuthenticatedAppShell(
         )
     }
 
+    if (showHomeSlidesDialog) {
+        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+        val docsList = (docsState as? UiState.Success)?.data ?: emptyList()
+        SlideDeckPreviewDialog(
+            docs = docsList,
+            profile = activeProfile,
+            schoolLogo = schoolAssets.logo,
+            onDismiss = { showHomeSlidesDialog = false }
+        )
+    }
+
+    if (showHomeSupervisionDialog) {
+        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+        val docsList = (docsState as? UiState.Success)?.data ?: emptyList()
+        SupervisionBundleDialog(
+            docs = docsList,
+            gradebook = gradebookSnapshot,
+            habitEntries = habitEntries,
+            attendanceEntries = scheduleSnapshot.attendance,
+            profile = activeProfile,
+            schoolLogo = schoolAssets.logo,
+            onDismiss = { showHomeSupervisionDialog = false }
+        )
+    }
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val useRail = maxWidth >= 680.dp
 
@@ -586,7 +634,180 @@ private fun AuthenticatedAppShell(
                             onOpenCpBank = { showHomeCpBankDialog = true },
                             onOpenSevenHabits = { navigateToTab("seven_habits") },
                             onOpenGradebook = { navigateToTab("gradebook_kktp") },
-                            onOpenMgmpImport = { showHomeMgmpDialog = true }
+                            onOpenMgmpImport = { showHomeMgmpDialog = true },
+                            onOpenStudentRoster = { navigateToTab("student_roster") },
+                            onOpenErapor = { navigateToTab("erapor_narrative") },
+                            onOpenQuestionBank = { navigateToTab("question_bank") },
+                            onOpenScheduleAttendance = { navigateToTab("schedule_attendance") },
+                            onOpenSlidesPreview = { showHomeSlidesDialog = true },
+                            onOpenSupervisionBundle = { showHomeSupervisionDialog = true },
+                            onOpenKkaStudio = { navigateToTab("kka_studio") }
+                        )
+                    }
+
+                    composable("student_roster") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        StudentRosterScreen(
+                            students = rosterStudents,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onSaveStudents = { next ->
+                                rosterStudents = next
+                                scope.launch { rosterStore.saveStudents(currentUserId, next) }
+                            },
+                            onApplyToSevenHabits = { list ->
+                                val today = CalendarDateUtils.todayIso()
+                                val existingKeys = habitEntries
+                                    .filter { it.dateIso == today }
+                                    .map { "${it.studentName.lowercase()}|${it.className.lowercase()}" }
+                                    .toSet()
+                                val added = list
+                                    .filter { "${it.name.lowercase()}|${it.className.lowercase()}" !in existingKeys }
+                                    .mapIndexed { idx, s ->
+                                        StudentHabitEntry(
+                                            id = "hbt_${System.currentTimeMillis()}_$idx",
+                                            studentName = s.name,
+                                            nisn = s.nisn,
+                                            className = s.className,
+                                            dateIso = today
+                                        )
+                                    }
+                                val updated = habitEntries + added
+                                habitEntries = updated
+                                scope.launch {
+                                    habitsStore.saveEntries(currentUserId, updated)
+                                    snackbarHostState.showSnackbar("${added.size} siswa disalin ke Jurnal 7 Kebiasaan.")
+                                }
+                                navigateToTab("seven_habits")
+                            },
+                            onApplyToGradebook = { list ->
+                                val existingKeys = gradebookSnapshot.entries
+                                    .map { "${it.studentName.lowercase()}|${it.className.lowercase()}" }
+                                    .toSet()
+                                val added = list
+                                    .filter { "${it.name.lowercase()}|${it.className.lowercase()}" !in existingKeys }
+                                    .mapIndexed { idx, s ->
+                                        GradebookEntry(
+                                            id = "grd_${System.currentTimeMillis()}_$idx",
+                                            studentName = s.name,
+                                            nisn = s.nisn,
+                                            className = s.className,
+                                            subject = gradebookSnapshot.subject
+                                        )
+                                    }
+                                val nextSnap = gradebookSnapshot.copy(entries = gradebookSnapshot.entries + added)
+                                gradebookSnapshot = nextSnap
+                                scope.launch {
+                                    gradebookStore.save(currentUserId, nextSnap)
+                                    snackbarHostState.showSnackbar("${added.size} siswa disalin ke Rekap Nilai KKTP.")
+                                }
+                                navigateToTab("gradebook_kktp")
+                            },
+                            onApplyToAttendance = { list ->
+                                val today = CalendarDateUtils.todayIso()
+                                val existingKeys = scheduleSnapshot.attendance
+                                    .filter { it.dateIso == today }
+                                    .map { "${it.studentName.lowercase()}|${it.className.lowercase()}" }
+                                    .toSet()
+                                val added = list
+                                    .filter { "${it.name.lowercase()}|${it.className.lowercase()}" !in existingKeys }
+                                    .mapIndexed { idx, s ->
+                                        AttendanceEntryItem(
+                                            id = "att_${System.currentTimeMillis()}_$idx",
+                                            dateIso = today,
+                                            studentName = s.name,
+                                            nisn = s.nisn,
+                                            className = s.className,
+                                            status = AttendanceStatus.HADIR
+                                        )
+                                    }
+                                val nextSnap = scheduleSnapshot.copy(attendance = scheduleSnapshot.attendance + added)
+                                scheduleSnapshot = nextSnap
+                                scope.launch {
+                                    scheduleStore.save(currentUserId, nextSnap)
+                                    snackbarHostState.showSnackbar("${added.size} siswa disalin ke Presensi Harian.")
+                                }
+                                navigateToTab("schedule_attendance")
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("erapor_narrative") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        EraporNarrativeScreen(
+                            gradebook = gradebookSnapshot,
+                            habitEntries = habitEntries,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("question_bank") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        QuestionBankScreen(
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onSaveToCollection = { doc ->
+                                viewModel.importSharedDocument(doc = doc, sourceLabel = "Bank Soal")
+                                navigateToTab("koleksi")
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("schedule_attendance") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        ScheduleAttendanceScreen(
+                            snapshot = scheduleSnapshot,
+                            rosterStudents = rosterStudents,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onUpdateSnapshot = { next ->
+                                scheduleSnapshot = next
+                                scope.launch { scheduleStore.save(currentUserId, next) }
+                            },
+                            onAddScheduleToAgenda = { dateIso, title, note, type ->
+                                val newItem = CalendarAgendaItem(
+                                    id = "evt_${System.currentTimeMillis()}_${agendaItems.size}",
+                                    dateIso = dateIso,
+                                    title = title,
+                                    note = note,
+                                    type = type
+                                )
+                                val updated = agendaItems + newItem
+                                agendaItems = updated
+                                scope.launch { agendaStore.saveItems(currentUserId, updated) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("kka_studio") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        KkaStudioScreen(
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onSaveToCollection = { doc ->
+                                viewModel.importSharedDocument(doc = doc, sourceLabel = "Studio KKA")
+                                navigateToTab("koleksi")
+                            },
+                            onCustomizeInGenerator = { subj, topicStr, phaseStr, notes ->
+                                val presetIdx = DeepLearningCatalog.phasePresets.indexOfFirst {
+                                    phaseStr.contains(it.phase.substringAfter("Fase ").take(1), ignoreCase = true)
+                                }.takeIf { it >= 0 } ?: 4
+                                viewModel.updateForm {
+                                    it.copy(
+                                        selectedPresetIndex = presetIdx,
+                                        subject = subj,
+                                        topic = topicStr,
+                                        localContextNotes = notes
+                                    )
+                                }
+                                navigateToTab("generator")
+                            },
+                            onBack = { navController.popBackStack() }
                         )
                     }
 

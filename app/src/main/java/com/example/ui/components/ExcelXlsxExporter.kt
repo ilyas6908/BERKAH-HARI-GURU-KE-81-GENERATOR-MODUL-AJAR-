@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import com.example.data.agenda.CalendarDateUtils
+import com.example.data.model.AttendanceMonthlySummary
 import com.example.data.model.GradebookEntry
 import com.example.data.model.HabitKey
 import com.example.data.model.StudentHabitEntry
@@ -48,6 +49,16 @@ object ExcelXlsxExporter {
         return packageWorkbook(listOf("Jurnal 7 Kebiasaan" to sheet1))
     }
 
+    fun buildAttendanceXlsxBytes(
+        profile: TeacherProfile,
+        monthLabel: String,
+        className: String,
+        summaries: List<AttendanceMonthlySummary>
+    ): ByteArray {
+        val sheet1 = attendanceSheetXml(profile, monthLabel, className, summaries)
+        return packageWorkbook(listOf("Rekap Presensi" to sheet1))
+    }
+
     fun exportAndShareGradebookXlsx(
         context: Context,
         profile: TeacherProfile,
@@ -78,6 +89,22 @@ object ExcelXlsxExporter {
             bytes = bytes,
             baseName = "Jurnal_7_Kebiasaan_${dateIso}",
             chooserTitle = "Ekspor & Bagikan Jurnal 7 Kebiasaan Excel (.xlsx)"
+        )
+    }
+
+    fun exportAndShareAttendanceXlsx(
+        context: Context,
+        profile: TeacherProfile,
+        monthLabel: String,
+        className: String,
+        summaries: List<AttendanceMonthlySummary>
+    ): Result<File> = runCatching {
+        val bytes = buildAttendanceXlsxBytes(profile, monthLabel, className, summaries)
+        shareXlsxBytes(
+            context = context,
+            bytes = bytes,
+            baseName = "Rekap_Presensi_${monthLabel}",
+            chooserTitle = "Ekspor & Bagikan Rekap Presensi Excel (.xlsx)"
         )
     }
 
@@ -298,6 +325,70 @@ object ExcelXlsxExporter {
         sb.append(
             """
     <row r="$footerRow">${textCell("A$footerRow", "${TeacherProfile.footerAttribution()} • Kokurikuler Lintas Disiplin (1 = Terlaksana, 0 = Belum)", styleId = 0)}</row>
+  </sheetData>
+</worksheet>"""
+        )
+        return sb.toString()
+    }
+
+    private fun attendanceSheetXml(
+        profile: TeacherProfile,
+        monthLabel: String,
+        className: String,
+        summaries: List<AttendanceMonthlySummary>
+    ): String {
+        val sb = StringBuilder()
+        val dataStartRow = 6
+        sb.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    <col min="1" max="1" width="6" customWidth="1"/>
+    <col min="2" max="2" width="28" customWidth="1"/>
+    <col min="3" max="3" width="14" customWidth="1"/>
+    <col min="4" max="4" width="13" customWidth="1"/>
+    <col min="5" max="8" width="10" customWidth="1"/>
+    <col min="9" max="9" width="12" customWidth="1"/>
+    <col min="10" max="10" width="14" customWidth="1"/>
+  </cols>
+  <sheetData>
+    <row r="1">${textCell("A1", "REKAP PRESENSI BULANAN — ${profile.schoolName}", styleId = 2)}</row>
+    <row r="2">${textCell("A2", "Periode: $monthLabel | Kelas: ${className.ifBlank { "Semua Kelas" }} | Guru: ${profile.teacherName}", styleId = 0)}</row>
+    <row r="4">
+      ${textCell("A4", "No", styleId = 1)}
+      ${textCell("B4", "Nama Siswa", styleId = 1)}
+      ${textCell("C4", "NISN", styleId = 1)}
+      ${textCell("D4", "Kelas", styleId = 1)}
+      ${textCell("E4", "Hadir (H)", styleId = 1)}
+      ${textCell("F4", "Izin (I)", styleId = 1)}
+      ${textCell("G4", "Sakit (S)", styleId = 1)}
+      ${textCell("H4", "Alpa (A)", styleId = 1)}
+      ${textCell("I4", "Total", styleId = 1)}
+      ${textCell("J4", "% Hadir", styleId = 1)}
+    </row>""")
+
+        summaries.forEachIndexed { idx, s ->
+            val r = dataStartRow + idx
+            sb.append(
+                """
+    <row r="$r">
+      ${intCell("A$r", idx + 1)}
+      ${textCell("B$r", s.studentName, styleId = 3)}
+      ${textCell("C$r", s.nisn, styleId = 3)}
+      ${textCell("D$r", s.className, styleId = 3)}
+      ${intCell("E$r", s.hadir)}
+      ${intCell("F$r", s.izin)}
+      ${intCell("G$r", s.sakit)}
+      ${intCell("H$r", s.alpa)}
+      ${formulaCell("I$r", "SUM(E$r:H$r)", styleId = 4)}
+      ${formulaCell("J$r", "IF(I$r&gt;0,ROUND(E$r/I$r*100,1),0)", styleId = 4)}
+    </row>"""
+            )
+        }
+
+        val footerRow = (dataStartRow + summaries.size + 1).coerceAtLeast(dataStartRow + 1)
+        sb.append(
+            """
+    <row r="$footerRow">${textCell("A$footerRow", "${TeacherProfile.footerAttribution()} • Rekap Presensi Bulanan", styleId = 0)}</row>
   </sheetData>
 </worksheet>"""
         )

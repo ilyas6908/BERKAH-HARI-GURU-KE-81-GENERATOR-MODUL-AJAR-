@@ -48,16 +48,22 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Diversity3
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.FolderCopy
+import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
@@ -142,6 +148,13 @@ fun HomeDashboardScreen(
     onOpenSevenHabits: () -> Unit = {},
     onOpenGradebook: () -> Unit = {},
     onOpenMgmpImport: () -> Unit = {},
+    onOpenStudentRoster: () -> Unit = {},
+    onOpenErapor: () -> Unit = {},
+    onOpenQuestionBank: () -> Unit = {},
+    onOpenScheduleAttendance: () -> Unit = {},
+    onOpenSlidesPreview: () -> Unit = {},
+    onOpenSupervisionBundle: () -> Unit = {},
+    onOpenKkaStudio: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -448,6 +461,98 @@ fun HomeDashboardScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("quick_action_mgmp")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        WorkspaceActionTile(
+                            title = "Daftar Siswa",
+                            subtitle = "Impor CSV/XLSX",
+                            icon = Icons.Filled.Groups,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenStudentRoster,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_roster")
+                        )
+                        WorkspaceActionTile(
+                            title = "e-Rapor AI",
+                            subtitle = "Narasi & Catatan",
+                            icon = Icons.Filled.AutoAwesome,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.68f),
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            onClick = onOpenErapor,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_erapor")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        WorkspaceActionTile(
+                            title = "Bank Soal",
+                            subtitle = "HOTS / Quizizz",
+                            icon = Icons.Filled.Quiz,
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.72f),
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            onClick = onOpenQuestionBank,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_question_bank")
+                        )
+                        WorkspaceActionTile(
+                            title = "Jadwal & Absen",
+                            subtitle = "Rekap Bulanan",
+                            icon = Icons.Filled.EventAvailable,
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                            onClick = onOpenScheduleAttendance,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_schedule")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        WorkspaceActionTile(
+                            title = "Slide 16:9",
+                            subtitle = "Proyektor",
+                            icon = Icons.Filled.Slideshow,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenSlidesPreview,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_slides")
+                        )
+                        WorkspaceActionTile(
+                            title = "Supervisi",
+                            subtitle = "Bundel PDF",
+                            icon = Icons.Filled.FolderZip,
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f),
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            onClick = onOpenSupervisionBundle,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_supervision")
+                        )
+                        WorkspaceActionTile(
+                            title = "Studio KKA",
+                            subtitle = "127/P/2025",
+                            icon = Icons.Filled.Code,
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            onClick = onOpenKkaStudio,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_kka")
                         )
                     }
                 }

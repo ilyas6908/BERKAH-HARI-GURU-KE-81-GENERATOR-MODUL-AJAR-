@@ -1904,7 +1904,7 @@
       <p id="footerTeacherLine">Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.</p>
       <p>
         <button id="checkUpdateFooterBtn" class="version-pill-btn" type="button" aria-label="Cek pembaruan aplikasi">
-          Seri Versi <span id="footerVersionLabel">v1.4.0 • Build 5</span> • Cek Update
+          Seri Versi <span id="footerVersionLabel">v1.5.0 • Build 6</span> • Cek Update
         </button>
       </p>
     </div>
@@ -1914,7 +1914,7 @@
   <div id="updateToast" class="update-toast" role="status" aria-live="polite" aria-atomic="true">
     <div class="update-toast-head">
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <span id="updateToastBadge" class="update-toast-badge">v1.4.0</span>
+        <span id="updateToastBadge" class="update-toast-badge">v1.5.0</span>
         <span id="updateToastTitle" class="update-toast-title">Pembaruan Aplikasi</span>
       </div>
       <button id="updateToastCloseBtn" class="wa-close-btn" type="button" aria-label="Tutup notifikasi update">&times;</button>
@@ -2796,8 +2796,8 @@
             principalNip: (fields.principalNip && fields.principalNip.value.trim()) || ""
           };
           saveSchoolIdentity(data);
-          if (avatarNameInput && data.teacherName) {
-            avatarNameInput.value = data.teacherName;
+          if (typeof avatarInput !== "undefined" && avatarInput && data.teacherName) {
+            avatarInput.value = data.teacherName;
             updateAvatar();
           }
           applySchoolIdentity(data);
@@ -2858,8 +2858,8 @@
       applySchoolIdentity(loadSchoolIdentity());
 
       // 9. App Version Series & Update Toast / Notification
-      const APP_VERSION = "1.4.0";
-      const APP_BUILD = 5;
+      const APP_VERSION = "1.5.0";
+      const APP_BUILD = 6;
       const LAST_VERSION_KEY = "ajarmerdeka_last_seen_version_v1";
       const LAST_BUILD_KEY = "ajarmerdeka_last_seen_build_v1";
       const APP_SERIES_LABEL = "v" + APP_VERSION + " • Build " + APP_BUILD;
@@ -2984,7 +2984,7 @@
           showUpdateToast({
             badge: "v" + lastVer + " → v" + APP_VERSION,
             title: "Aplikasi Berhasil Diperbarui",
-            message: "AjarMerdeka kini di " + APP_SERIES_LABEL + ": Bank CP offline BSKAP 046/2025, Jurnal 7 Kebiasaan Anak Indonesia Hebat, Rekap Nilai KKTP ekspor Excel (.xlsx), sinkronisasi cloud multi-perangkat & berbagi MGMP/KKG.",
+            message: "AjarMerdeka kini di " + APP_SERIES_LABEL + ": Impor daftar siswa CSV/Excel, draf e-Rapor AI, Bank Soal HOTS/Quizizz, Jadwal & Presensi bulanan, Slide 16:9 PDF, Bundel Supervisi PDF & Studio KKA 127/P/2025.",
             actionable: false,
             duration: 8000
           });

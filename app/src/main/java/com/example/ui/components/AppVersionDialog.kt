@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "1.5.0",
+            buildNumber = 6,
+            date = "2026-12-23",
+            summary = "Impor daftar siswa CSV/Excel (.xlsx) sekali pakai, draf deskripsi e-Rapor & catatan wali kelas AI, Bank Soal/Kisi-Kisi/Kartu Soal (+ CSV Quizizz), Jadwal Mengajar & Presensi Harian Excel, Slide Presentasi 16:9 PDF, Bundel Supervisi PDF, dan Studio Aktivitas KKA (Kepmendikdasmen 127/P/2025)."
+        ),
+        AppReleaseEntry(
             versionName = "1.4.0",
             buildNumber = 5,
             date = "2026-12-22",

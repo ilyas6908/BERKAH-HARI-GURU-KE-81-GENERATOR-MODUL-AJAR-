@@ -1,9 +1,15 @@
 {
-  "version": "1.4.0",
-  "build": 5,
-  "releasedAt": "2026-12-22",
-  "notes": "Bank CP offline BSKAP 046/2025 (Fase Fondasi–F & KKA), Jurnal 7 Kebiasaan Anak Indonesia Hebat, Rekap Nilai & KKTP ekspor Excel (.xlsx), sinkronisasi cloud multi-perangkat, dan berbagi perangkat MGMP/KKG.",
+  "version": "1.5.0",
+  "build": 6,
+  "releasedAt": "2026-12-23",
+  "notes": "Impor daftar siswa CSV/Excel (.xlsx), draf deskripsi e-Rapor & catatan wali kelas AI, Bank Soal/Kisi-Kisi/Kartu Soal (+ CSV Quizizz), Jadwal & Presensi Harian Excel, Slide Presentasi 16:9 PDF, Bundel Supervisi PDF, dan Studio KKA (Kepmendikdasmen 127/P/2025).",
   "history": [
+    {
+      "version": "1.5.0",
+      "build": 6,
+      "date": "2026-12-23",
+      "notes": "Daftar siswa CSV/Excel, draf e-Rapor AI, Bank Soal HOTS/Quizizz, Jadwal & Presensi bulanan, Slide 16:9 PDF, Bundel Supervisi PDF, dan Studio KKA 127/P/2025."
+    },
     {
       "version": "1.4.0",
       "build": 5,

@@ -37,6 +37,7 @@ import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.StarOutline
 import androidx.compose.material3.AlertDialog
@@ -78,6 +79,7 @@ import com.example.ui.components.MarkdownDocumentView
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
 import com.example.ui.components.ShareToMgmpDialog
+import com.example.ui.components.SlideDeckPreviewDialog
 import com.example.ui.viewmodel.UiState
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -441,6 +443,17 @@ fun DocumentDetailScreen(
     var showEditDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showShareMgmpDialog by remember { mutableStateOf(false) }
+    var showSlidesDialog by remember { mutableStateOf(false) }
+
+    if (showSlidesDialog) {
+        SlideDeckPreviewDialog(
+            docs = listOf(doc),
+            initialDoc = doc,
+            profile = profile,
+            schoolLogo = schoolLogo,
+            onDismiss = { showSlidesDialog = false }
+        )
+    }
 
     if (showShareMgmpDialog && mgmpShareRepository != null) {
         ShareToMgmpDialog(
@@ -732,6 +745,18 @@ fun DocumentDetailScreen(
                         Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Bagikan")
+                    }
+
+                    OutlinedButton(
+                        onClick = { showSlidesDialog = true },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("detail_slide_16x9_btn")
+                    ) {
+                        Icon(Icons.Filled.Slideshow, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Slide 16:9")
                     }
 
                     if (mgmpShareRepository != null) {
