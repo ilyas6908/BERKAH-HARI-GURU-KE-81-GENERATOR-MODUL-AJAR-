@@ -22,6 +22,7 @@ object SchoolReminderHelper {
     const val EXTRA_NOTIF_ID = "reminder_notif_id"
     private const val REQ_DAILY = 3001
     private const val REQ_FRIDAY = 3002
+    private const val REQ_BACKUP = 3003
 
     fun ensureChannel(context: Context) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -122,6 +123,29 @@ object SchoolReminderHelper {
             if (timeInMillis <= System.currentTimeMillis()) add(Calendar.WEEK_OF_YEAR, 1)
         }
         am.setInexactRepeating(AlarmManager.RTC_WAKEUP, cal.timeInMillis, AlarmManager.INTERVAL_DAY * 7, pi)
+    }
+
+    fun scheduleEncryptedBackupReminder(context: Context, intervalDays: Int, schoolName: String) {
+        val am = context.getSystemService(AlarmManager::class.java) ?: return
+        val label = if (intervalDays >= 30) "bulanan" else "mingguan"
+        val intent = Intent(context, SchoolReminderReceiver::class.java).apply {
+            putExtra(EXTRA_TITLE, "Waktunya Backup Terenkripsi ($label) — $schoolName")
+            putExtra(EXTRA_BODY, "Buka Suite Pro → Backup AES-256 lalu simpan file terenkripsi ke Google Drive atau Email Admin.")
+            putExtra(EXTRA_NOTIF_ID, REQ_BACKUP)
+        }
+        val pi = PendingIntent.getBroadcast(
+            context,
+            REQ_BACKUP,
+            intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (intervalDays <= 0) {
+            am.cancel(pi)
+            return
+        }
+        val intervalMs = AlarmManager.INTERVAL_DAY * intervalDays.coerceIn(1, 90)
+        val firstTrigger = System.currentTimeMillis() + intervalMs
+        am.setInexactRepeating(AlarmManager.RTC_WAKEUP, firstTrigger, intervalMs, pi)
     }
 }
 

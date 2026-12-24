@@ -103,6 +103,8 @@ fun WakaAcademicScreen(
     schoolCloudRepo: SchoolCloudSyncRepository? = null,
     userId: String = "",
     activePortalRole: AppPortalRole = AppPortalRole.GURU,
+    realtimeSyncEnabled: Boolean = false,
+    onToggleRealtimeSync: (Boolean) -> Unit = {},
     onAuditLog: (String, String) -> Unit = { _, _ -> },
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -624,6 +626,8 @@ fun WakaAcademicScreen(
                         schoolCloudRepo = schoolCloudRepo,
                         userId = userId,
                         activePortalRole = activePortalRole,
+                        realtimeSyncEnabled = realtimeSyncEnabled,
+                        onToggleRealtimeSync = onToggleRealtimeSync,
                         onAuditLog = onAuditLog,
                         onUpdateSnapshot = onUpdateSnapshot
                     )

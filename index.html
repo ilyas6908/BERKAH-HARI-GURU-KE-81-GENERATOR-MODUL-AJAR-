@@ -1841,10 +1841,10 @@
       <div id="portalCardsGrid" class="portal-grid"></div>
     </section>
 
-    <!-- COMPLETE MENU CATALOG (ALL 42 MODULES) -->
+    <!-- COMPLETE MENU CATALOG (ALL 43 MODULES) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v2.7.0 Build 23</div>
+        <div class="section-kicker">Katalog Lengkap • v2.8.0 Build 24</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah</h2>
         <p class="section-sub">Seluruh menu aplikasi Android &amp; Web SIM Sekolah — mulai dari Portal Lembaga, Absensi Wajah &amp; QR Code, Perangkat Ajar AI, Koreksi LJK, CBT, Analisis Butir &amp; Remedial, hingga Tata Usaha &amp; Keuangan BOS.</p>
       </div>
@@ -2230,7 +2230,7 @@
       <p id="footerTeacherLine">Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.</p>
       <p>
         <button id="checkUpdateFooterBtn" class="version-pill-btn" type="button" aria-label="Cek pembaruan aplikasi">
-          Seri Versi <span id="footerVersionLabel">v2.7.0 • Build 23</span> • Cek Update
+          Seri Versi <span id="footerVersionLabel">v2.8.0 • Build 24</span> • Cek Update
         </button>
       </p>
     </div>
@@ -3055,7 +3055,7 @@
             : "Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.";
         }
 
-        const waSeriesLabel = "v2.7.0 • Build 23";
+        const waSeriesLabel = "v2.8.0 • Build 24";
         const waMsg = "Halo Admin SIM Sekolah (08315882350) [" + waSeriesLabel + "]" + (hasSchool ? " dari " + schoolName : "") + ", saya ingin bertanya.";
         const waUrl = "https://wa.me/628315882350?text=" + encodeURIComponent(waMsg);
         const waAdminChipLink = document.getElementById("waAdminChipLink");
@@ -3191,8 +3191,8 @@
       applySchoolIdentity(loadSchoolIdentity());
 
       // 9. App Version Series & Update Toast / Notification
-      const APP_VERSION = "2.7.0";
-      const APP_BUILD = 23;
+      const APP_VERSION = "2.8.0";
+      const APP_BUILD = 24;
       const LAST_VERSION_KEY = "ajarmerdeka_last_seen_version_v1";
       const LAST_BUILD_KEY = "ajarmerdeka_last_seen_build_v1";
       const APP_SERIES_LABEL = "v" + APP_VERSION + " • Build " + APP_BUILD;
@@ -3405,10 +3405,11 @@
       ];
 
       const ALL_MENUS = [
-        { icon: "🛡️", name: "Laporan Bulanan Pimpinan PDF & Tata Kelola v2.7", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Bundel PDF eksekutif bulanan ber-QR, Auto-Lock portal idle (5/15/30 mnt), RBAC & Audit Log Waka, pemberitahuan privasi UU PDP, Antrean Offline Cloud, Alarm pasca-restart + Tunda 5 mnt & Panduan 5 Peran PDF.", role: "ADMIN", info: "Buka Dasbor Admin / Kepsek → tab Ringkasan Eksekutif & Pusat Akses Portal (v2.7.0)." },
-        { icon: "⏰", name: "Alarm Jam Mengajar & Cloud Jadwal", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Tabel pengaturan alarm 5/10/15/custom menit sebelum jam mengajar tiba (pulih pasca-restart + Masuk Kelas/Tunda 5 mnt), pengingat bel Jumat/Ramadan, sinkron Cloud Firestore & antrean offline, kartu jadwal PNG 1080×1350 & rekap JTM.", role: "GURU", info: "Buka menu Waka Akademik v2.7.0 → tab Alarm & Cloud." },
-        { icon: "🤖", name: "Auto-Solver Jadwal & SK JTM PDF", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Generator jadwal otomatis anti-bentrok + preferensi libur guru, validasi JTM 24–40 JP, Matriks Excel 4-Sheet (.xlsx), SK JTM PDF ber-QR & impor aSc/CSV/XLSX.", role: "ADMIN", info: "Buka menu Waka Akademik v2.7.0 → tab Auto-Solver & Ekspor SK PDF." },
-        { icon: "🗓️", name: "Waka Akademik (Bel Jumat/Ramadan & Pengganti)", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Preset bel Normal/Jumat/Ramadan (5/6 hari), jadwal anti-bentrok 3-arah, sinkron otomatis ke Jadwal Guru & deteksi guru izin otomatis ke Guru Pengganti.", role: "ADMIN", info: "Buka menu Waka Akademik pada Aplikasi Android SIM Sekolah v2.7.0." },
+        { icon: "🎨", name: "Tema Sekolah, Auto-Sinkron & Checklist Rilis v2.8", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Kustomisasi 6 tema warna aksen sekolah, Auto-Sinkron Real-Time jadwal induk Cloud (Firestore), pengingat backup AES-256 terjadwal (Mingguan/Bulanan → Drive/Email) & Checklist Rilis Signed APK / Play Store PDF.", role: "ADMIN", info: "Tersedia di Dasbor Admin/Kepsek, Waka Akademik (Alarm & Cloud), dan Suite Pro (Backup AES) v2.8.0." },
+        { icon: "🛡️", name: "Laporan Bulanan Pimpinan PDF & Tata Kelola v2.7", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Bundel PDF eksekutif bulanan ber-QR, Auto-Lock portal idle (5/15/30 mnt), RBAC & Audit Log Waka, pemberitahuan privasi UU PDP, Antrean Offline Cloud, Alarm pasca-restart + Tunda 5 mnt & Panduan 5 Peran PDF.", role: "ADMIN", info: "Buka Dasbor Admin / Kepsek → tab Ringkasan Eksekutif & Pusat Akses Portal (v2.8.0)." },
+        { icon: "⏰", name: "Alarm Jam Mengajar & Cloud Jadwal", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Tabel pengaturan alarm 5/10/15/custom menit sebelum jam mengajar tiba (pulih pasca-restart + Masuk Kelas/Tunda 5 mnt), pengingat bel Jumat/Ramadan, sinkron Cloud Firestore & antrean offline, kartu jadwal PNG 1080×1350 & rekap JTM.", role: "GURU", info: "Buka menu Waka Akademik v2.8.0 → tab Alarm & Cloud." },
+        { icon: "🤖", name: "Auto-Solver Jadwal & SK JTM PDF", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Generator jadwal otomatis anti-bentrok + preferensi libur guru, validasi JTM 24–40 JP, Matriks Excel 4-Sheet (.xlsx), SK JTM PDF ber-QR & impor aSc/CSV/XLSX.", role: "ADMIN", info: "Buka menu Waka Akademik v2.8.0 → tab Auto-Solver & Ekspor SK PDF." },
+        { icon: "🗓️", name: "Waka Akademik (Bel Jumat/Ramadan & Pengganti)", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Preset bel Normal/Jumat/Ramadan (5/6 hari), jadwal anti-bentrok 3-arah, sinkron otomatis ke Jadwal Guru & deteksi guru izin otomatis ke Guru Pengganti.", role: "ADMIN", info: "Buka menu Waka Akademik pada Aplikasi Android SIM Sekolah v2.8.0." },
         { icon: "🛡️", name: "Pusat Akses 5 Portal", cat: "Portal & Tata Kelola", badge: "v2.6", isNew: false, desc: "Akses terpisah Admin, Kepala Sekolah, TAS/TU, Guru & Siswa/Ortu dengan PIN SHA-256 + Kode Pemulihan Darurat.", role: "ADMIN", href: "#portal-akses" },
         { icon: "🔍", name: "Pencarian Global & Widget Android", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Cari cepat siswa, GTK, dokumen, disposisi & pengumuman + widget layar utama Android untuk presensi & Scan QR.", role: "ADMIN", info: "Tersedia penuh di Aplikasi Android SIM Sekolah v2.3.0." },
         { icon: "🏅", name: "E-Poin BK & Surat Panggilan Ortu", cat: "Kesiswaan & Wali", badge: "BARU", isNew: true, desc: "Catat poin prestasi & pelanggaran, ambang peringatan SP-1 otomatis & cetak Surat Panggilan Ortu PDF.", role: "GURU", info: "Buka Suite Profesional v2.3 → tab E-Poin BK pada Aplikasi Android." },
@@ -3757,7 +3758,7 @@
           menuDetailBody.innerHTML =
             "<p style='margin-bottom:8px;'><strong>Kategori:</strong> " + m.cat + "</p>" +
             "<p style='margin-bottom:8px;'>" + m.desc + "</p>" +
-            "<p style='margin:0;'>" + (m.info || "Menu ini tersedia lengkap pada aplikasi Android SIM Sekolah v2.7.0. Buka Portal " + m.role + " untuk mengatur hak akses & melihat panduan kerja.") + "</p>";
+            "<p style='margin:0;'>" + (m.info || "Menu ini tersedia lengkap pada aplikasi Android SIM Sekolah v2.8.0. Buka Portal " + m.role + " untuk mengatur hak akses & melihat panduan kerja.") + "</p>";
         }
         if (menuDetailActionBtn) {
           menuDetailActionBtn.textContent = "Buka Portal " + m.role.replace("_", " ");

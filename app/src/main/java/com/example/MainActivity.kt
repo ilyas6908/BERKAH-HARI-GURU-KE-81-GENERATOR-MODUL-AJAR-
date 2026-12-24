@@ -172,6 +172,7 @@ import com.example.ui.screens.StudentQrFaceAttendanceScreen
 import com.example.ui.screens.StudentRosterScreen
 import com.example.ui.screens.WakaAcademicScreen
 import com.example.ui.theme.AjarMerdekaTheme
+import com.example.ui.theme.SchoolAccentTheme
 import com.example.ui.viewmodel.UiState
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -208,8 +209,16 @@ class MainActivity : ComponentActivity() {
                 prefs.edit().putBoolean("dark_theme", next).apply()
             }
 
+            var accentTheme by remember {
+                mutableStateOf(SchoolAccentTheme.fromKey(prefs.getString("school_accent_theme", null)))
+            }
+            val selectAccentTheme: (SchoolAccentTheme) -> Unit = { next ->
+                accentTheme = next
+                prefs.edit().putString("school_accent_theme", next.key).apply()
+            }
+
             val launchRoute = intent?.getStringExtra(SimSchoolWidgetProvider.EXTRA_LAUNCH_ROUTE)
-            AjarMerdekaTheme(darkTheme = isDarkTheme) {
+            AjarMerdekaTheme(darkTheme = isDarkTheme, accentTheme = accentTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -217,6 +226,8 @@ class MainActivity : ComponentActivity() {
                     AppNavigation(
                         isDarkTheme = isDarkTheme,
                         onToggleTheme = toggleTheme,
+                        accentTheme = accentTheme,
+                        onSelectAccentTheme = selectAccentTheme,
                         initialLaunchRoute = launchRoute
                     )
                 }
@@ -245,6 +256,8 @@ fun AppNavigation(
     auth: FirebaseAuth = Firebase.auth,
     isDarkTheme: Boolean = isSystemInDarkTheme(),
     onToggleTheme: () -> Unit = {},
+    accentTheme: SchoolAccentTheme = SchoolAccentTheme.EMERALD,
+    onSelectAccentTheme: (SchoolAccentTheme) -> Unit = {},
     initialLaunchRoute: String? = null
 ) {
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(
@@ -261,6 +274,8 @@ fun AppNavigation(
                 userName = user.displayName,
                 isDarkTheme = isDarkTheme,
                 onToggleTheme = onToggleTheme,
+                accentTheme = accentTheme,
+                onSelectAccentTheme = onSelectAccentTheme,
                 initialLaunchRoute = initialLaunchRoute
             )
         }
@@ -274,6 +289,8 @@ private fun AuthenticatedAppShell(
     userName: String?,
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit,
+    accentTheme: SchoolAccentTheme = SchoolAccentTheme.EMERALD,
+    onSelectAccentTheme: (SchoolAccentTheme) -> Unit = {},
     initialLaunchRoute: String? = null
 ) {
     val context = LocalContext.current
@@ -581,6 +598,32 @@ private fun AuthenticatedAppShell(
                 launchSingleTop = true
             }
         }
+    }
+
+    val uiPrefs = remember(context) { context.getSharedPreferences("ajarmerdeka_ui_prefs", Context.MODE_PRIVATE) }
+    var realtimeTimetableSync by remember {
+        mutableStateOf(uiPrefs.getBoolean("realtime_timetable_sync", false))
+    }
+    DisposableEffect(schoolCloudRepo, schoolOpsSnapshot.linkedSchoolCode, realtimeTimetableSync) {
+        val code = schoolOpsSnapshot.linkedSchoolCode
+        val reg = if (realtimeTimetableSync && schoolCloudRepo != null && code.length >= 8) {
+            schoolCloudRepo.observeMasterTimetable(
+                rawCode = code,
+                onUpdate = { rec ->
+                    val parsed = WakaAcademicStore.fromJsonString(rec.payloadJson)
+                    val merged = parsed.copy(
+                        teachingAlarmEnabled = wakaSnapshot.teachingAlarmEnabled,
+                        teachingAlarmMinutesBefore = wakaSnapshot.teachingAlarmMinutesBefore,
+                        teachingAlarmTeacherName = wakaSnapshot.teachingAlarmTeacherName,
+                        bellChangeAlarmEnabled = wakaSnapshot.bellChangeAlarmEnabled,
+                        lastCloudSyncAtMillis = System.currentTimeMillis()
+                    )
+                    wakaSnapshot = merged
+                    scope.launch { wakaStore.save(currentUserId, merged) }
+                }
+            )
+        } else null
+        onDispose { reg?.remove() }
     }
 
     var lastBackgroundAtMillis by remember { mutableStateOf(0L) }
@@ -1123,6 +1166,11 @@ private fun AuthenticatedAppShell(
                             schoolCloudRepo = schoolCloudRepo,
                             userId = currentUserId,
                             activePortalRole = portalSnapshot.activeRole,
+                            realtimeSyncEnabled = realtimeTimetableSync,
+                            onToggleRealtimeSync = { enabled ->
+                                realtimeTimetableSync = enabled
+                                uiPrefs.edit().putBoolean("realtime_timetable_sync", enabled).apply()
+                            },
                             onAuditLog = { action, detail ->
                                 val nextPortal = portalSnapshot.withAudit(portalSnapshot.activeRole, action, detail)
                                 portalSnapshot = nextPortal
@@ -1614,6 +1662,8 @@ private fun AuthenticatedAppShell(
                             wakaEntriesCount = wakaSnapshot.entries.size,
                             wakaJtmTotal = wakaSnapshot.entries.sumOf { it.jpCount },
                             bkCount = proSuiteSnapshot.bkPoints.size,
+                            accentTheme = accentTheme,
+                            onSelectAccentTheme = onSelectAccentTheme,
                             onBack = { navController.popBackStack() }
                         )
                     }

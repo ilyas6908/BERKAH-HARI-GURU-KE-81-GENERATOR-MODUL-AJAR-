@@ -111,7 +111,8 @@ data class ProSuiteSnapshot(
     val dailyReminderEnabled: Boolean = false,
     val dailyReminderHm: String = "14:00",
     val fridayRecapEnabled: Boolean = false,
-    val lastEncryptedBackupAt: Long = 0L
+    val lastEncryptedBackupAt: Long = 0L,
+    val backupReminderIntervalDays: Int = 0 // 0 = nonaktif, 7 = mingguan, 30 = bulanan
 )
 
 object ProSuiteHelpers {

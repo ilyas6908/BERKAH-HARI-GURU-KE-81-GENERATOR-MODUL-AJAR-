@@ -82,6 +82,8 @@ fun LazyListScope.wakaAlarmAndCloudItems(
     schoolCloudRepo: SchoolCloudSyncRepository?,
     userId: String = "",
     activePortalRole: AppPortalRole = AppPortalRole.GURU,
+    realtimeSyncEnabled: Boolean = false,
+    onToggleRealtimeSync: (Boolean) -> Unit = {},
     onAuditLog: (String, String) -> Unit = { _, _ -> },
     onUpdateSnapshot: (WakaAcademicSnapshot) -> Unit
 ) {
@@ -104,6 +106,8 @@ fun LazyListScope.wakaAlarmAndCloudItems(
             schoolCloudRepo = schoolCloudRepo,
             userId = userId,
             activePortalRole = activePortalRole,
+            realtimeSyncEnabled = realtimeSyncEnabled,
+            onToggleRealtimeSync = onToggleRealtimeSync,
             onAuditLog = onAuditLog,
             onUpdateSnapshot = onUpdateSnapshot
         )
@@ -326,6 +330,8 @@ private fun WakaCloudSyncCard(
     schoolCloudRepo: SchoolCloudSyncRepository?,
     userId: String,
     activePortalRole: AppPortalRole,
+    realtimeSyncEnabled: Boolean,
+    onToggleRealtimeSync: (Boolean) -> Unit,
     onAuditLog: (String, String) -> Unit,
     onUpdateSnapshot: (WakaAcademicSnapshot) -> Unit
 ) {
@@ -344,13 +350,24 @@ private fun WakaCloudSyncCard(
     Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().testTag("waka_cloud_sync_card")) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                DocTypeBadge(text = "SINKRONISASI CLOUD JADWAL INDUK")
+                DocTypeBadge(text = if (realtimeSyncEnabled && schoolCode.length >= 8) "CLOUD • LIVE REAL-TIME" else "SINKRONISASI CLOUD JADWAL INDUK")
                 if (pendingCount > 0) {
                     DocTypeBadge(text = "$pendingCount ANTREAN OFFLINE")
                 }
             }
             Text("Publikasi & Tarik Jadwal Lintas Perangkat (Firestore)", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
             Text("Jika internet terputus, jadwal otomatis masuk Antrean Offline dan dapat disinkronkan 1 klik saat online kembali.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                Text("Auto-Sinkron Real-Time (tanpa tarik manual)", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                Switch(
+                    checked = realtimeSyncEnabled,
+                    onCheckedChange = { enabled ->
+                        onToggleRealtimeSync(enabled)
+                        onAuditLog("Auto-Sinkron Real-Time", if (enabled) "Diaktifkan ($schoolCode)" else "Dinonaktifkan")
+                    },
+                    modifier = Modifier.testTag("waka_realtime_sync_switch")
+                )
+            }
             OutlinedTextField(schoolCode, { schoolCode = it.uppercase().filter { ch -> ch.isLetterOrDigit() }.take(12) }, label = { Text("Kode Lembaga (8–12 huruf/angka)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(

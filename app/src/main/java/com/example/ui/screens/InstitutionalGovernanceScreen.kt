@@ -1,5 +1,6 @@
 package com.example.ui.screens
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -49,6 +50,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -99,6 +101,7 @@ import com.example.ui.components.DocumentExporter
 import com.example.ui.components.PortalPinPadDialog
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
+import com.example.ui.theme.SchoolAccentTheme
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
 import java.text.SimpleDateFormat
@@ -129,6 +132,8 @@ fun InstitutionalGovernanceScreen(
     wakaEntriesCount: Int = 0,
     wakaJtmTotal: Int = 0,
     bkCount: Int = 0,
+    accentTheme: SchoolAccentTheme = SchoolAccentTheme.EMERALD,
+    onSelectAccentTheme: (SchoolAccentTheme) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -555,6 +560,43 @@ fun InstitutionalGovernanceScreen(
                                 }
                             }
                         }
+                    }
+                    item {
+                        Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().testTag("gov_accent_theme_card")) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                DocTypeBadge(text = "KUSTOMISASI IDENTITAS VISUAL")
+                                Text("Tema Warna Aksen Sekolah", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                Text("Warna aksen langsung diterapkan ke seluruh tampilan aplikasi SIM Sekolah.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    SchoolAccentTheme.entries.forEach { preset ->
+                                        FilterChip(
+                                            selected = accentTheme == preset,
+                                            onClick = {
+                                                onSelectAccentTheme(preset)
+                                                onUpdatePortalSnapshot(portalSnapshot.withAudit(role, "Ubah Tema Warna", preset.label))
+                                            },
+                                            label = { Text(preset.label) },
+                                            modifier = Modifier.heightIn(min = 48.dp).testTag("accent_theme_${preset.key}")
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        PlayStoreReleaseChecklistCard(
+                            profile = profile,
+                            onExportPdf = { md, doneCnt, totalCnt ->
+                                DocumentExporter.printMarkdownDocumentPdf(
+                                    context = context,
+                                    title = "Checklist Rilis Signed APK & Play Store",
+                                    docTypeLabel = "Kesiapan Rilis ($doneCnt/$totalCnt)",
+                                    metadataRows = listOf("Sekolah" to profile.schoolName.ifBlank { "SIM Sekolah" }, "Status" to "$doneCnt / $totalCnt selesai"),
+                                    markdown = md,
+                                    profile = profile
+                                )
+                            }
+                        )
                     }
                     item {
                         Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().testTag("governance_analytics_card")) {
@@ -1001,3 +1043,80 @@ private fun AnalyticsBarChart(
         }
     }
 }
+
+@Composable
+private fun PlayStoreReleaseChecklistCard(
+    profile: TeacherProfile,
+    onExportPdf: (markdown: String, doneCount: Int, totalCount: Int) -> Unit
+) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences("sim_release_checklist_prefs", Context.MODE_PRIVATE) }
+    val items = remember {
+        listOf(
+            "signing" to "Upload Keystore (.jks) & signingConfigs rilis diamankan (backup offline)",
+            "identity" to "Nama aplikasi (≤30 karakter), NPSN & ikon adaptif kustom sesuai identitas sekolah",
+            "permissions" to "Izin Android minimal (Photo Picker tanpa READ_MEDIA_IMAGES/VIDEO)",
+            "privacy" to "Kebijakan Privasi & Pemberitahuan UU PDP (verifikasi wajah lokal) tersedia",
+            "backup" to "Backup terenkripsi AES-256 & kode pemulihan darurat Admin sudah disimpan",
+            "tests" to "Unit test mesin jadwal lulus & pengujian di perangkat fisik selesai",
+            "github" to "Halaman web GitHub Pages (index.html, version.json, cek.html) sudah disinkronkan"
+        )
+    }
+    var checkedKeys by remember {
+        mutableStateOf(
+            items.map { it.first }.filter { prefs.getBoolean("chk_$it", false) }.toSet()
+        )
+    }
+    val doneCnt = checkedKeys.size
+    val totalCnt = items.size
+    val pct = if (totalCnt == 0) 0 else (doneCnt * 100) / totalCnt
+
+    Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().testTag("gov_release_checklist_card")) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                DocTypeBadge(text = "KESIAPAN RILIS APK / PLAY STORE")
+                Text("$pct% ($doneCnt/$totalCnt)", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary)
+            }
+            LinearProgressIndicator(progress = { doneCnt.toFloat() / totalCnt.coerceAtLeast(1) }, modifier = Modifier.fillMaxWidth())
+            items.forEach { (key, label) ->
+                val isChecked = key in checkedKeys
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = isChecked,
+                        onCheckedChange = { checked ->
+                            prefs.edit().putBoolean("chk_$key", checked).apply()
+                            checkedKeys = if (checked) checkedKeys + key else checkedKeys - key
+                        },
+                        modifier = Modifier.testTag("release_chk_$key")
+                    )
+                    Text(label, style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                }
+            }
+            OutlinedButton(
+                onClick = {
+                    val md = buildString {
+                        appendLine("# CHECKLIST RILIS SIGNED APK & GOOGLE PLAY STORE")
+                        appendLine("**Aplikasi:** ${profile.brandedAppName()} • **Kesiapan:** $doneCnt/$totalCnt ($pct%)")
+                        appendLine()
+                        items.forEach { (key, label) ->
+                            val mark = if (key in checkedKeys) "[x]" else "[ ]"
+                            appendLine("- $mark $label")
+                        }
+                        appendLine()
+                        appendLine("_Disarankan membangun file **AAB (Android App Bundle)** untuk publikasi Google Play Console._")
+                    }
+                    onExportPdf(md, doneCnt, totalCnt)
+                },
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("gov_release_checklist_pdf_btn")
+            ) {
+                Icon(Icons.Filled.PictureAsPdf, contentDescription = null)
+                Spacer(Modifier.width(6.dp))
+                Text("Cetak Checklist Rilis (PDF)")
+            }
+        }
+    }
+}
+

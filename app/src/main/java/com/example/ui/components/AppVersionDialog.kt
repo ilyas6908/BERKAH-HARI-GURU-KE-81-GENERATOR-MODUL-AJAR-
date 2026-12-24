@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.8.0",
+            buildNumber = 24,
+            date = "2026-12-24",
+            summary = "Personalisasi & Otomasi Lanjutan: Kustomisasi 6 Tema Warna Aksen Sekolah (Merdeka Teal, Biru Nusantara, Hijau Madrasah, Indigo Akademik, Emas Pramuka, Maroon Elegan), Auto-Sinkron Real-Time Jadwal Induk Cloud (Firestore snapshot listener tanpa tarik manual), Pengingat Backup Terenkripsi AES-256 Terjadwal (Mingguan/Bulanan + indikator jatuh tempo & kirim ke Drive/Email), serta Checklist Interaktif Rilis Signed APK / Play Store + Cetak PDF."
+        ),
+        AppReleaseEntry(
             versionName = "2.7.0",
             buildNumber = 23,
             date = "2026-12-24",

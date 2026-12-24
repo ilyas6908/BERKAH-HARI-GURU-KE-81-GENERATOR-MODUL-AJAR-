@@ -95,7 +95,8 @@ class ProSuiteStore(private val filesDir: File) {
                 dailyReminderEnabled = root.optBoolean("dailyReminderEnabled", false),
                 dailyReminderHm = root.optString("dailyReminderHm", "14:00"),
                 fridayRecapEnabled = root.optBoolean("fridayRecapEnabled", false),
-                lastEncryptedBackupAt = root.optLong("lastEncryptedBackupAt", 0L)
+                lastEncryptedBackupAt = root.optLong("lastEncryptedBackupAt", 0L),
+                backupReminderIntervalDays = root.optInt("backupReminderIntervalDays", 0).coerceIn(0, 90)
             )
         }.getOrElse { ProSuiteSnapshot() }
     }
@@ -108,6 +109,7 @@ class ProSuiteStore(private val filesDir: File) {
             put("dailyReminderHm", snapshot.dailyReminderHm)
             put("fridayRecapEnabled", snapshot.fridayRecapEnabled)
             put("lastEncryptedBackupAt", snapshot.lastEncryptedBackupAt)
+            put("backupReminderIntervalDays", snapshot.backupReminderIntervalDays)
             put("bkPoints", JSONArray().apply {
                 snapshot.bkPoints.take(300).forEach { e ->
                     put(JSONObject().apply {

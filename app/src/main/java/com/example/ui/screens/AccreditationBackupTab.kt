@@ -11,6 +11,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -32,6 +34,7 @@ import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -129,6 +132,7 @@ fun LazyListScope.accreditationTabItems(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun EncryptedBackupReminderPanel(
     snapshot: ProSuiteSnapshot,
@@ -252,7 +256,7 @@ fun EncryptedBackupReminderPanel(
                     ) {
                         Icon(Icons.Filled.Lock, contentDescription = null)
                         Spacer(Modifier.width(4.dp))
-                        Text("Enkripsi & Kirim", maxLines = 1)
+                        Text("Enkripsi → Drive/Email", maxLines = 1)
                     }
                     if (lastEnvelope.isNotBlank()) {
                         OutlinedButton(
@@ -340,6 +344,33 @@ fun EncryptedBackupReminderPanel(
                             onUpdateSnapshot(snapshot.copy(fridayRecapEnabled = enabled))
                         }
                     )
+                }
+                Text("Pengingat Otomatis Backup Terenkripsi (AES-256):", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                val daysSinceBackup = if (snapshot.lastEncryptedBackupAt <= 0L) null else ((System.currentTimeMillis() - snapshot.lastEncryptedBackupAt) / 86_400_000L).toInt()
+                val isOverdue = snapshot.backupReminderIntervalDays > 0 && (daysSinceBackup == null || daysSinceBackup >= snapshot.backupReminderIntervalDays)
+                if (isOverdue) {
+                    Text(
+                        if (daysSinceBackup == null) "⚠️ Belum pernah ada backup terenkripsi." else "⚠️ Terakhir backup $daysSinceBackup hari lalu — disarankan kirim cadangan baru.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf(0 to "Nonaktif", 7 to "Mingguan (7 hr)", 30 to "Bulanan (30 hr)").forEach { (days, lbl) ->
+                        FilterChip(
+                            selected = snapshot.backupReminderIntervalDays == days,
+                            onClick = {
+                                if (days > 0 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !SchoolReminderHelper.canPostNotifications(context)) {
+                                    notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                }
+                                SchoolReminderHelper.scheduleEncryptedBackupReminder(context, days, profile.schoolName.ifBlank { "SIM Sekolah" })
+                                onUpdateSnapshot(snapshot.copy(backupReminderIntervalDays = days))
+                                Toast.makeText(context, if (days == 0) "Pengingat backup dimatikan." else "Pengingat backup $lbl diaktifkan!", Toast.LENGTH_SHORT).show()
+                            },
+                            label = { Text(lbl) },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("backup_reminder_$days")
+                        )
+                    }
                 }
                 OutlinedButton(
                     onClick = {

@@ -1,9 +1,15 @@
 {
-  "version": "2.7.0",
-  "build": 23,
+  "version": "2.8.0",
+  "build": 24,
   "releasedAt": "2026-12-24",
-  "notes": "SIM Sekolah v2.7.0: Paket Keandalan & Tata Kelola Enterprise — Alarm pulih pasca-restart + aksi Masuk Kelas/Tunda 5 mnt & bel mingguan Jumat/Ramadan, Antrean Offline Cloud, Widget Countdown Kelas Berikutnya, RBAC & Audit Log Waka, Auto-Lock Portal & UU PDP, Laporan Bulanan Pimpinan PDF ber-QR, serta Panduan Cepat 5 Peran PDF.",
+  "notes": "SIM Sekolah v2.8.0: Kustomisasi 6 Tema Warna Aksen Sekolah, Auto-Sinkron Real-Time Jadwal Induk Cloud (Firestore), Pengingat Backup Terenkripsi AES-256 Terjadwal (Mingguan/Bulanan → Drive/Email), dan Checklist Interaktif Rilis Signed APK / Play Store PDF.",
   "history": [
+    {
+      "version": "2.8.0",
+      "build": 24,
+      "date": "2026-12-24",
+      "notes": "Kustomisasi 6 Tema Warna Aksen Sekolah (Merdeka Teal, Biru Nusantara, Hijau Madrasah, Indigo Akademik, Emas Pramuka, Maroon Elegan), Auto-Sinkron Real-Time Jadwal Induk Cloud tanpa tarik manual, Pengingat Backup Terenkripsi AES-256 terjadwal (Mingguan/Bulanan + indikator overdue), serta Checklist Rilis Signed APK / Play Store interaktif + ekspor PDF."
+    },
     {
       "version": "2.7.0",
       "build": 23,

@@ -10,6 +10,7 @@ import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.IgnoreExtraProperties
+import com.google.firebase.firestore.ListenerRegistration
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.tasks.await
 import java.security.SecureRandom
@@ -383,6 +384,30 @@ class SchoolCloudSyncRepository(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    /**
+     * Subscribes to real-time updates of the school's master timetable.
+     * Caller must invoke remove() on the returned ListenerRegistration on dispose.
+     */
+    fun observeMasterTimetable(
+        rawCode: String,
+        onUpdate: (CloudTimetableRecord) -> Unit,
+        onError: (String) -> Unit = {}
+    ): ListenerRegistration? {
+        val code = normalizeCode(rawCode)
+        if (!isValidCode(code) || auth.currentUser == null) return null
+        return db.collection("school_workspaces").document(code)
+            .collection("master_timetable").document("current")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    onError(err.localizedMessage ?: "Gagal mendengar update cloud")
+                    return@addSnapshotListener
+                }
+                if (snap == null || !snap.exists()) return@addSnapshotListener
+                val rec = snap.toObject(CloudTimetableRecord::class.java) ?: return@addSnapshotListener
+                if (rec.payloadJson.isNotBlank()) onUpdate(rec)
+            }
     }
 
     companion object {
