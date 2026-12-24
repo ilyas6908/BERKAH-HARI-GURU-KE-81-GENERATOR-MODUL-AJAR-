@@ -50,6 +50,7 @@ fun PortalPinPadDialog(
     expectedLength: Int = 6,
     errorText: String? = null,
     onSubmitPin: (String) -> Unit,
+    onForgotPin: (() -> Unit)? = null,
     onDismiss: () -> Unit
 ) {
     var pin by remember(title, isSetupMode) { mutableStateOf("") }
@@ -227,6 +228,17 @@ fun PortalPinPadDialog(
                                 }
                             }
                         }
+                    }
+                }
+                if (!isSetupMode && onForgotPin != null) {
+                    TextButton(
+                        onClick = onForgotPin,
+                        modifier = Modifier.testTag("pin_forgot_btn")
+                    ) {
+                        Text(
+                            "Lupa PIN? Pakai Kode Pemulihan",
+                            style = MaterialTheme.typography.labelMedium
+                        )
                     }
                 }
             }

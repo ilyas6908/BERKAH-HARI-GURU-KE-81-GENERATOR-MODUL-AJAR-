@@ -24,7 +24,11 @@ data class StudentMasterRecord(
     val address: String = "",
     val status: StudentMasterStatus = StudentMasterStatus.AKTIF,
     val mutationNote: String = "",
-    val birthDateIso: String = ""
+    val birthDateIso: String = "",
+    val parentPhone: String = "",
+    val faceTemplateJson: String = "",
+    val faceEnrolledAtMillis: Long = 0L,
+    val faceConsentAccepted: Boolean = false
 )
 
 enum class FinanceType(val label: String) {

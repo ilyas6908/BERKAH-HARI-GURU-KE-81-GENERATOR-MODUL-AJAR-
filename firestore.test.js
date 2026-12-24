@@ -325,3 +325,60 @@ test("Owner-only workspace_sync and invite-code-gated shared_templates rules", a
   );
 });
 
+test("School workspace student_summaries blocks enumeration, validates payload, and enforces owner delete", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore(DATABASE_ID);
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore(DATABASE_ID);
+  const unauthDb = testEnv.unauthenticatedContext().firestore(DATABASE_ID);
+  const now = new Date(Date.now() - 2000);
+  const schoolCode = "SMPN1GND26";
+  const lookupId = "st_1234567890abcdef12345678";
+
+  const summaryPayload = {
+    publisherUid: ALICE_UID,
+    studentName: "Ahmad Fauzan",
+    className: "VIII-A",
+    schoolName: "SMPN 1 Gondang",
+    avgGrade: 88.5,
+    attendancePercent: 95,
+    hadirCount: 19,
+    sakitCount: 1,
+    izinCount: 0,
+    alpaCount: 0,
+    habitPercent: 85,
+    lastCheckInLabel: "2026-12-24 07:02 (Hadir)",
+    gradesSummary: "IPA: 90 | Matematika: 87",
+    updatedAt: now,
+  };
+
+  await assertSucceeds(
+    aliceDb.collection("school_workspaces").doc(schoolCode).collection("student_summaries").doc(lookupId).set(summaryPayload)
+  );
+  // Signed-in parent/school user can fetch by exact hashed lookupId
+  await assertSucceeds(
+    bobDb.collection("school_workspaces").doc(schoolCode).collection("student_summaries").doc(lookupId).get()
+  );
+  // Listing/enumeration is denied
+  await assertFails(
+    bobDb.collection("school_workspaces").doc(schoolCode).collection("student_summaries").get()
+  );
+  // Unauthenticated access denied
+  await assertFails(
+    unauthDb.collection("school_workspaces").doc(schoolCode).collection("student_summaries").doc(lookupId).get()
+  );
+  // Invalid extra field denied
+  await assertFails(
+    aliceDb.collection("school_workspaces").doc(schoolCode).collection("student_summaries").doc("st_badextra12345678").set({
+      ...summaryPayload,
+      facePhotoBase64: "forbidden",
+    })
+  );
+  // Non-owner delete denied, owner delete allowed
+  await assertFails(
+    bobDb.collection("school_workspaces").doc(schoolCode).collection("student_summaries").doc(lookupId).delete()
+  );
+  await assertSucceeds(
+    aliceDb.collection("school_workspaces").doc(schoolCode).collection("student_summaries").doc(lookupId).delete()
+  );
+});
+
+

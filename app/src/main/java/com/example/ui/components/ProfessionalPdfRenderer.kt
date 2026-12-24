@@ -343,7 +343,9 @@ object ProfessionalPdfRenderer {
         pageHeightPts: Int = 842,
         headerTemplate: PdfHeaderTemplate = PdfHeaderTemplate.FORMAL_DINAS,
         teacherSignature: Bitmap? = null,
-        principalSignature: Bitmap? = null
+        principalSignature: Bitmap? = null,
+        qrVerificationPayload: String = "",
+        qrVerificationLabel: String = ""
     ): PdfDocument {
         val pdfDoc = PdfDocument()
         try {
@@ -359,7 +361,9 @@ object ProfessionalPdfRenderer {
                 pageHeightPts = pageHeightPts,
                 headerTemplate = headerTemplate,
                 teacherSignature = teacherSignature,
-                principalSignature = principalSignature
+                principalSignature = principalSignature,
+                qrVerificationPayload = qrVerificationPayload,
+                qrVerificationLabel = qrVerificationLabel
             )
         } catch (e: Exception) {
             pdfDoc.close()
@@ -380,7 +384,9 @@ object ProfessionalPdfRenderer {
         pageHeightPts: Int = 842,
         headerTemplate: PdfHeaderTemplate = PdfHeaderTemplate.FORMAL_DINAS,
         teacherSignature: Bitmap? = null,
-        principalSignature: Bitmap? = null
+        principalSignature: Bitmap? = null,
+        qrVerificationPayload: String = "",
+        qrVerificationLabel: String = ""
     ) {
         val ctx = PageCursor(
             target = target,
@@ -491,6 +497,12 @@ object ProfessionalPdfRenderer {
 
             if (!markdown.contains("Lembar Pengesahan", ignoreCase = true)) {
                 ctx.drawSignatureBlock(profile, teacherSignature, principalSignature)
+            }
+            if (qrVerificationPayload.isNotBlank()) {
+                ctx.drawVerificationQrBlock(
+                    payload = qrVerificationPayload,
+                    label = qrVerificationLabel.ifBlank { "Kode Verifikasi Keaslian Dokumen" }
+                )
             }
             ctx.finishCurrentPage()
     }
@@ -1058,6 +1070,33 @@ object ProfessionalPdfRenderer {
             canvas.drawText("NIP. ${profile.principalNip}", margin, y, kopSubPaint)
             canvas.drawText("NIP. ${profile.nip}", rightColX, y, kopSubPaint)
             y += 12f
+        }
+
+        fun drawVerificationQrBlock(payload: String, label: String) {
+            val qrBmp = QrCodeGenerator.encodeToBitmap(payload, sizePx = 200) ?: return
+            ensureSpace(84f)
+            val boxH = 68f
+            val boxRect = RectF(margin, y, pageWidthPts - margin, y + boxH)
+            val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TEAL_SURFACE }
+            val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = TEAL_BORDER
+                style = Paint.Style.STROKE
+                strokeWidth = 0.8f
+            }
+            canvas.drawRoundRect(boxRect, 6f, 6f, bgPaint)
+            canvas.drawRoundRect(boxRect, 6f, 6f, borderPaint)
+            val qrSize = 56f
+            val qrLeft = pageWidthPts - margin - qrSize - 6f
+            canvas.drawBitmap(
+                qrBmp,
+                null,
+                RectF(qrLeft, y + 6f, qrLeft + qrSize, y + 6f + qrSize),
+                Paint(Paint.FILTER_BITMAP_FLAG)
+            )
+            canvas.drawText("QR VERIFIKASI DOKUMEN RESMI", margin + 10f, y + 20f, kopPaint)
+            canvas.drawText(label.take(64), margin + 10f, y + 35f, kopSubPaint)
+            canvas.drawText(payload.take(72), margin + 10f, y + 50f, kopSubPaint)
+            y += boxH + 10f
         }
 
         private fun drawSignatureFit(bitmap: Bitmap, left: Float, top: Float, maxW: Float, maxH: Float) {

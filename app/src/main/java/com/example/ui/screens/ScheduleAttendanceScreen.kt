@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
@@ -32,7 +33,9 @@ import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TableView
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -64,10 +67,12 @@ import androidx.compose.ui.unit.dp
 import com.example.data.agenda.AgendaEntryType
 import com.example.data.agenda.CalendarDateUtils
 import com.example.data.model.AttendanceEntryItem
+import com.example.data.model.AttendanceParentWhatsApp
 import com.example.data.model.AttendanceReportBuilder
 import com.example.data.model.AttendanceStatus
 import com.example.data.model.DayOfWeekId
 import com.example.data.model.RosterStudent
+import com.example.data.model.StudentMasterRecord
 import com.example.data.model.TeacherProfile
 import com.example.data.model.TeachingScheduleSlot
 import com.example.data.repository.ScheduleAttendanceSnapshot
@@ -86,6 +91,8 @@ fun ScheduleAttendanceScreen(
     schoolLogo: Bitmap?,
     onUpdateSnapshot: (ScheduleAttendanceSnapshot) -> Unit,
     onAddScheduleToAgenda: (dateIso: String, title: String, note: String, type: AgendaEntryType) -> Unit,
+    masterStudents: List<StudentMasterRecord> = emptyList(),
+    onOpenQrFaceAttendance: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -454,6 +461,26 @@ fun ScheduleAttendanceScreen(
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text("Excel Bulanan")
                                 }
+                                Button(
+                                    onClick = onOpenQrFaceAttendance,
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("attendance_open_qr_face_btn")
+                                ) {
+                                    Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Scan Wajah & QR")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        val msg = AttendanceParentWhatsApp.buildBulkDailySummary(selectedDateIso, classFilter, dayEntries, profile)
+                                        AttendanceParentWhatsApp.sendOrShare(context, msg)
+                                    },
+                                    enabled = dayEntries.isNotEmpty(),
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                ) {
+                                    Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Rekap WA Kelas")
+                                }
                                 OutlinedButton(
                                     onClick = {
                                         val md = AttendanceReportBuilder.buildMarkdown(selectedDateIso, classFilter, dayEntries)
@@ -505,7 +532,42 @@ fun ScheduleAttendanceScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(entry.studentName, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                                        Text(entry.className, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        Text(
+                                            buildString {
+                                                append(entry.className)
+                                                if (entry.checkInTime.isNotBlank()) append(" • ${entry.checkInTime} WIB")
+                                                if (entry.verifyMethod.isNotBlank() && entry.verifyMethod != "MANUAL") append(" • ${entry.verifyMethod}")
+                                                if (entry.parentNotified) append(" • WA ✓")
+                                            },
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = if (entry.parentNotified) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            val matched = masterStudents.firstOrNull {
+                                                (entry.nis.isNotBlank() && it.nis == entry.nis) ||
+                                                    it.name.equals(entry.studentName, ignoreCase = true)
+                                            }
+                                            val msg = AttendanceParentWhatsApp.buildDailyReportMessage(
+                                                studentName = entry.studentName,
+                                                nis = entry.nis.ifBlank { matched?.nis.orEmpty().ifBlank { entry.nisn } },
+                                                className = entry.className,
+                                                dateIso = entry.dateIso,
+                                                timeLabel = entry.checkInTime,
+                                                status = entry.status,
+                                                verifyMethod = entry.verifyMethod,
+                                                profile = profile
+                                            )
+                                            AttendanceParentWhatsApp.sendOrShare(context, msg, matched?.parentPhone.orEmpty())
+                                            val updated = snapshot.attendance.map {
+                                                if (it.id == entry.id) it.copy(parentNotified = true) else it
+                                            }
+                                            onUpdateSnapshot(snapshot.copy(attendance = updated))
+                                        },
+                                        modifier = Modifier.size(48.dp)
+                                    ) {
+                                        Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = "Lapor WA ortu", tint = MaterialTheme.colorScheme.primary)
                                     }
                                     IconButton(
                                         onClick = { onUpdateSnapshot(snapshot.copy(attendance = snapshot.attendance.filterNot { it.id == entry.id })) },

@@ -42,6 +42,26 @@ data class SchoolDispositionRecord(
     val createdAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class StudentCloudSummaryRecord(
+    @DocumentId val id: String = "",
+    val publisherUid: String = "",
+    val studentName: String = "",
+    val className: String = "",
+    val schoolName: String = "",
+    val avgGrade: Double = 0.0,
+    val attendancePercent: Long = 100L,
+    val hadirCount: Long = 0L,
+    val sakitCount: Long = 0L,
+    val izinCount: Long = 0L,
+    val alpaCount: Long = 0L,
+    val habitPercent: Long = 0L,
+    val lastCheckInLabel: String = "",
+    val gradesSummary: String = "",
+    val updatedAt: Timestamp? = null
+)
+
 /**
  * Multi-user institution collaboration backed by /school_workspaces/{schoolCode}.
  * Uses unguessable 10-char SecureRandom codes; collection listing is blocked in rules.
@@ -155,6 +175,76 @@ class SchoolCloudSyncRepository(
             val list = snap.documents.mapNotNull { it.toObject(SchoolDispositionRecord::class.java) }
                 .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
             Result.success(list)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun publishStudentSummary(
+        rawCode: String,
+        lookupId: String,
+        studentName: String,
+        className: String,
+        schoolName: String,
+        avgGrade: Double,
+        attendancePercent: Int,
+        hadirCount: Int,
+        sakitCount: Int,
+        izinCount: Int,
+        alpaCount: Int,
+        habitPercent: Int,
+        lastCheckInLabel: String,
+        gradesSummary: String
+    ): Result<Unit> {
+        val code = normalizeCode(rawCode)
+        return try {
+            val uid = requireUid()
+            require(isValidCode(code)) { "Kode lembaga harus 8–12 huruf/angka." }
+            require(lookupId.matches(Regex("^[a-zA-Z0-9_\\-]{8,64}$"))) { "Kunci lookup siswa tidak valid." }
+            val payload = mapOf(
+                "publisherUid" to uid,
+                "studentName" to studentName.trim().take(120),
+                "className" to className.trim().take(40),
+                "schoolName" to schoolName.trim().take(150),
+                "avgGrade" to avgGrade.coerceIn(0.0, 100.0),
+                "attendancePercent" to attendancePercent.toLong().coerceIn(0L, 100L),
+                "hadirCount" to hadirCount.toLong().coerceIn(0L, 10000L),
+                "sakitCount" to sakitCount.toLong().coerceIn(0L, 10000L),
+                "izinCount" to izinCount.toLong().coerceIn(0L, 10000L),
+                "alpaCount" to alpaCount.toLong().coerceIn(0L, 10000L),
+                "habitPercent" to habitPercent.toLong().coerceIn(0L, 100L),
+                "lastCheckInLabel" to lastCheckInLabel.trim().take(80),
+                "gradesSummary" to gradesSummary.trim().take(800),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("school_workspaces").document(code)
+                .collection("student_summaries").document(lookupId).set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchStudentSummary(
+        rawCode: String,
+        lookupId: String
+    ): Result<StudentCloudSummaryRecord> {
+        val code = normalizeCode(rawCode)
+        return try {
+            requireUid()
+            require(isValidCode(code)) { "Kode lembaga harus 8–12 huruf/angka." }
+            val snap = db.collection("school_workspaces").document(code)
+                .collection("student_summaries").document(lookupId).get().await()
+            if (!snap.exists()) {
+                return Result.failure(IllegalArgumentException("Data ringkasan siswa belum disinkronkan oleh sekolah."))
+            }
+            val rec = snap.toObject(StudentCloudSummaryRecord::class.java)
+                ?: return Result.failure(IllegalStateException("Ringkasan siswa tidak dapat dibaca."))
+            Result.success(rec)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

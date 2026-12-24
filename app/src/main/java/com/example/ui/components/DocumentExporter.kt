@@ -308,7 +308,9 @@ object DocumentExporter {
         docTypeLabel: String,
         metadataRows: List<Pair<String, String>>,
         markdown: String,
-        profile: TeacherProfile
+        profile: TeacherProfile,
+        qrVerificationPayload: String = "",
+        qrVerificationLabel: String = ""
     ) {
         val assets = SchoolAssetStore.loadActiveAssetsSync(context, profile.userId)
         val schoolLogo = assets.logo ?: decodeSchoolLogo(context)
@@ -325,7 +327,9 @@ object DocumentExporter {
                 pageHeightPts = heightPts,
                 headerTemplate = assets.headerTemplate,
                 teacherSignature = assets.teacherSignature,
-                principalSignature = assets.principalSignature
+                principalSignature = assets.principalSignature,
+                qrVerificationPayload = qrVerificationPayload,
+                qrVerificationLabel = qrVerificationLabel
             )
         }
     }

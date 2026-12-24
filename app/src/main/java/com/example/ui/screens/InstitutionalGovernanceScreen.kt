@@ -22,7 +22,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockReset
@@ -52,12 +55,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.model.AcademicYearArchiveEntry
 import com.example.data.model.AppPortalRole
+import com.example.data.model.AttendanceEntryItem
+import com.example.data.model.AttendanceStatus
 import com.example.data.model.FinanceType
 import com.example.data.model.GradebookEntry
 import com.example.data.model.GradebookReportBuilder
@@ -67,12 +74,16 @@ import com.example.data.model.RupiahFormatter
 import com.example.data.model.SchoolOpsSnapshot
 import com.example.data.model.StudentMasterRecord
 import com.example.data.model.StudentPortalMatcher
+import com.example.data.model.StudentQrPayload
 import com.example.data.model.TeacherProfile
+import com.example.data.repository.SchoolCloudSyncRepository
 import com.example.ui.components.DocTypeBadge
 import com.example.ui.components.DocumentExporter
 import com.example.ui.components.PortalPinPadDialog
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -95,16 +106,22 @@ fun InstitutionalGovernanceScreen(
     onOpenSchoolOperations: (Int) -> Unit,
     onOpenSupervision: () -> Unit,
     onSwitchPortal: () -> Unit,
+    attendanceEntries: List<AttendanceEntryItem> = emptyList(),
+    schoolCloudRepo: SchoolCloudSyncRepository? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBack() }
     val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
+    val scope = rememberCoroutineScope()
     val isAdmin = role == AppPortalRole.ADMIN
     var selectedTab by remember { mutableIntStateOf(0) }
     var editingPinRole by remember { mutableStateOf<AppPortalRole?>(null) }
     var editingStudentCred by remember { mutableStateOf<StudentMasterRecord?>(null) }
     var showCloseYearDialog by remember { mutableStateOf(false) }
+    var generatedRecoveryCodeOnce by remember { mutableStateOf<String?>(null) }
+    var isSyncingSummaries by remember { mutableStateOf(false) }
 
     val totalIn = remember(schoolOps.financeEntries) {
         schoolOps.financeEntries.filter { it.type == FinanceType.PEMASUKAN }.sumOf { it.amount }
@@ -137,10 +154,53 @@ fun InstitutionalGovernanceScreen(
         )
     }
 
+    generatedRecoveryCodeOnce?.let { code ->
+        AlertDialog(
+            onDismissRequest = { generatedRecoveryCodeOnce = null },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Simpan Kode Pemulihan Darurat") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Catat kode ini di tempat aman! Kode hanya ditampilkan sekali (disimpan sebagai hash SHA-256) untuk mereset PIN jika lupa.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = code,
+                            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(14.dp)
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(code))
+                            Toast.makeText(context, "Kode pemulihan disalin.", Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.ContentCopy, contentDescription = null)
+                        Spacer(Modifier.width(6.dp))
+                        Text("Salin Kode Pemulihan")
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = { generatedRecoveryCodeOnce = null }) { Text("Sudah Disimpan") }
+            }
+        )
+    }
+
     editingStudentCred?.let { st ->
         var nisTxt by remember(st.id) { mutableStateOf(st.nis) }
         var nisnTxt by remember(st.id) { mutableStateOf(st.nisn) }
         var dobTxt by remember(st.id) { mutableStateOf(st.birthDateIso) }
+        var phoneTxt by remember(st.id) { mutableStateOf(st.parentPhone) }
         AlertDialog(
             onDismissRequest = { editingStudentCred = null },
             title = { Text("Kredensial Portal: ${st.name}") },
@@ -157,16 +217,29 @@ fun InstitutionalGovernanceScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
+                    OutlinedTextField(
+                        phoneTxt,
+                        { phoneTxt = it },
+                        label = { Text("No. WA Orang Tua / Wali") },
+                        placeholder = { Text("08xxxxxxxxxx") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             },
             confirmButton = {
                 Button(onClick = {
                     val normDob = StudentPortalMatcher.normalizeDateIso(dobTxt)
                     val updatedList = schoolOps.masterStudents.map {
-                        if (it.id == st.id) it.copy(nis = nisTxt.trim(), nisn = nisnTxt.trim(), birthDateIso = normDob) else it
+                        if (it.id == st.id) it.copy(
+                            nis = nisTxt.trim(),
+                            nisn = nisnTxt.trim(),
+                            birthDateIso = normDob,
+                            parentPhone = phoneTxt.trim()
+                        ) else it
                     }
                     onUpdateSchoolOps(schoolOps.copy(masterStudents = updatedList))
-                    onUpdatePortalSnapshot(portalSnapshot.withAudit(role, "Edit Kredensial Siswa", "Memperbarui NIS/Tgl Lahir ${st.name}."))
+                    onUpdatePortalSnapshot(portalSnapshot.withAudit(role, "Edit Kredensial Siswa", "Memperbarui NIS/Tgl Lahir/WA ${st.name}."))
                     editingStudentCred = null
                     Toast.makeText(context, "Kredensial ${st.name} disimpan.", Toast.LENGTH_SHORT).show()
                 }) { Text("Simpan") }
@@ -346,6 +419,108 @@ fun InstitutionalGovernanceScreen(
                         }
                     }
                     item {
+                        Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)), modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Filled.Face, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Text("Kebijakan Wajah, Pemulihan & Cloud Ortu", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                }
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Text("Wajib verifikasi wajah saat siswa masuk Portal Siswa", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                    Switch(
+                                        checked = portalSnapshot.requireFaceForStudentPortal,
+                                        onCheckedChange = { checked ->
+                                            onUpdatePortalSnapshot(portalSnapshot.copy(requireFaceForStudentPortal = checked))
+                                        }
+                                    )
+                                }
+                                Button(
+                                    onClick = {
+                                        val (rawCode, pair) = PortalPinSecurity.createRecoveryPair()
+                                        val next = portalSnapshot
+                                            .copy(recoverySaltHex = pair.first, recoveryCodeHashHex = pair.second)
+                                            .withAudit(role, "Buat Kode Pemulihan", "Kode pemulihan darurat Admin diperbarui.")
+                                        onUpdatePortalSnapshot(next)
+                                        generatedRecoveryCodeOnce = rawCode
+                                    },
+                                    modifier = Modifier.fillMaxWidth().testTag("generate_recovery_code_btn")
+                                ) {
+                                    Icon(Icons.Filled.LockReset, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(if (portalSnapshot.hasRecoveryCode) "Perbarui Kode Pemulihan Darurat" else "Buat Kode Pemulihan Darurat")
+                                }
+                                if (schoolCloudRepo != null && schoolOps.linkedSchoolCode.isNotBlank()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            if (isSyncingSummaries) return@OutlinedButton
+                                            val targets = schoolOps.masterStudents.filter {
+                                                (it.nis.isNotBlank() || it.nisn.isNotBlank()) && it.birthDateIso.isNotBlank()
+                                            }
+                                            if (targets.isEmpty()) {
+                                                Toast.makeText(context, "Lengkapi NIS/NISN & Tanggal Lahir siswa terlebih dahulu.", Toast.LENGTH_SHORT).show()
+                                                return@OutlinedButton
+                                            }
+                                            isSyncingSummaries = true
+                                            scope.launch {
+                                                var okCount = 0
+                                                targets.forEach { st ->
+                                                    val myGrades = gradeEntries.filter {
+                                                        (st.nisn.isNotBlank() && it.nisn == st.nisn) || it.studentName.equals(st.name, ignoreCase = true)
+                                                    }
+                                                    val myAtt = attendanceEntries.filter {
+                                                        (st.nis.isNotBlank() && it.nis == st.nis) || (st.nisn.isNotBlank() && it.nisn == st.nisn) || it.studentName.equals(st.name, ignoreCase = true)
+                                                    }
+                                                    val hadir = myAtt.count { it.status == AttendanceStatus.HADIR }
+                                                    val sakit = myAtt.count { it.status == AttendanceStatus.SAKIT }
+                                                    val izin = myAtt.count { it.status == AttendanceStatus.IZIN }
+                                                    val alpa = myAtt.count { it.status == AttendanceStatus.ALPA }
+                                                    val attPct = if (myAtt.isEmpty()) 100 else (hadir * 100) / myAtt.size
+                                                    val avg = if (myGrades.isEmpty()) 0.0 else myGrades.map { it.finalScore() }.average()
+                                                    val lastAtt = myAtt.maxByOrNull { "${it.dateIso} ${it.checkInTime}" }
+                                                    val lookupId = StudentQrPayload.buildCloudLookupId(
+                                                        schoolOps.linkedSchoolCode,
+                                                        st.nis.ifBlank { st.nisn },
+                                                        st.birthDateIso
+                                                    )
+                                                    val res = schoolCloudRepo.publishStudentSummary(
+                                                        rawCode = schoolOps.linkedSchoolCode,
+                                                        lookupId = lookupId,
+                                                        studentName = st.name,
+                                                        className = st.className,
+                                                        schoolName = profile.schoolName,
+                                                        avgGrade = avg,
+                                                        attendancePercent = attPct,
+                                                        hadirCount = hadir,
+                                                        sakitCount = sakit,
+                                                        izinCount = izin,
+                                                        alpaCount = alpa,
+                                                        habitPercent = 0,
+                                                        lastCheckInLabel = lastAtt?.let { "${it.dateIso} ${it.checkInTime} (${it.status.label})" }.orEmpty(),
+                                                        gradesSummary = myGrades.take(8).joinToString(" | ") { "${it.subject}: ${GradebookReportBuilder.formatNum(it.finalScore())}" }
+                                                    )
+                                                    if (res.isSuccess) okCount++
+                                                }
+                                                isSyncingSummaries = false
+                                                onUpdatePortalSnapshot(portalSnapshot.withAudit(role, "Sinkron Cloud Siswa", "$okCount/${targets.size} ringkasan siswa disinkron ke ${schoolOps.linkedSchoolCode}."))
+                                                Toast.makeText(context, "$okCount/${targets.size} ringkasan siswa disinkron ke Cloud Lembaga.", Toast.LENGTH_LONG).show()
+                                            }
+                                        },
+                                        enabled = !isSyncingSummaries,
+                                        modifier = Modifier.fillMaxWidth().testTag("sync_student_summaries_btn")
+                                    ) {
+                                        Icon(Icons.Filled.CloudUpload, contentDescription = null)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(if (isSyncingSummaries) "Menyinkronkan..." else "Sinkron Ringkasan Siswa ke Cloud (${schoolOps.linkedSchoolCode})")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
                         Text("Kredensial Portal Siswa / Orang Tua (NIS + Tanggal Lahir)", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                     }
                     if (schoolOps.masterStudents.isEmpty()) {
@@ -409,13 +584,16 @@ fun InstitutionalGovernanceScreen(
                                         appendLine("- **Total Data Nilai**: ${arc.totalGrades}")
                                         appendLine("- **Saldo Akhir Kas BOS/Komite**: ${RupiahFormatter.format(arc.financeBalance)}")
                                     }
+                                    val qrPayload = "SIMSEKOLAH|ARSIP:${arc.verificationCode}|TA:${arc.academicYear}|NPSN:${profile.schoolNpsn}"
                                     DocumentExporter.printMarkdownDocumentPdf(
                                         context = context,
                                         title = "Berita Acara Tutup Tahun ${arc.academicYear}",
                                         docTypeLabel = "Arsip Lembaga (${arc.verificationCode})",
                                         metadataRows = listOf("Kode Verifikasi" to arc.verificationCode, "Sekolah" to arc.schoolName),
                                         markdown = md,
-                                        profile = profile
+                                        profile = profile,
+                                        qrVerificationPayload = qrPayload,
+                                        qrVerificationLabel = "Verifikasi Arsip Resmi: ${arc.verificationCode}"
                                     )
                                 }) {
                                     Icon(Icons.Filled.PictureAsPdf, contentDescription = "Cetak PDF Arsip")

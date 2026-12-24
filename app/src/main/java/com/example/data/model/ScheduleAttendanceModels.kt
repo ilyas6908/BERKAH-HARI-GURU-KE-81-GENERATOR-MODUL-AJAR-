@@ -46,7 +46,11 @@ data class AttendanceEntryItem(
     val nisn: String = "",
     val className: String = "Kelas 7A",
     val status: AttendanceStatus = AttendanceStatus.HADIR,
-    val note: String = ""
+    val note: String = "",
+    val nis: String = "",
+    val checkInTime: String = "",
+    val verifyMethod: String = "MANUAL",
+    val parentNotified: Boolean = false
 )
 
 data class AttendanceMonthlySummary(

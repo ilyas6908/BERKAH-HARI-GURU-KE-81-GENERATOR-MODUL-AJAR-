@@ -153,6 +153,7 @@ import com.example.ui.screens.ScheduleAttendanceScreen
 import com.example.ui.screens.SchoolOperationsScreen
 import com.example.ui.screens.SchoolStaffAndTuScreen
 import com.example.ui.screens.SevenHabitsJournalScreen
+import com.example.ui.screens.StudentQrFaceAttendanceScreen
 import com.example.ui.screens.StudentRosterScreen
 import com.example.ui.theme.AjarMerdekaTheme
 import com.example.ui.viewmodel.UiState
@@ -308,6 +309,9 @@ private fun AuthenticatedAppShell(
     var showHomeSlidesDialog by remember { mutableStateOf(false) }
     var showHomeSupervisionDialog by remember { mutableStateOf(false) }
 
+    var handledLaunchPortal by remember(currentUserId) { mutableStateOf(false) }
+    var pendingLaunchPortal by remember(currentUserId) { mutableStateOf(false) }
+
     LaunchedEffect(currentUserId) {
         agendaItems = agendaStore.loadItems(currentUserId)
         teacherPhoto = teacherPhotoStore.loadPhoto(currentUserId)
@@ -323,7 +327,12 @@ private fun AuthenticatedAppShell(
         schoolStaffSnapshot = schoolStaffStore.load(currentUserId)
         schoolOpsSnapshot = schoolOpsStore.load(currentUserId)
         ljkSnapshot = ljkStore.load(currentUserId)
-        portalSnapshot = portalAccessStore.load(currentUserId)
+        val loadedPortal = portalAccessStore.load(currentUserId)
+        portalSnapshot = loadedPortal
+        if (loadedPortal.showPortalOnLaunch && !handledLaunchPortal) {
+            handledLaunchPortal = true
+            pendingLaunchPortal = true
+        }
     }
 
     val viewModel: MainViewModel = viewModel(
@@ -523,6 +532,15 @@ private fun AuthenticatedAppShell(
             }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    LaunchedEffect(pendingLaunchPortal) {
+        if (pendingLaunchPortal) {
+            pendingLaunchPortal = false
+            navController.navigate("portal_hub") {
+                launchSingleTop = true
+            }
         }
     }
 
@@ -745,7 +763,8 @@ private fun AuthenticatedAppShell(
                                     scope.launch { portalAccessStore.save(currentUserId, next) }
                                     navigateToTab("governance")
                                 }
-                            }
+                            },
+                            onOpenQrFaceAttendance = { navigateToTab("student_qr_face_attendance") }
                         )
                     }
 
@@ -883,6 +902,27 @@ private fun AuthenticatedAppShell(
                                 val updated = agendaItems + newItem
                                 agendaItems = updated
                                 scope.launch { agendaStore.saveItems(currentUserId, updated) }
+                            },
+                            masterStudents = schoolOpsSnapshot.masterStudents,
+                            onOpenQrFaceAttendance = { navigateToTab("student_qr_face_attendance") },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("student_qr_face_attendance") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        StudentQrFaceAttendanceScreen(
+                            schoolOps = schoolOpsSnapshot,
+                            scheduleSnapshot = scheduleSnapshot,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onUpdateSchoolOps = { next ->
+                                schoolOpsSnapshot = next
+                                scope.launch { schoolOpsStore.save(currentUserId, next) }
+                            },
+                            onUpdateScheduleSnapshot = { next ->
+                                scheduleSnapshot = next
+                                scope.launch { scheduleStore.save(currentUserId, next) }
                             },
                             onBack = { navController.popBackStack() }
                         )
@@ -1364,6 +1404,8 @@ private fun AuthenticatedAppShell(
                             },
                             onOpenSupervision = { showHomeSupervisionDialog = true },
                             onSwitchPortal = { navigateToTab("portal_hub") },
+                            attendanceEntries = scheduleSnapshot.attendance,
+                            schoolCloudRepo = schoolCloudRepo,
                             onBack = { navController.popBackStack() }
                         )
                     }

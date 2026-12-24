@@ -120,8 +120,23 @@ object IdCardBatchPdfExporter {
                 canvas.drawText(card.roleOrClass.take(28), infoX, top + 86f, textBody)
                 canvas.drawText(card.extraLine.take(30), infoX, top + 99f, textFoot)
 
-                // Deterministic identity matrix code (bottom-right)
-                drawIdentityMatrix(canvas, "${card.idValue}|${card.fullName}|${profile.schoolNpsn}", left + cardW - 58f, top + cardH - 58f, 46f, darkPaint)
+                // Real scannable QR code (bottom-right)
+                val qrSeed = if (card.isStaff) {
+                    "SIMSEKOLAH|GTK:${card.idValue.ifBlank { "-" }}|NAMA:${card.fullName}|UNIT:${card.roleOrClass}|NPSN:${profile.schoolNpsn}"
+                } else {
+                    "SIMSEKOLAH|NIS:${card.idValue.ifBlank { "-" }}|NAMA:${card.fullName}|KELAS:${card.roleOrClass}|NPSN:${profile.schoolNpsn}"
+                }
+                val qrBmp = QrCodeGenerator.encodeToBitmap(qrSeed, sizePx = 192)
+                if (qrBmp != null) {
+                    canvas.drawBitmap(
+                        qrBmp,
+                        null,
+                        RectF(left + cardW - 58f, top + cardH - 58f, left + cardW - 10f, top + cardH - 10f),
+                        Paint(Paint.FILTER_BITMAP_FLAG)
+                    )
+                } else {
+                    drawIdentityMatrix(canvas, qrSeed, left + cardW - 58f, top + cardH - 58f, 46f, darkPaint)
+                }
 
                 // Footer strip
                 canvas.drawText("Berlaku TA ${profile.academicYear}", left + 10f, top + cardH - 22f, textFoot)

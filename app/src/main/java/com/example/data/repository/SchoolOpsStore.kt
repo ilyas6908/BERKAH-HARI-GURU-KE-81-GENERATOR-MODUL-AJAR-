@@ -44,6 +44,10 @@ class SchoolOpsStore(private val rootFilesDir: File) {
                         put("originSchool", m.originSchool); put("parentName", m.parentName); put("address", m.address)
                         put("status", m.status.name); put("mutationNote", m.mutationNote)
                         put("birthDateIso", m.birthDateIso)
+                        put("parentPhone", m.parentPhone)
+                        put("faceTemplateJson", m.faceTemplateJson)
+                        put("faceEnrolledAtMillis", m.faceEnrolledAtMillis)
+                        put("faceConsentAccepted", m.faceConsentAccepted)
                     })
                 }
             }
@@ -97,7 +101,11 @@ class SchoolOpsStore(private val rootFilesDir: File) {
                             address = o.optString("address").take(160),
                             status = st,
                             mutationNote = o.optString("mutationNote").take(160),
-                            birthDateIso = o.optString("birthDateIso").take(20)
+                            birthDateIso = o.optString("birthDateIso").take(20),
+                            parentPhone = o.optString("parentPhone").take(24),
+                            faceTemplateJson = o.optString("faceTemplateJson").take(2000),
+                            faceEnrolledAtMillis = o.optLong("faceEnrolledAtMillis", 0L),
+                            faceConsentAccepted = o.optBoolean("faceConsentAccepted", false)
                         )
                     )
                 }

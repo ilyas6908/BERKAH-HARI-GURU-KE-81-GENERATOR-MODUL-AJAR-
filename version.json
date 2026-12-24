@@ -1,9 +1,15 @@
 {
-  "version": "2.0.0",
-  "build": 16,
-  "releasedAt": "2026-12-23",
-  "notes": "SIM Sekolah v2.0.0: Nama dinamis SIM [Nama Sekolah], footer Developed by Ilyas Auliya Alqarany @tahun berjalan, 5 Portal (Admin, Kepala Sekolah, TAS/TU, Guru, Siswa/Orang Tua) dengan PIN SHA-256 & login NIS/Tanggal Lahir, Audit Log, serta Tutup Tahun Pelajaran.",
+  "version": "2.1.0",
+  "build": 17,
+  "releasedAt": "2026-12-24",
+  "notes": "SIM Sekolah v2.1.0: Absensi Wajah & QR Code (Nama+NIS) + Lapor WA Ortu 1-klik, Gerbang Verifikasi Wajah di Portal Siswa, QR Verifikasi PDF, Kode Pemulihan Admin, Sinkron Cloud Siswa, dan Katalog Lengkap 26+ Menu di Web/GitHub Pages.",
   "history": [
+    {
+      "version": "2.1.0",
+      "build": 17,
+      "date": "2026-12-24",
+      "notes": "Absensi Siswa Wajah (ML Kit) & QR Code (ZXing Nama+NIS) dengan CameraX, Verifikasi Wajah di Portal Siswa, Lapor Kehadiran WA Orang Tua 1-Klik, PDF Kartu QR Batch 2x4 A4, QR Verifikasi pada Berita Acara & Laporan Ortu, Kode Pemulihan Darurat Admin, Sinkron Ringkasan Siswa ke Cloud Lembaga, dan Katalog Lengkap 26+ Menu di halaman web GitHub Pages."
+    },
     {
       "version": "2.0.0",
       "build": 16,

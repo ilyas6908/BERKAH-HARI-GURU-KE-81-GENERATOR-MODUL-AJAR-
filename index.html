@@ -1507,6 +1507,250 @@
       .devices-grid { grid-template-columns: 1fr; }
       .school-form-grid { grid-template-columns: 1fr; }
     }
+    /* === SIM Sekolah v2.1.0: 5-Role Portal Hub & Full 26+ Menu Catalog === */
+    .portal-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-top: 16px;
+    }
+    .portal-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+      text-align: left;
+      color: var(--text);
+    }
+    .portal-card:hover {
+      transform: translateY(-3px);
+      border-color: var(--accent);
+      box-shadow: 0 12px 26px rgba(15, 23, 42, 0.16);
+    }
+    .portal-card.is-active {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.25);
+    }
+    .portal-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .portal-icon {
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 1.25rem;
+      background: rgba(20, 184, 166, 0.14);
+    }
+    .portal-lock-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.16);
+      color: #f59e0b;
+    }
+    .portal-lock-badge.open {
+      background: rgba(16, 185, 129, 0.16);
+      color: #10b981;
+    }
+    .portal-card h3 {
+      font-size: 0.98rem;
+      font-weight: 800;
+      margin: 0;
+    }
+    .portal-card p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin: 0;
+    }
+    .menu-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin: 14px 0 18px;
+    }
+    .menu-search-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .menu-search-input {
+      flex: 1 1 260px;
+      min-height: 44px;
+    }
+    .menu-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .menu-tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .menu-tab-btn:hover {
+      border-color: var(--accent);
+      color: var(--text);
+    }
+    .menu-tab-btn.is-active {
+      background: linear-gradient(135deg, #0ea5e9, #14b8a6);
+      border-color: transparent;
+      color: #fff;
+    }
+    .all-menus-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 14px;
+    }
+    .menu-item-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 15px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+    .menu-item-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--accent);
+    }
+    .menu-item-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .menu-item-ico {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      display: grid;
+      place-items: center;
+      font-size: 1.15rem;
+      background: rgba(14, 165, 233, 0.14);
+      flex-shrink: 0;
+    }
+    .menu-item-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: rgba(20, 184, 166, 0.14);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .menu-item-badge.new {
+      background: rgba(244, 63, 94, 0.16);
+      color: #fb7185;
+    }
+    .menu-item-card h3 {
+      font-size: 0.94rem;
+      font-weight: 800;
+      margin: 0;
+      line-height: 1.3;
+    }
+    .menu-item-cat {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .menu-item-card p {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.45;
+      margin: 0;
+      flex: 1;
+    }
+    .menu-item-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin-top: 4px;
+    }
+    .menu-item-btn {
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--accent);
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .menu-item-btn:hover {
+      background: rgba(20, 184, 166, 0.12);
+      border-color: var(--accent);
+    }
+    .menu-empty {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 28px;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 16px;
+    }
+    .pin-pad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 240px;
+      margin: 10px auto 6px;
+    }
+    .pin-key-btn {
+      height: 52px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-alt, rgba(148, 163, 184, 0.12));
+      color: var(--text);
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .pin-key-btn:hover { border-color: var(--accent); }
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      margin: 10px 0 4px;
+    }
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: transparent;
+    }
+    .pin-dot.filled {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
   </style>
 </head>
 <body>
@@ -1520,9 +1764,10 @@
         </div>
       </a>
       <div class="topbar-actions">
-        <a class="nav-link" href="#statistik">Statistik</a>
+        <a class="nav-link" href="#portal-akses">Portal</a>
+        <a class="nav-link" href="#semua-menu">Semua Menu</a>
+        <a class="nav-link" href="ujian.html">Ujian CBT</a>
         <a class="nav-link" href="#agenda">Agenda</a>
-        <a class="nav-link" href="#fitur">Fitur</a>
         <a class="nav-link" href="#instal">Instal</a>
         <button id="openSchoolModalBtn" class="school-chip-btn" type="button" aria-label="Atur identitas sekolah dan guru">
           Atur Sekolah
@@ -1575,12 +1820,42 @@
             untuk <strong id="heroSchoolText">semua sekolah di Indonesia (Multi-Sekolah)</strong>. Kelola RPP+, LKPD Pro+, Kokurikuler Lintas Disiplin (7 Kebiasaan Anak Indonesia Hebat), Koding &amp; Kecerdasan Artifisial (KKA), ekspor PDF/Word berkop sekolah, dan agenda harian.
           </p>
           <div class="hero-cta-row">
-            <button id="installHeroBtn" type="button" class="btn-primary">Instal di Perangkat Ini</button>
-            <button id="heroSchoolBtn" type="button" class="btn-secondary">Atur Identitas Sekolah</button>
-            <a href="#agenda" class="btn-secondary">Buka Kalender &amp; Agenda</a>
+            <a href="#semua-menu" class="btn-primary">Jelajahi Semua Menu (27)</a>
+            <a href="#portal-akses" class="btn-secondary">Pilih Portal 5 Peran</a>
+            <a href="ujian.html" class="btn-secondary">Portal Ujian CBT</a>
+            <button id="installHeroBtn" type="button" class="btn-secondary">Instal App</button>
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- 5-Role Institutional Portal Access Hub -->
+    <section id="portal-akses">
+      <div class="section-head">
+        <div class="section-kicker">Pusat Akses Lembaga • GTK, TAS &amp; Orang Tua</div>
+        <h2 class="section-title">Pilih Portal Sesuai Peran Anda</h2>
+        <p class="section-sub">Akses terpisah dengan PIN keamanan SHA-256 (Admin, Kepala Sekolah, TAS/TU, Guru) dan login NIS/NISN + Tanggal Lahir untuk Siswa/Orang Tua. <strong id="activePortalBadgeText">Portal Aktif: Guru</strong></p>
+      </div>
+      <div id="portalCardsGrid" class="portal-grid"></div>
+    </section>
+
+    <!-- COMPLETE MENU CATALOG (ALL 27 MODULES) -->
+    <section id="semua-menu">
+      <div class="section-head">
+        <div class="section-kicker">Katalog Lengkap • v2.1.0 Build 17</div>
+        <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah</h2>
+        <p class="section-sub">Seluruh menu aplikasi Android &amp; Web SIM Sekolah — mulai dari Portal Lembaga, Absensi Wajah &amp; QR Code, Perangkat Ajar AI, Koreksi LJK, CBT, Analisis Butir &amp; Remedial, hingga Tata Usaha &amp; Keuangan BOS.</p>
+      </div>
+
+      <div class="menu-controls">
+        <div class="menu-search-row">
+          <input id="menuSearchInput" class="input menu-search-input" type="search" placeholder="Cari menu... (mis: LJK, Wajah, QR, BOS, GTK, RPP, CBT, Remedial)" aria-label="Cari menu SIM Sekolah" />
+          <span id="menuCountLabel" style="font-size:0.84rem;color:var(--text-muted);font-weight:700;">Menampilkan 27 menu</span>
+        </div>
+        <div id="menuCategoryTabs" class="menu-tabs" role="tablist" aria-label="Filter kategori menu"></div>
+      </div>
+
+      <div id="allMenusGrid" class="all-menus-grid"></div>
     </section>
 
     <!-- Statistics Section -->
@@ -1593,9 +1868,9 @@
 
       <div class="stats-grid">
         <div class="stat-card">
-          <div class="stat-label">Modul Generator</div>
-          <div class="stat-value">7</div>
-          <div class="stat-note">CP/ATP, RPP+, LKPD, Asesmen, Prosem, Kokurikuler, Jurnal</div>
+          <div class="stat-label">Total Menu Aktif</div>
+          <div class="stat-value">27</div>
+          <div class="stat-note">Portal 5 Peran, Absensi Wajah &amp; QR, AI, LJK, CBT, GTK &amp; TU</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Agenda Tercatat</div>
@@ -1897,6 +2172,50 @@
     </div>
   </div>
 
+  <!-- Portal PIN & Student Login Modal -->
+  <div id="portalModalBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="portalModalTitle">
+    <div class="install-modal" style="max-width:440px;">
+      <div class="install-modal-head">
+        <h3 id="portalModalTitle">Masuk Portal</h3>
+        <button id="portalModalClose" class="wa-close-btn" type="button" aria-label="Tutup login portal">&times;</button>
+      </div>
+      <p id="portalModalDesc" style="font-size:0.84rem;color:var(--text-muted);margin-bottom:8px;"></p>
+      <div id="portalPinArea" style="display:none;">
+        <div id="portalPinDots" class="pin-dots"></div>
+        <div id="portalPinError" style="font-size:0.78rem;color:#fb7185;text-align:center;min-height:18px;"></div>
+        <div id="portalPinPad" class="pin-pad-grid"></div>
+        <button id="portalPinResetBtn" type="button" class="btn-secondary" style="width:100%;margin-top:8px;padding:9px 12px;font-size:0.8rem;">Atur / Reset PIN Portal Ini</button>
+      </div>
+      <form id="portalStudentForm" style="display:none;flex-direction:column;gap:10px;">
+        <div>
+          <label for="stuNisInput" style="font-size:0.8rem;font-weight:700;">NIS / NISN Siswa</label>
+          <input id="stuNisInput" class="input" type="text" placeholder="Contoh: 2401001" required />
+        </div>
+        <div>
+          <label for="stuDobInput" style="font-size:0.8rem;font-weight:700;">Tanggal Lahir (HH-BB-TTTT)</label>
+          <input id="stuDobInput" class="input" type="text" placeholder="Contoh: 15-08-2012" required />
+        </div>
+        <p style="font-size:0.75rem;color:var(--text-muted);margin:0;">Pada aplikasi Android, setelah login NIS &amp; Tanggal Lahir akan dilanjutkan Verifikasi Wajah Siswa (ML Kit) atau opsi masuk sebagai Orang Tua.</p>
+        <button type="submit" class="btn-primary" style="width:100%;justify-content:center;">Buka Ringkasan Siswa</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Module Detail Modal -->
+  <div id="menuDetailBackdrop" class="install-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="menuDetailTitle">
+    <div class="install-modal" style="max-width:480px;">
+      <div class="install-modal-head">
+        <h3 id="menuDetailTitle">Detail Menu</h3>
+        <button id="menuDetailClose" class="wa-close-btn" type="button" aria-label="Tutup detail menu">&times;</button>
+      </div>
+      <div id="menuDetailBody" style="font-size:0.88rem;color:var(--text-muted);line-height:1.55;"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;">
+        <a id="menuDetailActionBtn" href="#portal-akses" class="btn-primary" style="flex:1;justify-content:center;">Buka Fitur</a>
+        <button id="menuDetailDoneBtn" type="button" class="btn-secondary">Tutup</button>
+      </div>
+    </div>
+  </div>
+
   <footer>
     <div class="container">
       <p><strong id="footerAttribution">Developed by Ilyas Auliya Alqarany @2026</strong></p>
@@ -1904,7 +2223,7 @@
       <p id="footerTeacherLine">Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.</p>
       <p>
         <button id="checkUpdateFooterBtn" class="version-pill-btn" type="button" aria-label="Cek pembaruan aplikasi">
-          Seri Versi <span id="footerVersionLabel">v2.0.0 • Build 16</span> • Cek Update
+          Seri Versi <span id="footerVersionLabel">v2.1.0 • Build 17</span> • Cek Update
         </button>
       </p>
     </div>
@@ -2729,7 +3048,7 @@
             : "Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.";
         }
 
-        const waSeriesLabel = "v2.0.0 • Build 16";
+        const waSeriesLabel = "v2.1.0 • Build 17";
         const waMsg = "Halo Admin SIM Sekolah (08315882350) [" + waSeriesLabel + "]" + (hasSchool ? " dari " + schoolName : "") + ", saya ingin bertanya.";
         const waUrl = "https://wa.me/628315882350?text=" + encodeURIComponent(waMsg);
         const waAdminChipLink = document.getElementById("waAdminChipLink");
@@ -2865,8 +3184,8 @@
       applySchoolIdentity(loadSchoolIdentity());
 
       // 9. App Version Series & Update Toast / Notification
-      const APP_VERSION = "2.0.0";
-      const APP_BUILD = 16;
+      const APP_VERSION = "2.1.0";
+      const APP_BUILD = 17;
       const LAST_VERSION_KEY = "ajarmerdeka_last_seen_version_v1";
       const LAST_BUILD_KEY = "ajarmerdeka_last_seen_build_v1";
       const APP_SERIES_LABEL = "v" + APP_VERSION + " • Build " + APP_BUILD;
@@ -3057,6 +3376,354 @@
       if (location.protocol === "https:" || location.protocol === "http:") {
         setTimeout(function () { checkVersionJson(false); }, 1800);
       }
+
+      // 10. All 27 SIM Sekolah Menus Catalog + Interactive 5-Role Portal Hub
+      const PORTAL_STORAGE_KEY = "simsekolah_web_portal_v2";
+      const PORTALS = [
+        { id: "ADMIN", icon: "🛡️", title: "Portal Admin Lembaga", shortLabel: "Admin", desc: "Kelola PIN 5 portal, Kode Pemulihan Darurat, audit log, identitas sekolah & tutup tahun pelajaran.", requiresPin: true, filterCat: "Portal & Tata Kelola" },
+        { id: "KEPALA_SEKOLAH", icon: "🎓", title: "Portal Kepala Sekolah", shortLabel: "Kepsek", desc: "Dasbor eksekutif GTK, siswa, kas BOS, ketuntasan nilai, supervisi PDF & arsip bertanda QR.", requiresPin: true, filterCat: "Portal & Tata Kelola" },
+        { id: "TAS", icon: "🗂️", title: "Portal TAS / Tata Usaha", shortLabel: "TAS / TU", desc: "Direktori GTK, Buku Induk, surat menyurat TU, sarpras, kas BOS, presensi GTK & cetak kartu QR.", requiresPin: true, filterCat: "Operasional & TU" },
+        { id: "GURU", icon: "📘", title: "Portal Guru & Wali Kelas", shortLabel: "Guru", desc: "RPP+, LKPD, buku nilai, katrol, koreksi LJK, CBT, analisis butir/remedial & absensi wajah/QR.", requiresPin: false, filterCat: "Pembelajaran & AI" },
+        { id: "SISWA_ORTU", icon: "👨‍👩‍👧", title: "Portal Siswa & Orang Tua", shortLabel: "Siswa / Ortu", desc: "Laporan nilai, kehadiran, 7 Kebiasaan & kontrol belajar (Login NIS + Tgl Lahir + Verifikasi Wajah).", requiresPin: false, studentLogin: true, filterCat: "Absensi Wajah & QR" }
+      ];
+
+      const MENU_CATEGORIES = [
+        "Semua",
+        "Portal & Tata Kelola",
+        "Absensi Wajah & QR",
+        "Pembelajaran & AI",
+        "Asesmen, LJK & CBT",
+        "Kesiswaan & Wali",
+        "Operasional & TU"
+      ];
+
+      const ALL_MENUS = [
+        { icon: "🛡️", name: "Pusat Akses 5 Portal", cat: "Portal & Tata Kelola", badge: "v2.1", isNew: false, desc: "Akses terpisah Admin, Kepala Sekolah, TAS/TU, Guru & Siswa/Ortu dengan PIN SHA-256 + Kode Pemulihan Darurat.", role: "ADMIN", href: "#portal-akses" },
+        { icon: "📊", name: "Dasbor Eksekutif & Tutup Tahun", cat: "Portal & Tata Kelola", badge: "QR PDF", isNew: true, desc: "KPI lembaga real-time, Audit Log aktivitas, dan penguncian Arsip Tutup Tahun Pelajaran ber-QR Code verifikasi.", role: "KEPALA_SEKOLAH", href: "#portal-akses" },
+        { icon: "🏛️", name: "Profil Identitas & Kop Sekolah", cat: "Portal & Tata Kelola", badge: "Multi-Sekolah", isNew: false, desc: "Branding dinamis SIM [Nama Sekolah], logo, tanda tangan Guru & Kepsek serta 3 template kop surat resmi.", role: "ADMIN", action: "school" },
+        { icon: "📷", name: "Absensi Wajah & QR Code", cat: "Absensi Wajah & QR", badge: "BARU", isNew: true, desc: "Scan live CameraX + ML Kit Face Detection & QR Code (Nama+NIS), gerbang verifikasi wajah Portal Siswa & lapor WA Ortu 1-klik.", role: "GURU", info: "Tersedia penuh di Aplikasi Android (CameraX + ML Kit Face & Barcode Scanning). Menyimpan rasio titik wajah lokal dengan persetujuan tanpa mengunggah foto." },
+        { icon: "🪪", name: "Cetak Batch Kartu QR (2×4 A4)", cat: "Absensi Wajah & QR", badge: "ZXing QR", isNew: true, desc: "Cetak massal Kartu Pelajar & Kartu Pegawai PDF A4 dengan QR Code scannable standar ISO berisi Nama + NIS.", role: "TAS", info: "Gunakan menu Absensi Wajah & QR → tab Kartu QR pada Aplikasi Android untuk mencetak batch PDF 2×4 A4 dan mengirim kartu akses lewat WA." },
+        { icon: "💬", name: "Notifikasi WA Orang Tua & Rekap", cat: "Absensi Wajah & QR", badge: "1-Klik WA", isNew: true, desc: "Kirim laporan kehadiran instan, status metode absen (QR/Wajah), rekap kelas harian & kartu akses siswa ke WhatsApp orang tua.", role: "GURU", info: "Tersedia pada layar Absensi Wajah & QR serta Jadwal & Presensi Harian di Aplikasi Android." },
+        { icon: "📅", name: "Jadwal Mengajar & Presensi Harian", cat: "Absensi Wajah & QR", badge: "Excel", isNew: false, desc: "Jadwal Senin–Sabtu, pengingat agenda kalender, presensi H/I/S/A terhubung ke Scan Wajah & QR, dan ekspor Excel bulanan.", role: "GURU", href: "#agenda" },
+        { icon: "🧠", name: "Studio AI Deep Learning", cat: "Pembelajaran & AI", badge: "AI", isNew: false, desc: "Asisten penyusun perangkat ajar, perbaikan bahasa, dikte suara guru & penyesuaian diferensiasi siswa.", role: "GURU" },
+        { icon: "📘", name: "Modul Ajar / RPP+ Deep Learning", cat: "Pembelajaran & AI", badge: "PDF/Word", isNew: false, desc: "RPP+ Memahami–Mengaplikasi–Merefleksi, 8 Dimensi Profil Lulusan, dan rubrik KKTP siap cetak PDF/DOCX.", role: "GURU" },
+        { icon: "⚡", name: "Generator Cepat 7 Perangkat Ajar", cat: "Pembelajaran & AI", badge: "7 Modul", isNew: false, desc: "Generate CP/ATP, RPP+, LKPD Pro+, Asesmen, Prosem, Kokurikuler & Jurnal dalam sekali proses.", role: "GURU" },
+        { icon: "📖", name: "Bank CP BSKAP 046/2025", cat: "Pembelajaran & AI", badge: "Offline", isNew: false, desc: "Referensi Capaian Pembelajaran resmi lintas jenjang & fase siap dipakai offline tanpa kuota.", role: "GURU" },
+        { icon: "💻", name: "Studio KKA (127/P/2025)", cat: "Pembelajaran & AI", badge: "Koding & AI", isNew: false, desc: "Modul & aktivitas Koding dan Kecerdasan Artifisial sesuai ketentuan Permendikdasmen terbaru.", role: "GURU" },
+        { icon: "🖥️", name: "Slide Presentasi 16:9 PDF", cat: "Pembelajaran & AI", badge: "Proyektor", isNew: false, desc: "Konversi otomatis materi ajar menjadi slide presentasi lanskap 16:9 siap tampil di kelas.", role: "GURU" },
+        { icon: "📁", name: "Bundel Supervisi PDF", cat: "Pembelajaran & AI", badge: "Akreditasi", isNew: false, desc: "Gabungkan kelengkapan dokumen administrasi guru & lembar pengesahan ke satu paket PDF supervisi.", role: "KEPALA_SEKOLAH" },
+        { icon: "📝", name: "Koreksi LJK Pintar (Foto & Manual)", cat: "Asesmen, LJK & CBT", badge: "AI Scan", isNew: false, desc: "Scan foto LJK & koreksi manual dengan template kustom/ASAS (30 PG, PGK, Matriks B/R-S/TR, Uraian) & cetak LJK kosong A4.", role: "GURU" },
+        { icon: "📈", name: "Analisis Butir & Program Remedial", cat: "Asesmen, LJK & CBT", badge: "4-Sheet", isNew: false, desc: "Indeks kesukaran (P), daya pembeda (D 27%), pengecoh A–E, sebaran nilai, Remedial MAX & Pengayaan Excel 4-Sheet.", role: "GURU" },
+        { icon: "🖥️", name: "Ujian Online CBT (Anti-Curang)", cat: "Asesmen, LJK & CBT", badge: "Web + App", isNew: false, desc: "Paket ujian layar penuh (.cbt.json), timer, deteksi pindah tab, analisis butir & koreksi esai.", role: "GURU", href: "ujian.html", linkLabel: "Buka Portal CBT" },
+        { icon: "✅", name: "Buku Nilai KKTP & Katrol Nilai", cat: "Asesmen, LJK & CBT", badge: "Excel/PDF", isNew: false, desc: "Rekap nilai multi-kolom (Formatif, STS, SAS, Tugas, Praktik), 5 metode katrol transparan & sinkron dari LJK/CBT.", role: "GURU" },
+        { icon: "❓", name: "Bank Soal HOTS & Ekspor Quizizz", cat: "Asesmen, LJK & CBT", badge: "HOTS", isNew: false, desc: "Simpan soal pilihan ganda, kompleks & uraian berlevel kognitif serta ekspor ke Quizizz/PDF.", role: "GURU" },
+        { icon: "✨", name: "e-Rapor AI (Narasi & Catatan)", cat: "Asesmen, LJK & CBT", badge: "Otomatis", isNew: false, desc: "Susun deskripsi capaian kompetensi rapor dan catatan wali kelas otomatis berbasis data nilai.", role: "GURU" },
+        { icon: "👥", name: "Daftar Siswa (Impor CSV / Excel)", cat: "Kesiswaan & Wali", badge: "CSV/XLSX", isNew: false, desc: "Kelola daftar kelas terpadu dengan impor CSV/Excel untuk presensi, buku nilai, LJK & e-Rapor.", role: "GURU" },
+        { icon: "🌱", name: "Jurnal 7 Kebiasaan Anak Hebat", cat: "Kesiswaan & Wali", badge: "Karakter", isNew: false, desc: "Catatan kebiasaan positif siswa terintegrasi langsung ke laporan kontrol orang tua.", role: "GURU" },
+        { icon: "🤝", name: "Dasbor Wali Kelas & Leger", cat: "Kesiswaan & Wali", badge: "Wali", isNew: false, desc: "Catatan anekdot, early warning siswa perlu pendampingan, leger kelas & laporan orang tua WA/PDF.", role: "GURU" },
+        { icon: "🎲", name: "Alat Kelas (Spin Wheel & Timer)", cat: "Kesiswaan & Wali", badge: "Interaktif", isNew: false, desc: "Acak nama siswa, pembagian kelompok otomatis & penghitung waktu diskusi di kelas.", role: "GURU" },
+        { icon: "👨‍🏫", name: "Data GTK, Wali Kelas & Impor TU", cat: "Operasional & TU", badge: "Template", isNew: false, desc: "Direktori guru/tendik, penetapan wali kelas, template Excel/CSV, agenda surat TU, sarpras & SK Tugas.", role: "TAS" },
+        { icon: "🏦", name: "Buku Induk, Keuangan BOS & Cloud", cat: "Operasional & TU", badge: "Cloud", isNew: false, desc: "Buku induk & mutasi PDF, kas BOS + kuitansi terbilang, presensi GTK, kolaborasi cloud & sinkron ringkasan siswa.", role: "TAS" },
+        { icon: "✉️", name: "Surat Resmi, Minggu Efektif & Arsip", cat: "Operasional & TU", badge: "4 Template", isNew: false, desc: "Template surat undangan/tugas/mutasi PDF, kalkulator Minggu Efektif & JP, administrasi harian & backup cloud.", role: "TAS" }
+      ];
+
+      function loadPortalState() {
+        try {
+          const parsed = JSON.parse(localStorage.getItem(PORTAL_STORAGE_KEY) || "{}");
+          return { activeRole: parsed.activeRole || "GURU", pins: parsed.pins || {} };
+        } catch (e) {
+          return { activeRole: "GURU", pins: {} };
+        }
+      }
+      function savePortalState(st) {
+        try { localStorage.setItem(PORTAL_STORAGE_KEY, JSON.stringify(st)); } catch (e) {}
+      }
+      async function sha256Hex(text) {
+        if (window.crypto && crypto.subtle) {
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+          return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+        }
+        return text;
+      }
+
+      let portalState = loadPortalState();
+      let activeMenuCategory = "Semua";
+      let modalRole = null;
+      let pinBuffer = "";
+      let isPinSetupMode = false;
+
+      const portalCardsGrid = document.getElementById("portalCardsGrid");
+      const activePortalBadgeText = document.getElementById("activePortalBadgeText");
+      const menuCategoryTabs = document.getElementById("menuCategoryTabs");
+      const allMenusGrid = document.getElementById("allMenusGrid");
+      const menuSearchInput = document.getElementById("menuSearchInput");
+      const menuCountLabel = document.getElementById("menuCountLabel");
+
+      function renderPortals() {
+        if (!portalCardsGrid) return;
+        const activeObj = PORTALS.find(function (p) { return p.id === portalState.activeRole; }) || PORTALS[3];
+        if (activePortalBadgeText) activePortalBadgeText.textContent = "Portal Aktif: " + activeObj.shortLabel;
+        portalCardsGrid.innerHTML = PORTALS.map(function (p) {
+          const isAct = p.id === portalState.activeRole;
+          const hasPin = !!portalState.pins[p.id];
+          const badgeTxt = p.studentLogin ? "NIS + Tgl Lahir" : (hasPin ? "🔒 PIN Aktif" : (p.requiresPin ? "Atur PIN" : "Akses Langsung"));
+          const badgeCls = p.studentLogin || (!hasPin && !p.requiresPin) ? "portal-lock-badge open" : "portal-lock-badge";
+          return (
+            '<button type="button" class="portal-card ' + (isAct ? "is-active" : "") + '" data-portal-id="' + p.id + '">' +
+              '<div class="portal-card-top">' +
+                '<div class="portal-icon">' + p.icon + '</div>' +
+                '<span class="' + badgeCls + '">' + badgeTxt + '</span>' +
+              '</div>' +
+              '<h3>' + p.title + '</h3>' +
+              '<p>' + p.desc + '</p>' +
+            '</button>'
+          );
+        }).join("");
+        portalCardsGrid.querySelectorAll("[data-portal-id]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            openPortalModal(btn.getAttribute("data-portal-id"));
+          });
+        });
+      }
+
+      function renderMenuTabs() {
+        if (!menuCategoryTabs) return;
+        menuCategoryTabs.innerHTML = MENU_CATEGORIES.map(function (cat) {
+          const act = cat === activeMenuCategory;
+          return '<button type="button" class="menu-tab-btn ' + (act ? "is-active" : "") + '" data-cat="' + cat + '">' + cat + '</button>';
+        }).join("");
+        menuCategoryTabs.querySelectorAll("[data-cat]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            activeMenuCategory = btn.getAttribute("data-cat") || "Semua";
+            renderMenuTabs();
+            renderAllMenus();
+          });
+        });
+      }
+
+      function renderAllMenus() {
+        if (!allMenusGrid) return;
+        const q = (menuSearchInput ? menuSearchInput.value : "").trim().toLowerCase();
+        const filtered = ALL_MENUS.filter(function (m) {
+          const matchCat = activeMenuCategory === "Semua" || m.cat === activeMenuCategory;
+          const hay = (m.name + " " + m.cat + " " + m.desc + " " + m.badge).toLowerCase();
+          return matchCat && (!q || hay.includes(q));
+        });
+        if (menuCountLabel) menuCountLabel.textContent = "Menampilkan " + filtered.length + " dari " + ALL_MENUS.length + " menu";
+        if (!filtered.length) {
+          allMenusGrid.innerHTML = '<div class="menu-empty">Tidak ada menu yang cocok dengan pencarian "' + q.replace(/</g, "&lt;") + '".</div>';
+          return;
+        }
+        allMenusGrid.innerHTML = filtered.map(function (m, idx) {
+          const globalIdx = ALL_MENUS.indexOf(m);
+          const btnHtml = m.href
+            ? '<a class="menu-item-btn" href="' + m.href + '">' + (m.linkLabel || "Buka") + ' &rarr;</a>'
+            : (m.action === "school"
+                ? '<button type="button" class="menu-item-btn" data-open-school="1">Atur Identitas &rarr;</button>'
+                : '<button type="button" class="menu-item-btn" data-menu-idx="' + globalIdx + '">Info &amp; Akses &rarr;</button>');
+          return (
+            '<article class="menu-item-card">' +
+              '<div class="menu-item-head">' +
+                '<div class="menu-item-ico">' + m.icon + '</div>' +
+                '<span class="menu-item-badge ' + (m.isNew ? "new" : "") + '">' + m.badge + '</span>' +
+              '</div>' +
+              '<div class="menu-item-cat">' + m.cat + '</div>' +
+              '<h3>' + m.name + '</h3>' +
+              '<p>' + m.desc + '</p>' +
+              '<div class="menu-item-actions">' + btnHtml + '</div>' +
+            '</article>'
+          );
+        }).join("");
+        allMenusGrid.querySelectorAll("[data-open-school]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            const trigger = document.getElementById("openSchoolModalBtn");
+            if (trigger) trigger.click();
+          });
+        });
+        allMenusGrid.querySelectorAll("[data-menu-idx]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            openMenuDetail(ALL_MENUS[Number(b.getAttribute("data-menu-idx"))]);
+          });
+        });
+      }
+
+      if (menuSearchInput) menuSearchInput.addEventListener("input", renderAllMenus);
+
+      // Portal modal logic
+      const portalModalBackdrop = document.getElementById("portalModalBackdrop");
+      const portalModalTitle = document.getElementById("portalModalTitle");
+      const portalModalDesc = document.getElementById("portalModalDesc");
+      const portalModalClose = document.getElementById("portalModalClose");
+      const portalPinArea = document.getElementById("portalPinArea");
+      const portalPinDots = document.getElementById("portalPinDots");
+      const portalPinError = document.getElementById("portalPinError");
+      const portalPinPad = document.getElementById("portalPinPad");
+      const portalPinResetBtn = document.getElementById("portalPinResetBtn");
+      const portalStudentForm = document.getElementById("portalStudentForm");
+
+      function updatePinDots() {
+        if (!portalPinDots) return;
+        let html = "";
+        for (let i = 0; i < 6; i++) {
+          html += '<span class="pin-dot ' + (i < pinBuffer.length ? "filled" : "") + '"></span>';
+        }
+        portalPinDots.innerHTML = html;
+      }
+
+      function closePortalModal() {
+        if (portalModalBackdrop) portalModalBackdrop.classList.remove("is-open");
+        modalRole = null;
+        pinBuffer = "";
+      }
+
+      function openPortalModal(roleId) {
+        const p = PORTALS.find(function (x) { return x.id === roleId; });
+        if (!p || !portalModalBackdrop) return;
+        modalRole = p;
+        pinBuffer = "";
+        if (portalModalTitle) portalModalTitle.textContent = p.title;
+        if (portalPinError) portalPinError.textContent = "";
+        if (p.studentLogin) {
+          if (portalModalDesc) portalModalDesc.textContent = "Masukkan NIS/NISN dan Tanggal Lahir siswa untuk membuka laporan nilai, kehadiran & 7 Kebiasaan.";
+          if (portalPinArea) portalPinArea.style.display = "none";
+          if (portalStudentForm) portalStudentForm.style.display = "flex";
+        } else {
+          const hasPin = !!portalState.pins[p.id];
+          if (!hasPin && !p.requiresPin) {
+            portalState.activeRole = p.id;
+            savePortalState(portalState);
+            activeMenuCategory = p.filterCat;
+            renderPortals();
+            renderMenuTabs();
+            renderAllMenus();
+            document.getElementById("semua-menu")?.scrollIntoView({ behavior: "smooth" });
+            return;
+          }
+          isPinSetupMode = !hasPin;
+          if (portalModalDesc) {
+            portalModalDesc.textContent = isPinSetupMode
+              ? "Buat PIN keamanan 6 digit untuk " + p.shortLabel + " (disimpan sebagai hash SHA-256 di perangkat)."
+              : "Masukkan 6 digit PIN untuk masuk ke " + p.title + ".";
+          }
+          if (portalStudentForm) portalStudentForm.style.display = "none";
+          if (portalPinArea) portalPinArea.style.display = "block";
+          updatePinDots();
+        }
+        portalModalBackdrop.classList.add("is-open");
+      }
+
+      if (portalPinPad) {
+        ["1","2","3","4","5","6","7","8","9","C","0","⌫"].forEach(function (k) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "pin-key-btn";
+          btn.textContent = k;
+          btn.addEventListener("click", async function () {
+            if (!modalRole) return;
+            if (k === "C") { pinBuffer = ""; if (portalPinError) portalPinError.textContent = ""; updatePinDots(); return; }
+            if (k === "⌫") { pinBuffer = pinBuffer.slice(0, -1); updatePinDots(); return; }
+            if (pinBuffer.length >= 6) return;
+            pinBuffer += k;
+            updatePinDots();
+            if (pinBuffer.length === 6) {
+              const hashed = await sha256Hex("SIM:" + modalRole.id + ":" + pinBuffer);
+              if (isPinSetupMode) {
+                portalState.pins[modalRole.id] = hashed;
+                portalState.activeRole = modalRole.id;
+                savePortalState(portalState);
+                activeMenuCategory = modalRole.filterCat;
+                closePortalModal();
+                renderPortals();
+                renderMenuTabs();
+                renderAllMenus();
+                showUpdateToast({ badge: modalRole.shortLabel, title: "PIN Disimpan & Portal Aktif", message: "Menampilkan menu relevan untuk " + modalRole.title + ".", actionable: false });
+              } else if (portalState.pins[modalRole.id] === hashed) {
+                portalState.activeRole = modalRole.id;
+                savePortalState(portalState);
+                activeMenuCategory = modalRole.filterCat;
+                closePortalModal();
+                renderPortals();
+                renderMenuTabs();
+                renderAllMenus();
+                document.getElementById("semua-menu")?.scrollIntoView({ behavior: "smooth" });
+              } else {
+                if (portalPinError) portalPinError.textContent = "PIN salah. Silakan coba lagi.";
+                pinBuffer = "";
+                updatePinDots();
+              }
+            }
+          });
+          portalPinPad.appendChild(btn);
+        });
+      }
+
+      if (portalPinResetBtn) {
+        portalPinResetBtn.addEventListener("click", function () {
+          if (!modalRole) return;
+          isPinSetupMode = true;
+          pinBuffer = "";
+          if (portalPinError) portalPinError.textContent = "";
+          if (portalModalDesc) portalModalDesc.textContent = "Masukkan 6 digit PIN baru untuk " + modalRole.shortLabel + ".";
+          updatePinDots();
+        });
+      }
+      if (portalModalClose) portalModalClose.addEventListener("click", closePortalModal);
+      if (portalModalBackdrop) {
+        portalModalBackdrop.addEventListener("click", function (e) { if (e.target === portalModalBackdrop) closePortalModal(); });
+      }
+      if (portalStudentForm) {
+        portalStudentForm.addEventListener("submit", function (e) {
+          e.preventDefault();
+          const nis = (document.getElementById("stuNisInput")?.value || "").trim();
+          const dob = (document.getElementById("stuDobInput")?.value || "").trim();
+          portalState.activeRole = "SISWA_ORTU";
+          savePortalState(portalState);
+          closePortalModal();
+          renderPortals();
+          showUpdateToast({
+            badge: "Siswa / Ortu",
+            title: "Login Siswa Tercatat (" + nis + ")",
+            message: "Tanggal lahir " + dob + " diterima. Untuk verifikasi wajah ML Kit & sinkron nilai penuh langsung dari Buku Induk, gunakan Aplikasi Android SIM Sekolah.",
+            actionable: false,
+            duration: 7500
+          });
+        });
+      }
+
+      // Module detail modal
+      const menuDetailBackdrop = document.getElementById("menuDetailBackdrop");
+      const menuDetailTitle = document.getElementById("menuDetailTitle");
+      const menuDetailBody = document.getElementById("menuDetailBody");
+      const menuDetailActionBtn = document.getElementById("menuDetailActionBtn");
+      const menuDetailClose = document.getElementById("menuDetailClose");
+      const menuDetailDoneBtn = document.getElementById("menuDetailDoneBtn");
+
+      function openMenuDetail(m) {
+        if (!m || !menuDetailBackdrop) return;
+        if (menuDetailTitle) menuDetailTitle.textContent = m.icon + " " + m.name;
+        if (menuDetailBody) {
+          menuDetailBody.innerHTML =
+            "<p style='margin-bottom:8px;'><strong>Kategori:</strong> " + m.cat + "</p>" +
+            "<p style='margin-bottom:8px;'>" + m.desc + "</p>" +
+            "<p style='margin:0;'>" + (m.info || "Menu ini tersedia lengkap pada aplikasi Android SIM Sekolah v2.1.0. Buka Portal " + m.role + " untuk mengatur hak akses & melihat panduan kerja.") + "</p>";
+        }
+        if (menuDetailActionBtn) {
+          menuDetailActionBtn.textContent = "Buka Portal " + m.role.replace("_", " ");
+          menuDetailActionBtn.onclick = function (ev) {
+            ev.preventDefault();
+            menuDetailBackdrop.classList.remove("is-open");
+            openPortalModal(m.role);
+          };
+        }
+        menuDetailBackdrop.classList.add("is-open");
+      }
+      if (menuDetailClose) menuDetailClose.addEventListener("click", function () { menuDetailBackdrop?.classList.remove("is-open"); });
+      if (menuDetailDoneBtn) menuDetailDoneBtn.addEventListener("click", function () { menuDetailBackdrop?.classList.remove("is-open"); });
+      if (menuDetailBackdrop) menuDetailBackdrop.addEventListener("click", function (e) { if (e.target === menuDetailBackdrop) menuDetailBackdrop.classList.remove("is-open"); });
+
+      renderPortals();
+      renderMenuTabs();
+      renderAllMenus();
     })();
   </script>
 </body>

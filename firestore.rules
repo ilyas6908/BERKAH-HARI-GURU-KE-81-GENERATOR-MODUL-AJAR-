@@ -364,6 +364,42 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().authorUid == request.auth.uid;
       }
+
+      match /student_summaries/{summaryId} {
+        // Disallow listing so student summaries cannot be enumerated
+        allow list: if false;
+        allow get: if isSignedIn() && isValidShareCode(schoolCode) && isValidId(summaryId);
+        allow create, update: if isSignedIn() &&
+                                 isValidShareCode(schoolCode) &&
+                                 isValidId(summaryId) &&
+                                 incoming().keys().hasAll([
+                                   'publisherUid', 'studentName', 'className', 'schoolName',
+                                   'avgGrade', 'attendancePercent', 'hadirCount', 'sakitCount',
+                                   'izinCount', 'alpaCount', 'habitPercent', 'lastCheckInLabel',
+                                   'gradesSummary', 'updatedAt'
+                                 ]) &&
+                                 incoming().keys().hasOnly([
+                                   'publisherUid', 'studentName', 'className', 'schoolName',
+                                   'avgGrade', 'attendancePercent', 'hadirCount', 'sakitCount',
+                                   'izinCount', 'alpaCount', 'habitPercent', 'lastCheckInLabel',
+                                   'gradesSummary', 'updatedAt'
+                                 ]) &&
+                                 incoming().publisherUid == request.auth.uid &&
+                                 incoming().studentName is string && incoming().studentName.size() <= 120 &&
+                                 incoming().className is string && incoming().className.size() <= 40 &&
+                                 incoming().schoolName is string && incoming().schoolName.size() <= 150 &&
+                                 incoming().avgGrade is number && incoming().avgGrade >= 0 && incoming().avgGrade <= 100 &&
+                                 incoming().attendancePercent is int && incoming().attendancePercent >= 0 && incoming().attendancePercent <= 100 &&
+                                 incoming().hadirCount is int && incoming().hadirCount >= 0 && incoming().hadirCount <= 10000 &&
+                                 incoming().sakitCount is int && incoming().sakitCount >= 0 && incoming().sakitCount <= 10000 &&
+                                 incoming().izinCount is int && incoming().izinCount >= 0 && incoming().izinCount <= 10000 &&
+                                 incoming().alpaCount is int && incoming().alpaCount >= 0 && incoming().alpaCount <= 10000 &&
+                                 incoming().habitPercent is int && incoming().habitPercent >= 0 && incoming().habitPercent <= 100 &&
+                                 incoming().lastCheckInLabel is string && incoming().lastCheckInLabel.size() <= 80 &&
+                                 incoming().gradesSummary is string && incoming().gradesSummary.size() <= 800 &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().publisherUid == request.auth.uid;
+      }
     }
   }
 }

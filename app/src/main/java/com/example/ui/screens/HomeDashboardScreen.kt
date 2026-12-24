@@ -64,6 +64,7 @@ import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.School
@@ -183,6 +184,7 @@ fun HomeDashboardScreen(
     activePortalRole: AppPortalRole = AppPortalRole.GURU,
     onOpenPortalHub: () -> Unit = {},
     onOpenGovernance: (AppPortalRole) -> Unit = {},
+    onOpenQrFaceAttendance: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -623,6 +625,22 @@ fun HomeDashboardScreen(
                             modifier = Modifier
                                 .weight(1f)
                                 .testTag("quick_action_schedule")
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        WorkspaceActionTile(
+                            title = "Absensi Wajah & QR",
+                            subtitle = "Scan + WA Ortu",
+                            icon = Icons.Filled.QrCodeScanner,
+                            containerColor = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                            onClick = onOpenQrFaceAttendance,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_qr_face_attendance")
                         )
                     }
                     Row(

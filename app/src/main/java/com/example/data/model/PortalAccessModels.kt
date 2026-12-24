@@ -77,8 +77,12 @@ data class PortalAccessSnapshot(
     val pinConfigs: Map<String, PortalPinConfig> = emptyMap(),
     val auditLogs: List<AuditLogEntry> = emptyList(),
     val yearArchives: List<AcademicYearArchiveEntry> = emptyList(),
-    val showPortalOnLaunch: Boolean = false
+    val showPortalOnLaunch: Boolean = false,
+    val requireFaceForStudentPortal: Boolean = true,
+    val recoverySaltHex: String = "",
+    val recoveryCodeHashHex: String = ""
 ) {
+    val hasRecoveryCode: Boolean get() = recoverySaltHex.isNotBlank() && recoveryCodeHashHex.isNotBlank()
     fun pinConfigFor(role: AppPortalRole): PortalPinConfig =
         pinConfigs[role.name] ?: PortalPinConfig(roleKey = role.name, isEnabled = role.requiresPinByDefault)
 
@@ -138,6 +142,29 @@ object PortalPinSecurity {
         val chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         val body = (1..8).map { chars[secureRandom.nextInt(chars.length)] }.joinToString("")
         return "$prefix-${body.take(4)}-${body.takeLast(4)}"
+    }
+
+    fun generateRecoveryCode(): String = generateVerificationCode("REC")
+
+    fun hashRecoveryCode(rawCode: String, saltHex: String): String {
+        val normalized = rawCode.trim().uppercase(Locale.ROOT).replace(Regex("[^A-Z0-9]"), "")
+        return hashPin(normalized, saltHex)
+    }
+
+    fun createRecoveryPair(): Pair<String, Pair<String, String>> {
+        val code = generateRecoveryCode()
+        val salt = newSaltHex()
+        val hash = hashRecoveryCode(code, salt)
+        return code to (salt to hash)
+    }
+
+    fun verifyRecoveryCode(inputCode: String, saltHex: String, expectedHashHex: String): Boolean {
+        if (saltHex.isBlank() || expectedHashHex.isBlank()) return false
+        val computed = hashRecoveryCode(inputCode, saltHex)
+        return MessageDigest.isEqual(
+            computed.toByteArray(Charsets.UTF_8),
+            expectedHashHex.toByteArray(Charsets.UTF_8)
+        )
     }
 }
 

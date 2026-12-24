@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
@@ -70,8 +71,12 @@ import com.example.data.model.PortalAccessSnapshot
 import com.example.data.model.PortalPinSecurity
 import com.example.data.model.StudentMasterRecord
 import com.example.data.model.StudentPortalMatcher
+import com.example.data.model.StudentQrPayload
 import com.example.data.model.TeacherProfile
+import com.example.ui.components.CameraScanMode
 import com.example.ui.components.DocTypeBadge
+import com.example.ui.components.FaceVerificationDialog
+import com.example.ui.components.LiveQrAndFaceScannerView
 import com.example.ui.components.PortalPinPadDialog
 import com.example.ui.components.PoweredByFooter
 
@@ -94,6 +99,117 @@ fun PortalAccessHubScreen(
     var pinTargetRole by remember { mutableStateOf<AppPortalRole?>(null) }
     var pinError by remember { mutableStateOf<String?>(null) }
     var showStudentLoginDialog by remember { mutableStateOf(false) }
+    var recoveryTargetRole by remember { mutableStateOf<AppPortalRole?>(null) }
+    var resetPinAfterRecovery by remember { mutableStateOf<AppPortalRole?>(null) }
+    var pendingFaceVerifyStudent by remember { mutableStateOf<StudentMasterRecord?>(null) }
+
+    pendingFaceVerifyStudent?.let { st ->
+        FaceVerificationDialog(
+            student = st,
+            allowParentFallback = true,
+            onVerified = { score ->
+                val pct = (score * 100).toInt()
+                val updated = snapshot.withAudit(
+                    AppPortalRole.SISWA_ORTU,
+                    "Verifikasi Wajah Berhasil",
+                    "Wajah ${st.name} cocok ($pct%) — Portal Siswa dibuka."
+                )
+                onUpdateSnapshot(updated)
+                pendingFaceVerifyStudent = null
+                Toast.makeText(context, "Verifikasi wajah cocok ($pct%)!", Toast.LENGTH_SHORT).show()
+                onEnterParentStudentPortal(st)
+            },
+            onContinueAsParent = {
+                val updated = snapshot.withAudit(
+                    AppPortalRole.SISWA_ORTU,
+                    "Login Orang Tua",
+                    "Akses laporan ${st.name} dilanjutkan oleh Orang Tua/Wali tanpa pindai wajah."
+                )
+                onUpdateSnapshot(updated)
+                pendingFaceVerifyStudent = null
+                onEnterParentStudentPortal(st)
+            },
+            onDismiss = { pendingFaceVerifyStudent = null }
+        )
+    }
+
+    recoveryTargetRole?.let { role ->
+        var codeInput by remember { mutableStateOf("") }
+        var recError by remember { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { recoveryTargetRole = null },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Pemulihan PIN ${role.shortLabel}") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        if (snapshot.hasRecoveryCode)
+                            "Masukkan Kode Pemulihan Darurat (REC-XXXX-XXXX) yang dibuat Admin untuk mengatur ulang PIN."
+                        else
+                            "Belum ada Kode Pemulihan Darurat. Hubungi Admin Lembaga atau buat kode di Portal Admin → Atur PIN & Siswa.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (snapshot.hasRecoveryCode) {
+                        OutlinedTextField(
+                            value = codeInput,
+                            onValueChange = { codeInput = it; recError = null },
+                            label = { Text("Kode Pemulihan") },
+                            placeholder = { Text("REC-XXXX-XXXX") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("recovery_code_input")
+                        )
+                    }
+                    if (recError != null) {
+                        Text(recError.orEmpty(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
+            confirmButton = {
+                if (snapshot.hasRecoveryCode) {
+                    Button(
+                        onClick = {
+                            val ok = PortalPinSecurity.verifyRecoveryCode(
+                                codeInput,
+                                snapshot.recoverySaltHex,
+                                snapshot.recoveryCodeHashHex
+                            )
+                            if (ok) {
+                                recoveryTargetRole = null
+                                resetPinAfterRecovery = role
+                            } else {
+                                recError = "Kode pemulihan tidak cocok."
+                            }
+                        },
+                        modifier = Modifier.testTag("recovery_code_verify_btn")
+                    ) { Text("Verifikasi & Reset PIN") }
+                }
+            },
+            dismissButton = { TextButton(onClick = { recoveryTargetRole = null }) { Text("Batal") } }
+        )
+    }
+
+    resetPinAfterRecovery?.let { role ->
+        PortalPinPadDialog(
+            title = "Reset PIN ${role.shortLabel}",
+            subtitle = "Kode pemulihan valid. Buat PIN baru 4–6 digit untuk ${role.title}.",
+            isSetupMode = true,
+            onSubmitPin = { newPin ->
+                val created = PortalPinSecurity.createConfig(role, newPin, enabled = true)
+                val updated = snapshot
+                    .copy(
+                        activeRole = role,
+                        pinConfigs = snapshot.pinConfigs + (role.name to created)
+                    )
+                    .withAudit(role, "Reset PIN Darurat", "PIN ${role.shortLabel} direset memakai Kode Pemulihan.")
+                onUpdateSnapshot(updated)
+                resetPinAfterRecovery = null
+                Toast.makeText(context, "PIN ${role.shortLabel} berhasil direset!", Toast.LENGTH_SHORT).show()
+                onEnterRolePortal(role)
+            },
+            onDismiss = { resetPinAfterRecovery = null }
+        )
+    }
 
     pinTargetRole?.let { role ->
         val cfg = snapshot.pinConfigFor(role)
@@ -106,6 +222,13 @@ fun PortalAccessHubScreen(
                 "Masukkan PIN 4–6 digit untuk masuk sebagai ${role.shortLabel}.",
             isSetupMode = needsSetup,
             errorText = pinError,
+            onForgotPin = if (!needsSetup) {
+                {
+                    pinTargetRole = null
+                    pinError = null
+                    recoveryTargetRole = role
+                }
+            } else null,
             onSubmitPin = { entered ->
                 if (needsSetup) {
                     val created = PortalPinSecurity.createConfig(role, entered, enabled = true)
@@ -143,6 +266,7 @@ fun PortalAccessHubScreen(
         var nisInput by remember { mutableStateOf("") }
         var dobInput by remember { mutableStateOf("") }
         var loginError by remember { mutableStateOf<String?>(null) }
+        var showQrScanner by remember { mutableStateOf(false) }
 
         AlertDialog(
             onDismissRequest = { showStudentLoginDialog = false },
@@ -151,10 +275,33 @@ fun PortalAccessHubScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "Masukkan NIS atau NISN dan Tanggal Lahir siswa untuk membuka laporan nilai, presensi & karakter.",
+                        "Masukkan NIS/NISN (atau scan Kartu QR) dan Tanggal Lahir siswa untuk membuka laporan nilai, presensi & karakter.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (showQrScanner) {
+                        LiveQrAndFaceScannerView(
+                            mode = CameraScanMode.QR_ONLY,
+                            useFrontCamera = false,
+                            onQrScanned = { raw ->
+                                val parsed = StudentQrPayload.decode(raw)
+                                if (parsed != null && parsed.nis.isNotBlank()) {
+                                    nisInput = parsed.nis
+                                    showQrScanner = false
+                                    Toast.makeText(context, "QR terbaca: ${parsed.name.ifBlank { parsed.nis }}", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        )
+                    } else {
+                        TextButton(
+                            onClick = { showQrScanner = true },
+                            modifier = Modifier.testTag("parent_login_scan_qr_btn")
+                        ) {
+                            Icon(Icons.Filled.QrCodeScanner, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Scan QR Kartu Siswa")
+                        }
+                    }
                     OutlinedTextField(
                         value = nisInput,
                         onValueChange = { nisInput = it; loginError = null },
@@ -194,6 +341,9 @@ fun PortalAccessHubScreen(
                         val matched = StudentPortalMatcher.matchStudent(nisInput, dobInput, masterStudents)
                         if (matched == null) {
                             loginError = "NIS/NISN atau tanggal lahir tidak cocok dengan Buku Induk."
+                        } else if (snapshot.requireFaceForStudentPortal && matched.faceTemplateJson.isNotBlank()) {
+                            showStudentLoginDialog = false
+                            pendingFaceVerifyStudent = matched
                         } else {
                             val updated = snapshot.withAudit(
                                 AppPortalRole.SISWA_ORTU,

@@ -26,6 +26,9 @@ class PortalAccessStore(private val filesDir: File) {
                 AppPortalRole.valueOf(root.optString("activeRole", AppPortalRole.GURU.name))
             }.getOrDefault(AppPortalRole.GURU)
             val showOnLaunch = root.optBoolean("showPortalOnLaunch", false)
+            val requireFace = root.optBoolean("requireFaceForStudentPortal", true)
+            val recSalt = root.optString("recoverySaltHex", "")
+            val recHash = root.optString("recoveryCodeHashHex", "")
 
             val pinObj = root.optJSONObject("pinConfigs") ?: JSONObject()
             val pins = mutableMapOf<String, PortalPinConfig>()
@@ -73,7 +76,10 @@ class PortalAccessStore(private val filesDir: File) {
                 pinConfigs = pins,
                 auditLogs = logs,
                 yearArchives = archives,
-                showPortalOnLaunch = showOnLaunch
+                showPortalOnLaunch = showOnLaunch,
+                requireFaceForStudentPortal = requireFace,
+                recoverySaltHex = recSalt,
+                recoveryCodeHashHex = recHash
             )
         }.getOrDefault(PortalAccessSnapshot())
     }
@@ -82,6 +88,9 @@ class PortalAccessStore(private val filesDir: File) {
         val root = JSONObject().apply {
             put("activeRole", snapshot.activeRole.name)
             put("showPortalOnLaunch", snapshot.showPortalOnLaunch)
+            put("requireFaceForStudentPortal", snapshot.requireFaceForStudentPortal)
+            put("recoverySaltHex", snapshot.recoverySaltHex)
+            put("recoveryCodeHashHex", snapshot.recoveryCodeHashHex)
             put("pinConfigs", JSONObject().apply {
                 snapshot.pinConfigs.forEach { (k, v) ->
                     put(k, JSONObject().apply {

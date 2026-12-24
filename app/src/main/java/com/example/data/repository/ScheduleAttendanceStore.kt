@@ -68,6 +68,10 @@ class ScheduleAttendanceStore(private val rootFilesDir: File) {
                         put("className", a.className)
                         put("status", a.status.name)
                         put("note", a.note)
+                        put("nis", a.nis)
+                        put("checkInTime", a.checkInTime)
+                        put("verifyMethod", a.verifyMethod)
+                        put("parentNotified", a.parentNotified)
                     }
                 )
             }
@@ -117,7 +121,11 @@ class ScheduleAttendanceStore(private val rootFilesDir: File) {
                                 nisn = o.optString("nisn").take(24),
                                 className = o.optString("className", "Kelas 7A").take(40),
                                 status = AttendanceStatus.fromRaw(o.optString("status")),
-                                note = o.optString("note").take(140)
+                                note = o.optString("note").take(140),
+                                nis = o.optString("nis").take(24),
+                                checkInTime = o.optString("checkInTime").take(16),
+                                verifyMethod = o.optString("verifyMethod", "MANUAL").take(20),
+                                parentNotified = o.optBoolean("parentNotified", false)
                             )
                         )
                     }

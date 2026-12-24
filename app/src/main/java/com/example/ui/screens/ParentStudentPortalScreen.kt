@@ -167,6 +167,8 @@ fun ParentStudentPortalScreen(
                                             myAnecdotes.forEach { a -> appendLine("- ${a.dateIso} (${a.category.label}): ${a.description}") }
                                         }
                                     }
+                                    val qrId = student.nis.ifBlank { student.nisn.ifBlank { student.id } }
+                                    val qrPayload = "SIMSEKOLAH|LAPORAN|NIS:$qrId|RATA:${GradebookReportBuilder.formatNum(avgGrade)}|HADIR:$attPct%"
                                     DocumentExporter.printMarkdownDocumentPdf(
                                         context = context,
                                         title = "Laporan Ortu ${student.name}",
@@ -177,7 +179,9 @@ fun ParentStudentPortalScreen(
                                             "Kelas" to student.className
                                         ),
                                         markdown = md,
-                                        profile = profile
+                                        profile = profile,
+                                        qrVerificationPayload = qrPayload,
+                                        qrVerificationLabel = "Verifikasi Laporan: $qrId • ${student.name}"
                                     )
                                 },
                                 modifier = Modifier.weight(1f)

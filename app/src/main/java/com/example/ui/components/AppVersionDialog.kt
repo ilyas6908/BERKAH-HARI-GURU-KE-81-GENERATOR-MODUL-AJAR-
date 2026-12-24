@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.1.0",
+            buildNumber = 17,
+            date = "2026-12-24",
+            summary = "Absensi Siswa Wajah & QR Code (Nama + NIS) via CameraX & ML Kit, Gerbang Verifikasi Wajah di Portal Siswa, Lapor Kehadiran WA Orang Tua 1-Klik, QR Code Verifikasi PDF (Berita Acara & Laporan Ortu), Kode Pemulihan Darurat Admin, Sinkron Ringkasan Siswa ke Cloud Lembaga, Auto-Layar Portal saat dibuka, serta pembaruan Katalog Lengkap 26+ Menu di Portal Web GitHub Pages."
+        ),
+        AppReleaseEntry(
             versionName = "2.0.0",
             buildNumber = 16,
             date = "2026-12-23",
