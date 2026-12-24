@@ -507,7 +507,9 @@ fun ParentAndHomeroomScreen(
                                                 "Early Warning" to "${earlyWarnings.size}"
                                             ),
                                             markdown = md,
-                                            profile = profile
+                                            profile = profile,
+                                            qrVerificationPayload = "SIMSEKOLAH|LEGER:${classFilter}|MAPEL:${gradebook.subject}|NPSN:${profile.schoolNpsn}",
+                                            qrVerificationLabel = "Verifikasi Leger Kelas $classFilter"
                                         )
                                     },
                                     modifier = Modifier.heightIn(min = 48.dp).testTag("export_leger_pdf_btn")
@@ -516,6 +518,43 @@ fun ParentAndHomeroomScreen(
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text("Leger PDF")
                                 }
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val md = buildString {
+                                        appendLine("# RAPOR MASSAL PESERTA DIDIK — $classFilter")
+                                        appendLine("**Satuan Pendidikan**: ${profile.schoolName} (NPSN: ${profile.schoolNpsn})")
+                                        appendLine("**Tahun Ajaran**: ${profile.academicYear} • **KKTP**: ${gradebook.kktpThreshold.toInt()}")
+                                        appendLine()
+                                        rankedLeger.forEachIndexed { idx, r ->
+                                            val sc = r.gradeEntry?.finalScore(gradebook.weights)
+                                            val scStr = sc?.let { GradebookReportBuilder.formatNum(it) } ?: "-"
+                                            val status = if (sc == null) "-" else if (sc >= gradebook.kktpThreshold) "Tuntas" else "Perlu Pendampingan"
+                                            val att = r.attendanceSummary?.let { "Hadir ${it.hadirPercent}% (S:${it.sakit} I:${it.izin} A:${it.alpa})" } ?: "-"
+                                            val hab = r.habitsAvgPct?.let { "$it%" } ?: "-"
+                                            appendLine("## ${idx + 1}. ${r.name} (${r.className} • NISN ${r.nisn.ifBlank { "-" }})")
+                                            appendLine("- **Nilai Akhir (${gradebook.subject})**: **$scStr** ($status)")
+                                            appendLine("- **Kehadiran & 7 Kebiasaan**: $att • 7K: $hab")
+                                            if (r.latestAnecdote.isNotBlank()) appendLine("- **Catatan Guru**: ${r.latestAnecdote}")
+                                            appendLine()
+                                        }
+                                    }
+                                    DocumentExporter.printMarkdownDocumentPdf(
+                                        context = context,
+                                        title = "Rapor Massal $classFilter",
+                                        docTypeLabel = "Rapor Massal Ber-Watermark & QR",
+                                        metadataRows = listOf("Kelas" to classFilter, "Total Siswa" to "${rankedLeger.size}", "Mapel" to gradebook.subject),
+                                        markdown = md,
+                                        profile = profile,
+                                        qrVerificationPayload = "SIMSEKOLAH|LAPORAN|KELAS:$classFilter|TOTAL:${rankedLeger.size}|NPSN:${profile.schoolNpsn}",
+                                        qrVerificationLabel = "Verifikasi Rapor Massal ($classFilter)"
+                                    )
+                                },
+                                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("export_batch_report_qr_pdf_btn")
+                            ) {
+                                Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Cetak Rapor Massal Ber-Watermark & QR (${rankedLeger.size})")
                             }
                             if (classStats.isEmpty()) {
                                 Text("Belum ada data kelas.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

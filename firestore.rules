@@ -450,6 +450,56 @@ service cloud.firestore {
                                  incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
         allow delete: if isSignedIn() && isValidShareCode(schoolCode) && docId == 'current' && existing().publisherUid == request.auth.uid;
       }
+
+      match /bk_points/{entryId} {
+        allow list, get: if isSignedIn() && isValidShareCode(schoolCode);
+        allow create, update: if isSignedIn() &&
+                                 isValidShareCode(schoolCode) &&
+                                 isValidId(entryId) &&
+                                 incoming().keys().hasAll([
+                                   'authorUid', 'studentName', 'className', 'type',
+                                   'category', 'points', 'description', 'dateIso', 'updatedAt'
+                                 ]) &&
+                                 incoming().keys().hasOnly([
+                                   'authorUid', 'studentName', 'className', 'type',
+                                   'category', 'points', 'description', 'dateIso', 'updatedAt'
+                                 ]) &&
+                                 incoming().authorUid == request.auth.uid &&
+                                 incoming().studentName is string && incoming().studentName.size() >= 1 && incoming().studentName.size() <= 120 &&
+                                 incoming().className is string && incoming().className.size() <= 40 &&
+                                 incoming().type in ['PRESTASI', 'PELANGGARAN'] &&
+                                 incoming().category is string && incoming().category.size() <= 60 &&
+                                 incoming().points is int && incoming().points >= 0 && incoming().points <= 500 &&
+                                 incoming().description is string && incoming().description.size() <= 300 &&
+                                 incoming().dateIso is string && incoming().dateIso.size() <= 16 &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().authorUid == request.auth.uid;
+      }
+
+      match /teaching_journals/{entryId} {
+        allow list, get: if isSignedIn() && isValidShareCode(schoolCode);
+        allow create, update: if isSignedIn() &&
+                                 isValidShareCode(schoolCode) &&
+                                 isValidId(entryId) &&
+                                 incoming().keys().hasAll([
+                                   'authorUid', 'authorName', 'dateIso', 'periodLabel',
+                                   'className', 'subject', 'topic', 'reflectionNote', 'updatedAt'
+                                 ]) &&
+                                 incoming().keys().hasOnly([
+                                   'authorUid', 'authorName', 'dateIso', 'periodLabel',
+                                   'className', 'subject', 'topic', 'reflectionNote', 'updatedAt'
+                                 ]) &&
+                                 incoming().authorUid == request.auth.uid &&
+                                 incoming().authorName is string && incoming().authorName.size() <= 120 &&
+                                 incoming().dateIso is string && incoming().dateIso.size() <= 16 &&
+                                 incoming().periodLabel is string && incoming().periodLabel.size() <= 40 &&
+                                 incoming().className is string && incoming().className.size() <= 40 &&
+                                 incoming().subject is string && incoming().subject.size() <= 100 &&
+                                 incoming().topic is string && incoming().topic.size() <= 200 &&
+                                 incoming().reflectionNote is string && incoming().reflectionNote.size() <= 500 &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().authorUid == request.auth.uid;
+      }
     }
   }
 }

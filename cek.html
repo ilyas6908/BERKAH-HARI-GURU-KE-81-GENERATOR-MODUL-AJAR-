@@ -211,8 +211,9 @@
   <header class="topbar">
     <div class="topbar-inner">
       <a class="brand" href="index.html">
-        <span>🛡️ SIM Sekolah</span>
-        <span class="pill">Cek QR Publik • v2.9.0</span>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>SIM Sekolah</span>
+        <span class="pill">Cek QR Publik • v2.10.0</span>
       </a>
       <div class="actions">
         <a class="btn btn-secondary" href="index.html">Beranda</a>
@@ -262,7 +263,7 @@
   </main>
 
   <footer>
-    <strong>Developed by Ilyas Auliya Alqarany @<span id="yearSpan">2026</span></strong> • SIM Sekolah v2.9.0 • Build 25
+    <strong>Developed by Ilyas Auliya Alqarany @<span id="yearSpan">2026</span></strong> • SIM Sekolah v2.10.0 • Build 26
   </footer>
 
   <script>
@@ -314,6 +315,10 @@
         parts.slice(1).forEach(function (part) {
           const upper = part.toUpperCase();
           if (upper === "LAPORAN") { docType = "Laporan Perkembangan Orang Tua PDF"; return; }
+          if (upper === "MUTASI") { docType = "Surat Keterangan Mutasi Siswa"; return; }
+          if (upper.startsWith("BK:")) { docType = "Surat Panggilan / Layanan BK"; fields.push(["Subjek BK", part.slice(3)]); return; }
+          if (upper.startsWith("SURAT:")) { docType = "Surat Resmi Sekolah"; fields.push(["Perihal", part.slice(6)]); return; }
+          if (upper.startsWith("DOK:")) { docType = "Dokumen Resmi Sekolah"; fields.push(["Jenis Dokumen", part.slice(4)]); return; }
           if (upper.startsWith("ARSIP:")) { docType = "Berita Acara Tutup Tahun Pelajaran"; fields.push(["Kode Verifikasi", part.slice(6)]); return; }
           if (upper.startsWith("TA:")) { fields.push(["Tahun Pelajaran", part.slice(3)]); return; }
           if (upper.startsWith("NPSN:")) { fields.push(["NPSN Sekolah", part.slice(5)]); return; }

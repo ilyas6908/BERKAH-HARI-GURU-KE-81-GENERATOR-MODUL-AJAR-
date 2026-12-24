@@ -35,10 +35,16 @@
 <body oncontextmenu="return false">
 <div class="wrap">
   <div id="loader" class="card">
-    <span class="pill">Portal Ujian Online CBT • SIM Sekolah v2.9.0</span>
+    <div class="row" style="justify-content:space-between;margin-bottom:6px;">
+      <span class="pill">Portal Ujian Online CBT • SIM Sekolah v2.10.0</span>
+      <a href="index.html" class="btn btn-out" style="padding:7px 12px;font-size:.82rem;text-decoration:none;">Beranda SIM Sekolah</a>
+    </div>
     <h1 style="margin-top:8px">Muat Paket Soal Ujian</h1>
-    <p class="mut">Unggah file <strong>.cbt.json</strong> yang dibagikan guru Anda untuk memulai ujian mode layar penuh dengan timer &amp; proteksi anti-curang.</p>
+    <p class="mut">Unggah file <strong>.cbt.json</strong> yang dibagikan guru Anda atau muat paket ujian yang baru dibuat dari Bank Soal web.</p>
     <input type="file" id="pkgFile" accept=".json,.cbt.json">
+    <div style="margin-top:10px;">
+      <button type="button" id="loadBridgeBtn" class="btn btn-out" style="display:none;">Muat Paket dari Bank Soal Web</button>
+    </div>
     <p id="loadErr" class="mut" style="color:var(--err);font-weight:700"></p>
   </div>
 
@@ -97,19 +103,43 @@
 let PKG = null, timerId = null, lastPayload = '';
 let state = { started:false, finished:false, studentName:'', nisn:'', className:'', idx:0, answers:{}, flags:{}, violations:0, vLog:[], startMs:0, endMs:0, order:[], optOrder:{} };
 
+function openPackageGate(pkgObj) {
+  if (!pkgObj || !Array.isArray(pkgObj.questions) || !pkgObj.token) {
+    throw new Error('Invalid');
+  }
+  PKG = pkgObj;
+  document.getElementById('loader').classList.add('hide');
+  document.getElementById('gate').classList.remove('hide');
+  document.getElementById('gSchool').textContent = PKG.schoolName || 'Sekolah';
+  document.getElementById('gTitle').textContent = PKG.title;
+  document.getElementById('gMeta').textContent = PKG.subject + ' • ' + PKG.className + ' • ' + PKG.questions.length + ' Soal • ' + PKG.durationMinutes + ' Menit';
+  document.getElementById('sClass').value = PKG.className || '';
+}
+
+(function checkBridgePackage() {
+  try {
+    const raw = localStorage.getItem('simsekolah_cbt_launch_pkg');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const btn = document.getElementById('loadBridgeBtn');
+      if (btn && parsed && Array.isArray(parsed.questions)) {
+        btn.style.display = 'inline-block';
+        btn.textContent = 'Muat Paket Langsung: ' + (parsed.title || 'Bank Soal') + ' (Token: ' + (parsed.token || '') + ')';
+        btn.onclick = () => openPackageGate(parsed);
+      }
+      if (new URLSearchParams(location.search).get('bridge') === '1') {
+        openPackageGate(parsed);
+      }
+    }
+  } catch (e) {}
+})();
+
 document.getElementById('pkgFile').addEventListener('change', (e) => {
   const f = e.target.files[0]; if (!f) return;
   const r = new FileReader();
   r.onload = () => {
     try {
-      PKG = JSON.parse(r.result);
-      if (!PKG || !Array.isArray(PKG.questions) || !PKG.token) throw new Error('Invalid');
-      document.getElementById('loader').classList.add('hide');
-      document.getElementById('gate').classList.remove('hide');
-      document.getElementById('gSchool').textContent = PKG.schoolName || 'Sekolah';
-      document.getElementById('gTitle').textContent = PKG.title;
-      document.getElementById('gMeta').textContent = PKG.subject + ' • ' + PKG.className + ' • ' + PKG.questions.length + ' Soal • ' + PKG.durationMinutes + ' Menit';
-      document.getElementById('sClass').value = PKG.className || '';
+      openPackageGate(JSON.parse(r.result));
     } catch (err) {
       document.getElementById('loadErr').textContent = 'File paket ujian (.cbt.json) tidak valid.';
     }

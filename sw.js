@@ -1,10 +1,16 @@
-const APP_VERSION = "2.9.0";
+const APP_VERSION = "2.10.0";
 const CACHE_NAME = "simsekolah-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./ujian.html",
   "./cek.html",
+  "./assets/app.css",
+  "./assets/icons.js",
+  "./assets/store.js",
+  "./assets/modules_core.js",
+  "./assets/modules_ops.js",
+  "./assets/app.js",
   "./manifest.webmanifest",
   "./icons/apple-touch-icon-180.png",
   "./icons/icon-192.png",
@@ -14,9 +20,7 @@ const APP_SHELL = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(APP_SHELL);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
   );
 });
 
@@ -29,16 +33,10 @@ self.addEventListener("message", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) => {
-      return Promise.all(
-        keys
-          .filter((key) => key !== CACHE_NAME)
-          .map((key) => caches.delete(key))
-      );
+      return Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
     }).then(() => self.clients.claim()).then(() => {
       return self.clients.matchAll({ type: "window" }).then((clients) => {
-        clients.forEach((client) => {
-          client.postMessage({ type: "SW_UPDATED", version: APP_VERSION });
-        });
+        clients.forEach((client) => client.postMessage({ type: "SW_UPDATED", version: APP_VERSION }));
       });
     })
   );
@@ -47,30 +45,13 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
-
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) {
-    event.respondWith(
-      fetch(req)
-        .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(req, clone));
-          return res;
-        })
-        .catch(() => caches.match(req))
-    );
-    return;
-  }
 
-  // Always check version.json directly from network so update notifications stay fresh
   if (url.pathname.endsWith("/version.json") || url.pathname === "/version.json") {
-    event.respondWith(
-      fetch(req, { cache: "no-store" }).catch(() => caches.match(req))
-    );
+    event.respondWith(fetch(req, { cache: "no-store" }).catch(() => caches.match(req)));
     return;
   }
 
-  // App shell navigation: network first with offline cache fallback
   if (req.mode === "navigate") {
     event.respondWith(
       fetch(req)
@@ -84,7 +65,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Same-origin static assets: cache first, refresh in background
   event.respondWith(
     caches.match(req).then((cached) => {
       const fetched = fetch(req)

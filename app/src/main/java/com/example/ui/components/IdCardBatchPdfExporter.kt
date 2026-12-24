@@ -80,6 +80,13 @@ object IdCardBatchPdfExporter {
         }
         val photoBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F1F5F9") }
         val darkPaint = Paint().apply { color = Color.parseColor("#0F172A") }
+        val watermarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = ActiveBrandPalette.primary
+            alpha = 18
+            typeface = Typeface.DEFAULT_BOLD
+            textSize = 18f
+            textAlign = Paint.Align.CENTER
+        }
 
         chunks.forEachIndexed { pageIdx, group ->
             val pageInfo = PdfDocument.PageInfo.Builder(pageW, pageH, pageIdx + 1).create()
@@ -143,9 +150,22 @@ object IdCardBatchPdfExporter {
                 canvas.drawText("Berlaku TA ${profile.academicYear}", left + 10f, top + cardH - 22f, textFoot)
                 canvas.drawText("Kepala Sekolah: ${profile.principalName.take(26)}", left + 10f, top + cardH - 12f, textFoot)
 
+                // Diagonal school watermark inside card
+                val wmLabel = profile.schoolName.ifBlank { "SIM SEKOLAH" }.take(28).uppercase()
+                canvas.save()
+                canvas.rotate(-22f, left + cardW / 2f, top + cardH / 2f + 12f)
+                canvas.drawText(wmLabel, left + cardW / 2f, top + cardH / 2f + 14f, watermarkPaint)
+                canvas.restore()
+
                 canvas.restore()
                 canvas.drawRoundRect(rect, 10f, 10f, borderPaint)
             }
+            canvas.drawText(
+                "${TeacherProfile.footerAttribution()} • Kartu Resmi Ber-QR & Watermark (cek.html) • Hal. ${pageIdx + 1}",
+                marginX,
+                pageH - 12f,
+                textFoot
+            )
             pdf.finishPage(page)
         }
 

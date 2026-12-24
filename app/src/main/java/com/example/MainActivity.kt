@@ -105,7 +105,10 @@ import com.example.data.model.SchoolStaffSnapshot
 import com.example.data.model.StaffRole
 import com.example.data.model.StudentHabitEntry
 import com.example.data.model.StudentMasterRecord
+import com.example.data.model.StudentPointEntry
+import com.example.data.model.StudentPointType
 import com.example.data.model.TeacherProfile
+import com.example.data.model.TeachingJournalItem
 import com.example.data.model.WakaAcademicEngine
 import com.example.data.model.WakaAcademicSnapshot
 import com.example.data.repository.AcademicToolsStore
@@ -143,6 +146,7 @@ import com.example.ui.components.GlobalSearchItem
 import com.example.ui.components.ImportFromMgmpDialog
 import com.example.ui.components.SlideDeckPreviewDialog
 import com.example.ui.components.SupervisionBundleDialog
+import com.example.ui.components.YearEndZipExporter
 import com.example.ui.screens.AcademicCalendarLettersScreen
 import com.example.ui.screens.AiStudioHubScreen
 import com.example.ui.screens.AuthScreen
@@ -710,10 +714,67 @@ private fun AuthenticatedAppShell(
             )
         } else null
 
+        val regBkPoints = if (active) {
+            schoolCloudRepo.observeBkPoints(
+                rawCode = code,
+                onUpdate = { cloudList ->
+                    val existingIds = proSuiteSnapshot.bkPoints.map { it.id }.toSet()
+                    val incoming = cloudList
+                        .filter { it.id !in existingIds && it.studentName.isNotBlank() }
+                        .map { rec ->
+                            StudentPointEntry(
+                                id = rec.id,
+                                studentName = rec.studentName,
+                                className = rec.className,
+                                dateIso = rec.dateIso.ifBlank { CalendarDateUtils.todayIso() },
+                                type = StudentPointType.fromRaw(rec.type),
+                                category = rec.category,
+                                points = rec.points.toInt(),
+                                description = rec.description
+                            )
+                        }
+                    if (incoming.isNotEmpty()) {
+                        val merged = proSuiteSnapshot.copy(bkPoints = incoming + proSuiteSnapshot.bkPoints)
+                        proSuiteSnapshot = merged
+                        scope.launch { proSuiteStore.save(currentUserId, merged) }
+                    }
+                }
+            )
+        } else null
+
+        val regJournals = if (active) {
+            schoolCloudRepo.observeTeachingJournals(
+                rawCode = code,
+                onUpdate = { cloudList ->
+                    val existingIds = dailyAdminSnapshot.journals.map { it.id }.toSet()
+                    val incoming = cloudList
+                        .filter { it.id !in existingIds && it.topic.isNotBlank() }
+                        .map { rec ->
+                            TeachingJournalItem(
+                                id = rec.id,
+                                dateIso = rec.dateIso.ifBlank { CalendarDateUtils.todayIso() },
+                                periodLabel = rec.periodLabel,
+                                className = rec.className,
+                                subject = rec.subject,
+                                topic = rec.topic,
+                                reflectionNote = rec.reflectionNote
+                            )
+                        }
+                    if (incoming.isNotEmpty()) {
+                        val merged = dailyAdminSnapshot.copy(journals = incoming + dailyAdminSnapshot.journals)
+                        dailyAdminSnapshot = merged
+                        scope.launch { dailyAdminStore.save(currentUserId, merged) }
+                    }
+                }
+            )
+        } else null
+
         onDispose {
             regTimetable?.remove()
             regLeaves?.remove()
             regWorkspace?.remove()
+            regBkPoints?.remove()
+            regJournals?.remove()
         }
     }
 
@@ -1234,8 +1295,27 @@ private fun AuthenticatedAppShell(
                             initialTab = proSuiteInitialTab,
                             buildFullBackupJson = { viewModel.buildBackupJson().first },
                             onUpdateSnapshot = { next ->
+                                val prevIds = proSuiteSnapshot.bkPoints.map { it.id }.toSet()
                                 proSuiteSnapshot = next
-                                scope.launch { proSuiteStore.save(currentUserId, next) }
+                                scope.launch {
+                                    proSuiteStore.save(currentUserId, next)
+                                    val code = schoolOpsSnapshot.linkedSchoolCode
+                                    if (code.length >= 8) {
+                                        next.bkPoints.filter { it.id !in prevIds }.forEach { bk ->
+                                            schoolCloudRepo.publishBkPoint(
+                                                rawCode = code,
+                                                entryId = bk.id,
+                                                studentName = bk.studentName,
+                                                className = bk.className,
+                                                type = bk.type.name,
+                                                category = bk.category,
+                                                points = bk.points,
+                                                description = bk.description,
+                                                dateIso = bk.dateIso
+                                            )
+                                        }
+                                    }
+                                }
                             },
                             onBack = { navController.popBackStack() }
                         )
@@ -1364,8 +1444,27 @@ private fun AuthenticatedAppShell(
                             currentUserId = currentUserId,
                             dailyAdminStore = dailyAdminStore,
                             onUpdateSnapshot = { next ->
+                                val prevIds = dailyAdminSnapshot.journals.map { it.id }.toSet()
                                 dailyAdminSnapshot = next
-                                scope.launch { dailyAdminStore.save(currentUserId, next) }
+                                scope.launch {
+                                    dailyAdminStore.save(currentUserId, next)
+                                    val code = schoolOpsSnapshot.linkedSchoolCode
+                                    if (code.length >= 8) {
+                                        next.journals.filter { it.id !in prevIds }.forEach { jr ->
+                                            schoolCloudRepo.publishTeachingJournal(
+                                                rawCode = code,
+                                                entryId = jr.id,
+                                                authorName = activeProfile.teacherName,
+                                                dateIso = jr.dateIso,
+                                                periodLabel = jr.periodLabel,
+                                                className = jr.className,
+                                                subject = jr.subject,
+                                                topic = jr.topic,
+                                                reflectionNote = jr.reflectionNote
+                                            )
+                                        }
+                                    }
+                                }
                             },
                             onBack = { navController.popBackStack() }
                         )
@@ -1775,6 +1874,30 @@ private fun AuthenticatedAppShell(
                             onSelectAppLanguage = onSelectAppLanguage,
                             staffList = schoolStaffSnapshot.staffList,
                             wakaEntries = wakaSnapshot.entries,
+                            onExportYearEndZip = {
+                                YearEndZipExporter.exportAndShare(
+                                    context = context,
+                                    profile = activeProfile,
+                                    portalSnapshot = portalSnapshot,
+                                    students = schoolOpsSnapshot.masterStudents,
+                                    staffList = schoolStaffSnapshot.staffList,
+                                    gradeEntries = gradebookSnapshot.entries,
+                                    gradeWeights = gradebookSnapshot.weights,
+                                    kktpThreshold = gradebookSnapshot.kktpThreshold,
+                                    attendanceEntries = scheduleSnapshot.attendance,
+                                    financeEntries = schoolOpsSnapshot.financeEntries,
+                                    docsCount = activeDocs.size,
+                                    fullBackupJson = viewModel.buildBackupJson().first
+                                ).onSuccess {
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Paket Arsip Akhir Tahun (.zip) berhasil dibuat!")
+                                    }
+                                }.onFailure { err ->
+                                    scope.launch {
+                                        snackbarHostState.showSnackbar("Gagal membuat arsip ZIP: ${err.localizedMessage ?: "error"}")
+                                    }
+                                }
+                            },
                             onBack = { navController.popBackStack() }
                         )
                     }

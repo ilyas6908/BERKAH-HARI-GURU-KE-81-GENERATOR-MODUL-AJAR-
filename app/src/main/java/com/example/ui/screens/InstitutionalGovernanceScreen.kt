@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockReset
@@ -144,6 +145,7 @@ fun InstitutionalGovernanceScreen(
     onSelectAppLanguage: (AppLanguage) -> Unit = {},
     staffList: List<SchoolStaffMember> = emptyList(),
     wakaEntries: List<MasterScheduleEntry> = emptyList(),
+    onExportYearEndZip: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -987,6 +989,14 @@ fun InstitutionalGovernanceScreen(
                                     Icon(Icons.Filled.VerifiedUser, contentDescription = null)
                                     Spacer(Modifier.width(6.dp))
                                     Text("Tutup Tahun & Buat Arsip Terkunci")
+                                }
+                                OutlinedButton(
+                                    onClick = onExportYearEndZip,
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("gov_export_year_end_zip_btn")
+                                ) {
+                                    Icon(Icons.Filled.FolderZip, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Ekspor Paket Arsip Akhir Tahun 1-Klik (.ZIP)")
                                 }
                             }
                         }

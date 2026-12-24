@@ -91,6 +91,36 @@ data class CloudTimetableRecord(
     val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class CloudBkPointRecord(
+    @DocumentId val id: String = "",
+    val authorUid: String = "",
+    val studentName: String = "",
+    val className: String = "",
+    val type: String = "PRESTASI",
+    val category: String = "",
+    val points: Long = 0L,
+    val description: String = "",
+    val dateIso: String = "",
+    val updatedAt: Timestamp? = null
+)
+
+@Keep
+@IgnoreExtraProperties
+data class CloudTeachingJournalRecord(
+    @DocumentId val id: String = "",
+    val authorUid: String = "",
+    val authorName: String = "",
+    val dateIso: String = "",
+    val periodLabel: String = "",
+    val className: String = "",
+    val subject: String = "",
+    val topic: String = "",
+    val reflectionNote: String = "",
+    val updatedAt: Timestamp? = null
+)
+
 /**
  * Multi-user institution collaboration backed by /school_workspaces/{schoolCode}.
  * Uses unguessable 10-char SecureRandom codes; collection listing is blocked in rules.
@@ -453,6 +483,118 @@ class SchoolCloudSyncRepository(
                 if (snap == null || !snap.exists()) return@addSnapshotListener
                 val rec = snap.toObject(SchoolWorkspaceRecord::class.java) ?: return@addSnapshotListener
                 onUpdate(rec)
+            }
+    }
+
+    suspend fun publishBkPoint(
+        rawCode: String,
+        entryId: String,
+        studentName: String,
+        className: String,
+        type: String,
+        category: String,
+        points: Int,
+        description: String,
+        dateIso: String
+    ): Result<Unit> {
+        val code = normalizeCode(rawCode)
+        return try {
+            val uid = requireUid()
+            require(isValidCode(code)) { "Kode lembaga tidak valid." }
+            val payload = mapOf(
+                "authorUid" to uid,
+                "studentName" to studentName.trim().take(120),
+                "className" to className.trim().take(40),
+                "type" to if (type.equals("PELANGGARAN", true)) "PELANGGARAN" else "PRESTASI",
+                "category" to category.trim().take(60),
+                "points" to points.toLong().coerceIn(0L, 500L),
+                "description" to description.trim().take(300),
+                "dateIso" to dateIso.trim().take(16),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("school_workspaces").document(code)
+                .collection("bk_points").document(entryId).set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    fun observeBkPoints(
+        rawCode: String,
+        onUpdate: (List<CloudBkPointRecord>) -> Unit,
+        onError: (String) -> Unit = {}
+    ): ListenerRegistration? {
+        val code = normalizeCode(rawCode)
+        if (!isValidCode(code) || auth.currentUser == null) return null
+        return db.collection("school_workspaces").document(code)
+            .collection("bk_points")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    onError(err.localizedMessage ?: "Gagal mendengar poin BK")
+                    return@addSnapshotListener
+                }
+                if (snap == null) return@addSnapshotListener
+                val list = snap.documents.mapNotNull { it.toObject(CloudBkPointRecord::class.java) }
+                onUpdate(list)
+            }
+    }
+
+    suspend fun publishTeachingJournal(
+        rawCode: String,
+        entryId: String,
+        authorName: String,
+        dateIso: String,
+        periodLabel: String,
+        className: String,
+        subject: String,
+        topic: String,
+        reflectionNote: String
+    ): Result<Unit> {
+        val code = normalizeCode(rawCode)
+        return try {
+            val uid = requireUid()
+            require(isValidCode(code)) { "Kode lembaga tidak valid." }
+            val payload = mapOf(
+                "authorUid" to uid,
+                "authorName" to authorName.trim().take(120),
+                "dateIso" to dateIso.trim().take(16),
+                "periodLabel" to periodLabel.trim().take(40),
+                "className" to className.trim().take(40),
+                "subject" to subject.trim().take(100),
+                "topic" to topic.trim().take(200),
+                "reflectionNote" to reflectionNote.trim().take(500),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("school_workspaces").document(code)
+                .collection("teaching_journals").document(entryId).set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    fun observeTeachingJournals(
+        rawCode: String,
+        onUpdate: (List<CloudTeachingJournalRecord>) -> Unit,
+        onError: (String) -> Unit = {}
+    ): ListenerRegistration? {
+        val code = normalizeCode(rawCode)
+        if (!isValidCode(code) || auth.currentUser == null) return null
+        return db.collection("school_workspaces").document(code)
+            .collection("teaching_journals")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    onError(err.localizedMessage ?: "Gagal mendengar jurnal mengajar")
+                    return@addSnapshotListener
+                }
+                if (snap == null) return@addSnapshotListener
+                val list = snap.documents.mapNotNull { it.toObject(CloudTeachingJournalRecord::class.java) }
+                onUpdate(list)
             }
     }
 

@@ -587,8 +587,25 @@ object ProfessionalPdfRenderer {
         }
 
         private var pageNum = 1
-        private var canvas: Canvas = target.startPage(pageWidthPts, pageHeightPts, pageNum)
+        private var canvas: Canvas = target.startPage(pageWidthPts, pageHeightPts, pageNum).also {
+            drawPageWatermark(it)
+        }
         private var y = 28f
+
+        private fun drawPageWatermark(targetCanvas: Canvas) {
+            val wm = schoolName.trim().ifBlank { return }.take(34).uppercase()
+            val wmPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = TEAL_PRIMARY
+                alpha = 13
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                textSize = 36f
+                textAlign = Paint.Align.CENTER
+            }
+            targetCanvas.save()
+            targetCanvas.rotate(-30f, pageWidthPts / 2f, pageHeightPts / 2f)
+            targetCanvas.drawText(wm, pageWidthPts / 2f, pageHeightPts / 2f, wmPaint)
+            targetCanvas.restore()
+        }
 
         fun advance(pts: Float) {
             y += pts
@@ -605,6 +622,7 @@ object ProfessionalPdfRenderer {
             target.finishCurrentPage()
             pageNum += 1
             canvas = target.startPage(pageWidthPts, pageHeightPts, pageNum)
+            drawPageWatermark(canvas)
             canvas.drawText(
                 "${runningHeaderTitle.take(48)}  |  $schoolName",
                 margin,

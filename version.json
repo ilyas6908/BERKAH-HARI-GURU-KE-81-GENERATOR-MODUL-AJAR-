@@ -1,9 +1,15 @@
 {
-  "version": "2.9.0",
-  "build": 25,
-  "releasedAt": "2026-12-24",
-  "notes": "SIM Sekolah v2.9.0: Mode Multi-Bahasa (ID / EN / العربية RTL), Notifikasi Real-Time Pengumuman & Izin Siswa, Warna Tema Sekolah Dinamis pada Kop PDF & Kartu PNG, serta Dasbor Kesehatan Data & Deteksi Duplikat + PDF.",
+  "version": "2.10.0",
+  "build": 26,
+  "releasedAt": "2026-12-25",
+  "notes": "SIM Sekolah v2.10.0: Workspace Web Terpadu 44 Menu Aktif & Sinkron (RPP+/LKPD/KKA, Siswa & Kartu QR, Presensi Kiosk/Matriks 1-31, Nilai KKTP & Katrol 5 Metode, Koreksi LJK & Remedial, Bank Soal CBT, 7 Kebiasaan & e-Rapor, Waka Anti-Bentrok, GTK/BOS/Surat, Spin Wheel, Kesehatan Data, Backup AES-256) + Watermark/QR PDF & Arsip ZIP Tahun Ajaran.",
   "history": [
+    {
+      "version": "2.10.0",
+      "build": 26,
+      "date": "2026-12-25",
+      "notes": "Finalisasi profesional lintas platform: 44 menu web kini berfungsi penuh & sinkron via SimStore (termasuk jembatan Bank Soal langsung ke ujian.html & cek.html), desain Anti-AI ikon SVG seragam + konfigurasi Vercel statis (vercel.json), serta finalisasi Android (watermark & QR cetak massal, real-time sync BK & jurnal mengajar, dan ekspor arsip akhir tahun ZIP)."
+    },
     {
       "version": "2.9.0",
       "build": 25,

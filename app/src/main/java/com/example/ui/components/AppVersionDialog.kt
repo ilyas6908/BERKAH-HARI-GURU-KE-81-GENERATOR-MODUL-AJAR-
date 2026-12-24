@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.10.0",
+            buildNumber = 26,
+            date = "2026-12-25",
+            summary = "Finalisasi Lintas Platform: Seluruh 44 menu Portal Web kini fungsional & saling sinkron (RPP+/LKPD/KKA, Siswa & Kartu QR, Presensi Kiosk/Matriks 1-31, Nilai KKTP & Katrol 5 Metode, LJK & Remedial, Bank Soal CBT, 7 Kebiasaan & e-Rapor, Waka Anti-Bentrok, GTK/BOS/Surat, Spin Wheel, Kesehatan Data, Backup AES-256), plus Watermark Sekolah & QR pada Rapor/Kartu ID Massal, Sinkron Real-Time Poin BK & Jurnal Mengajar Cloud, dan Ekspor Paket Arsip Akhir Tahun 1-Klik (.ZIP)."
+        ),
+        AppReleaseEntry(
             versionName = "2.9.0",
             buildNumber = 25,
             date = "2026-12-24",
