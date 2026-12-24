@@ -1,0 +1,15 @@
+.git
+.github
+app
+gradle
+build
+.gradle
+*.kts
+*.properties
+gradlew
+firebase.json
+firebase-blueprint.json
+firestore.rules
+firestore.test.js
+public
+.env*
