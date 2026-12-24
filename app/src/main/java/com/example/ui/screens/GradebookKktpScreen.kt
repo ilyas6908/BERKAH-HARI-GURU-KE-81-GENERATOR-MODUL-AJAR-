@@ -35,6 +35,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.Inventory2
@@ -113,6 +114,7 @@ fun GradebookKktpScreen(
     onRestoreSemesterArchive: (GradebookSnapshot) -> Unit = {},
     onDeleteSemesterArchive: (archiveId: String) -> Unit = {},
     onUpdateSnapshot: (GradebookSnapshot) -> Unit,
+    onOpenLjkCorrection: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -481,6 +483,9 @@ fun GradebookKktpScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    IconButton(onClick = onOpenLjkCorrection, modifier = Modifier.size(48.dp).testTag("open_ljk_from_gradebook_btn")) {
+                        Icon(Icons.Filled.DocumentScanner, contentDescription = "Koreksi LJK")
                     }
                     IconButton(onClick = { showArchiveDialog = true }, modifier = Modifier.size(48.dp).testTag("open_semester_archive_btn")) {
                         Icon(Icons.Filled.Inventory2, contentDescription = "Arsip semester")

@@ -138,8 +138,7 @@ fun PoweredByHeaderBanner(
 @Composable
 fun PoweredByFooter(modifier: Modifier = Modifier) {
     val currentYear = remember { Calendar.getInstance().get(Calendar.YEAR) }
-    val appName = stringResource(id = R.string.app_name)
-    val footerText = stringResource(id = R.string.powered_by_footer, appName, currentYear)
+    val footerText = stringResource(id = R.string.powered_by_footer, currentYear)
     var showVersionDialog by remember { mutableStateOf(false) }
 
     Column(

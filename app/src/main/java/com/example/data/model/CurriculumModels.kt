@@ -85,8 +85,13 @@ data class TeacherProfile(
     }
 
     fun brandedAppName(): String {
-        val clean = teacherName.trim()
-        return if (clean.isNotEmpty()) "SakuGuru $clean" else "SakuGuru"
+        val cleanSchool = schoolName.trim()
+        val cleanTeacher = teacherName.trim()
+        return when {
+            cleanSchool.isNotEmpty() -> "SIM $cleanSchool"
+            cleanTeacher.isNotEmpty() -> "SIM $cleanTeacher"
+            else -> "SIM Sekolah"
+        }
     }
 
     fun signatureCity(): String {
@@ -110,11 +115,15 @@ data class TeacherProfile(
         const val DEFAULT_SCHOOL_ADDRESS = "Jalan Raya Karangkuten, Kec. Gondang, Kab. Mojokerto, 61372"
         const val DEFAULT_PRINCIPAL_NAME = "Subai, S.Pd."
         const val DEFAULT_PRINCIPAL_NIP = "196812071997031003"
-        const val POWERED_BY_ATTRIBUTION = "Powered by Ilyas Auliya Alqarany @2026"
+        val POWERED_BY_ATTRIBUTION: String
+            get() {
+                val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+                return "Developed by Ilyas Auliya Alqarany @$year"
+            }
 
-        fun footerAttribution(appName: String = "SakuGuru"): String {
+        fun footerAttribution(@Suppress("UNUSED_PARAMETER") appName: String = "SIM Sekolah"): String {
             val year = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
-            return "$appName by Ilyas Auliya Alqarany @$year"
+            return "Developed by Ilyas Auliya Alqarany @$year"
         }
 
         fun sampleDefault(userId: String = ""): TeacherProfile = TeacherProfile(

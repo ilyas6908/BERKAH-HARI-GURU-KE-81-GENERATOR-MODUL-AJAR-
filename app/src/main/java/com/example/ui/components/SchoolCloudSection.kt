@@ -146,7 +146,7 @@ fun LazyListScope.schoolCloudItems(
                     }
                     OutlinedButton(
                         onClick = {
-                            val shareText = "Undangan Ruang Lembaga SakuGuru\nSekolah: ${ws.schoolName}\nKode Lembaga: ${ws.schoolCode}\n\nBuka SakuGuru → Pusat Operasi → Cloud Lembaga → masukkan kode ${ws.schoolCode}."
+                            val shareText = "Undangan Ruang Lembaga SIM Sekolah\nSekolah: ${ws.schoolName}\nKode Lembaga: ${ws.schoolCode}\n\nBuka SIM Sekolah → Pusat Operasi → Cloud Lembaga → masukkan kode ${ws.schoolCode}."
                             val intent = Intent(Intent.ACTION_SEND).apply {
                                 type = "text/plain"
                                 putExtra(Intent.EXTRA_TEXT, shareText)

@@ -67,26 +67,34 @@ import com.example.data.agenda.LocalAgendaStore
 import com.example.data.ai.AiStudioRepository
 import com.example.data.ai.CurriculumAiRepository
 import com.example.data.ai.LessonPlanAiRepository
+import com.example.data.ai.LjkAiScannerRepository
 import com.example.data.analytics.DraftProgressItem
 import com.example.data.backup.LocalBackupStore
 import com.example.data.profile.SchoolAssetStore
 import com.example.data.profile.SchoolPrintAssets
 import com.example.data.profile.TeacherPhotoStore
 import com.example.data.model.AiStudioTab
+import com.example.data.model.AppPortalRole
 import com.example.data.model.AttendanceEntryItem
 import com.example.data.model.AttendanceStatus
 import com.example.data.model.DailyAdminSnapshot
+import com.example.data.model.DailyFormativeHelper
+import com.example.data.model.DailyFormativeRecord
 import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
 import com.example.data.model.EffectiveWeeksSnapshot
+import com.example.data.model.FormativeCategory
 import com.example.data.model.GradeColumnKey
 import com.example.data.model.GradebookEntry
 import com.example.data.model.HabitKey
+import com.example.data.model.LjkSnapshot
+import com.example.data.model.PortalAccessSnapshot
 import com.example.data.model.RosterStudent
 import com.example.data.model.SchoolOpsSnapshot
 import com.example.data.model.SchoolStaffSnapshot
 import com.example.data.model.StaffRole
 import com.example.data.model.StudentHabitEntry
+import com.example.data.model.StudentMasterRecord
 import com.example.data.model.TeacherProfile
 import com.example.data.repository.AcademicToolsStore
 import com.example.data.repository.CbtExamSnapshot
@@ -95,7 +103,9 @@ import com.example.data.repository.CurriculumRepository
 import com.example.data.repository.DailyAdminStore
 import com.example.data.repository.GradebookSnapshot
 import com.example.data.repository.GradebookStore
+import com.example.data.repository.LjkStore
 import com.example.data.repository.MgmpShareRepository
+import com.example.data.repository.PortalAccessStore
 import com.example.data.repository.ScheduleAttendanceSnapshot
 import com.example.data.repository.ScheduleAttendanceStore
 import com.example.data.repository.SchoolCloudSyncRepository
@@ -126,12 +136,17 @@ import com.example.ui.screens.ClassroomToolkitScreen
 import com.example.ui.screens.CollectionScreen
 import com.example.ui.screens.DailyAdminScreen
 import com.example.ui.screens.EraporNarrativeScreen
+import com.example.ui.screens.ExamAnalyticsRemedialScreen
 import com.example.ui.screens.GeneratorScreen
 import com.example.ui.screens.GradebookKktpScreen
 import com.example.ui.screens.HomeDashboardScreen
+import com.example.ui.screens.InstitutionalGovernanceScreen
 import com.example.ui.screens.KkaStudioScreen
 import com.example.ui.screens.LessonPlanModuleScreen
+import com.example.ui.screens.LjkCorrectionScreen
 import com.example.ui.screens.ParentAndHomeroomScreen
+import com.example.ui.screens.ParentStudentPortalScreen
+import com.example.ui.screens.PortalAccessHubScreen
 import com.example.ui.screens.ProgressAnalyticsScreen
 import com.example.ui.screens.QuestionBankScreen
 import com.example.ui.screens.ScheduleAttendanceScreen
@@ -273,6 +288,13 @@ private fun AuthenticatedAppShell(
     val schoolOpsStore = remember(context) { SchoolOpsStore(context.filesDir) }
     var schoolOpsSnapshot by remember(currentUserId) { mutableStateOf(SchoolOpsSnapshot()) }
     var schoolOpsInitialTab by remember { mutableStateOf(0) }
+    val ljkStore = remember(context) { LjkStore(context.filesDir) }
+    var ljkSnapshot by remember(currentUserId) { mutableStateOf(LjkSnapshot()) }
+    val portalAccessStore = remember(context) { PortalAccessStore(context.filesDir) }
+    var portalSnapshot by remember(currentUserId) { mutableStateOf(PortalAccessSnapshot()) }
+    var selectedParentStudent by remember(currentUserId) { mutableStateOf<StudentMasterRecord?>(null) }
+    var examAnalyticsInitialSource by remember { mutableStateOf("LJK") }
+    val ljkScannerRepo = remember { LjkAiScannerRepository() }
     val firestoreDb = remember(context) {
         FirebaseFirestore.getInstance(context.getString(R.string.firestore_database_id))
     }
@@ -300,6 +322,8 @@ private fun AuthenticatedAppShell(
         semesterArchives = semesterArchiveStore.listArchives(currentUserId)
         schoolStaffSnapshot = schoolStaffStore.load(currentUserId)
         schoolOpsSnapshot = schoolOpsStore.load(currentUserId)
+        ljkSnapshot = ljkStore.load(currentUserId)
+        portalSnapshot = portalAccessStore.load(currentUserId)
     }
 
     val viewModel: MainViewModel = viewModel(
@@ -702,6 +726,25 @@ private fun AuthenticatedAppShell(
                             onOpenSchoolOperations = { tab ->
                                 schoolOpsInitialTab = tab
                                 navigateToTab("school_operations")
+                            },
+                            onOpenLjkCorrection = { navigateToTab("ljk_correction") },
+                            ljkCorrectionsCount = ljkSnapshot.activeSession().corrections.size,
+                            onOpenExamAnalytics = {
+                                examAnalyticsInitialSource = "LJK"
+                                navigateToTab("exam_analytics")
+                            },
+                            activePortalRole = portalSnapshot.activeRole,
+                            onOpenPortalHub = { navigateToTab("portal_hub") },
+                            onOpenGovernance = { targetRole ->
+                                val pinCfg = portalSnapshot.pinConfigFor(targetRole)
+                                if (pinCfg.isEnabled && pinCfg.isConfigured) {
+                                    navigateToTab("portal_hub")
+                                } else {
+                                    val next = portalSnapshot.copy(activeRole = targetRole)
+                                    portalSnapshot = next
+                                    scope.launch { portalAccessStore.save(currentUserId, next) }
+                                    navigateToTab("governance")
+                                }
                             }
                         )
                     }
@@ -972,6 +1015,10 @@ private fun AuthenticatedAppShell(
                                 }
                                 navigateToTab("gradebook_kktp")
                             },
+                            onOpenExamAnalytics = {
+                                examAnalyticsInitialSource = "CBT"
+                                navigateToTab("exam_analytics")
+                            },
                             onBack = { navController.popBackStack() }
                         )
                     }
@@ -1020,6 +1067,148 @@ private fun AuthenticatedAppShell(
                             onUpdateSnapshot = { next ->
                                 gradebookSnapshot = next
                                 scope.launch { gradebookStore.save(currentUserId, next) }
+                            },
+                            onOpenLjkCorrection = { navigateToTab("ljk_correction") },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("ljk_correction") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        LjkCorrectionScreen(
+                            snapshot = ljkSnapshot,
+                            rosterStudents = rosterStudents,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            kktpThreshold = gradebookSnapshot.kktpThreshold,
+                            scannerRepo = ljkScannerRepo,
+                            cbtSessions = cbtExamSnapshot.sessions,
+                            onOpenExamAnalytics = {
+                                examAnalyticsInitialSource = "LJK"
+                                navigateToTab("exam_analytics")
+                            },
+                            onUpdateSnapshot = { next ->
+                                ljkSnapshot = next
+                                scope.launch { ljkStore.save(currentUserId, next) }
+                            },
+                            onSyncScoresToGradebook = { col, examTitle, subj, cls, scores ->
+                                val mutable = gradebookSnapshot.entries.toMutableList()
+                                scores.forEach { (name, pair) ->
+                                    val (nisn, scoreVal) = pair
+                                    val idx = mutable.indexOfFirst { it.studentName.equals(name, ignoreCase = true) }
+                                    val base = if (idx >= 0) mutable[idx] else GradebookEntry(
+                                        id = "grd_${System.currentTimeMillis()}_${mutable.size}",
+                                        studentName = name,
+                                        nisn = nisn,
+                                        className = cls,
+                                        subject = subj
+                                    )
+                                    val updatedEntry = when (col) {
+                                        GradeColumnKey.TP1 -> base.copy(tp1Score = scoreVal)
+                                        GradeColumnKey.TP2 -> base.copy(tp2Score = scoreVal)
+                                        GradeColumnKey.STS -> base.copy(stsScore = scoreVal)
+                                        GradeColumnKey.SAS -> base.copy(sasScore = scoreVal)
+                                        GradeColumnKey.TUGAS -> base.copy(tugasScore = scoreVal)
+                                        GradeColumnKey.PRAKTIK -> base.copy(praktikScore = scoreVal)
+                                        GradeColumnKey.PROYEK -> base.copy(projectScore = scoreVal)
+                                        GradeColumnKey.FORMATIF -> base.copy(formativeScore = scoreVal)
+                                    }
+                                    if (idx >= 0) mutable[idx] = updatedEntry else mutable.add(updatedEntry)
+                                }
+                                val nextFormatives = if (col == GradeColumnKey.FORMATIF) {
+                                    val newSession = DailyFormativeRecord(
+                                        id = "fmt_ljk_${System.currentTimeMillis()}",
+                                        title = "LJK: ${examTitle.take(36)}",
+                                        dateIso = CalendarDateUtils.todayIso(),
+                                        className = cls,
+                                        category = FormativeCategory.UH,
+                                        note = "Disinkronkan dari Koreksi LJK",
+                                        scores = scores.mapValues { it.value.second }
+                                    )
+                                    listOf(newSession) + gradebookSnapshot.dailyFormatives
+                                } else {
+                                    gradebookSnapshot.dailyFormatives
+                                }
+                                val nextSnap = gradebookSnapshot.copy(
+                                    subject = subj,
+                                    className = cls,
+                                    entries = mutable,
+                                    dailyFormatives = nextFormatives
+                                )
+                                gradebookSnapshot = nextSnap
+                                scope.launch {
+                                    gradebookStore.save(currentUserId, nextSnap)
+                                    snackbarHostState.showSnackbar("${scores.size} skor LJK disinkronkan ke ${col.label} Buku Nilai Pro.")
+                                }
+                                navigateToTab("gradebook_kktp")
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("exam_analytics") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        ExamAnalyticsRemedialScreen(
+                            ljkSnapshot = ljkSnapshot,
+                            cbtSnapshot = cbtExamSnapshot,
+                            kktpThreshold = gradebookSnapshot.kktpThreshold,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            initialSource = examAnalyticsInitialSource,
+                            onUpdateLjkSnapshot = { next ->
+                                ljkSnapshot = next
+                                scope.launch { ljkStore.save(currentUserId, next) }
+                            },
+                            onSyncFinalScoresToGradebook = { col, examTitle, subj, cls, scores ->
+                                val mutable = gradebookSnapshot.entries.toMutableList()
+                                scores.forEach { (name, pair) ->
+                                    val (nisn, scoreVal) = pair
+                                    val idx = mutable.indexOfFirst { it.studentName.equals(name, ignoreCase = true) }
+                                    val base = if (idx >= 0) mutable[idx] else GradebookEntry(
+                                        id = "grd_${System.currentTimeMillis()}_${mutable.size}",
+                                        studentName = name,
+                                        nisn = nisn,
+                                        className = cls,
+                                        subject = subj
+                                    )
+                                    val updatedEntry = when (col) {
+                                        GradeColumnKey.TP1 -> base.copy(tp1Score = scoreVal)
+                                        GradeColumnKey.TP2 -> base.copy(tp2Score = scoreVal)
+                                        GradeColumnKey.STS -> base.copy(stsScore = scoreVal)
+                                        GradeColumnKey.SAS -> base.copy(sasScore = scoreVal)
+                                        GradeColumnKey.TUGAS -> base.copy(tugasScore = scoreVal)
+                                        GradeColumnKey.PRAKTIK -> base.copy(praktikScore = scoreVal)
+                                        GradeColumnKey.PROYEK -> base.copy(projectScore = scoreVal)
+                                        GradeColumnKey.FORMATIF -> base.copy(formativeScore = scoreVal)
+                                    }
+                                    if (idx >= 0) mutable[idx] = updatedEntry else mutable.add(updatedEntry)
+                                }
+                                val nextFormatives = if (col == GradeColumnKey.FORMATIF) {
+                                    val newSession = DailyFormativeRecord(
+                                        id = "fmt_rem_${System.currentTimeMillis()}",
+                                        title = "Akhir Remedial: ${examTitle.take(28)}",
+                                        dateIso = CalendarDateUtils.todayIso(),
+                                        className = cls,
+                                        category = FormativeCategory.UH,
+                                        note = "Nilai Akhir Terbaik (MAX) dari Analisis & Remedial",
+                                        scores = scores.mapValues { it.value.second }
+                                    )
+                                    listOf(newSession) + gradebookSnapshot.dailyFormatives
+                                } else {
+                                    gradebookSnapshot.dailyFormatives
+                                }
+                                val nextSnap = gradebookSnapshot.copy(
+                                    subject = subj,
+                                    className = cls,
+                                    entries = mutable,
+                                    dailyFormatives = nextFormatives
+                                )
+                                gradebookSnapshot = nextSnap
+                                scope.launch {
+                                    gradebookStore.save(currentUserId, nextSnap)
+                                    snackbarHostState.showSnackbar("${scores.size} nilai akhir terbaik (MAX) disinkronkan ke ${col.label}.")
+                                }
+                                navigateToTab("gradebook_kktp")
                             },
                             onBack = { navController.popBackStack() }
                         )
@@ -1108,6 +1297,117 @@ private fun AuthenticatedAppShell(
                             },
                             onBack = { navController.popBackStack() }
                         )
+                    }
+
+                    composable("portal_hub") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        PortalAccessHubScreen(
+                            snapshot = portalSnapshot,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            masterStudents = schoolOpsSnapshot.masterStudents,
+                            canNavigateBack = true,
+                            onEnterRolePortal = { role ->
+                                when (role) {
+                                    AppPortalRole.ADMIN, AppPortalRole.KEPALA_SEKOLAH -> navigateToTab("governance")
+                                    AppPortalRole.TAS -> {
+                                        schoolOpsInitialTab = 0
+                                        navigateToTab("school_operations")
+                                    }
+                                    AppPortalRole.GURU -> navigateToTab("beranda")
+                                    AppPortalRole.SISWA_ORTU -> navigateToTab("parent_student_portal")
+                                }
+                            },
+                            onEnterParentStudentPortal = { student ->
+                                selectedParentStudent = student
+                                navigateToTab("parent_student_portal")
+                            },
+                            onUpdateSnapshot = { next ->
+                                portalSnapshot = next
+                                scope.launch { portalAccessStore.save(currentUserId, next) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("governance") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        val activeDocs = (docsState as? UiState.Success)?.data ?: emptyList()
+                        val effectiveRole = if (portalSnapshot.activeRole == AppPortalRole.KEPALA_SEKOLAH) {
+                            AppPortalRole.KEPALA_SEKOLAH
+                        } else AppPortalRole.ADMIN
+                        InstitutionalGovernanceScreen(
+                            role = effectiveRole,
+                            portalSnapshot = portalSnapshot,
+                            schoolOps = schoolOpsSnapshot,
+                            staffCount = schoolStaffSnapshot.staffList.size,
+                            docsCount = activeDocs.size,
+                            gradeEntries = gradebookSnapshot.entries,
+                            kktpThreshold = gradebookSnapshot.kktpThreshold,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onUpdatePortalSnapshot = { next ->
+                                portalSnapshot = next
+                                scope.launch { portalAccessStore.save(currentUserId, next) }
+                            },
+                            onUpdateSchoolOps = { next ->
+                                schoolOpsSnapshot = next
+                                scope.launch { schoolOpsStore.save(currentUserId, next) }
+                            },
+                            onOpenSchoolStaffTu = { tab ->
+                                schoolStaffInitialTab = tab
+                                navigateToTab("school_staff_tu")
+                            },
+                            onOpenSchoolOperations = { tab ->
+                                schoolOpsInitialTab = tab
+                                navigateToTab("school_operations")
+                            },
+                            onOpenSupervision = { showHomeSupervisionDialog = true },
+                            onSwitchPortal = { navigateToTab("portal_hub") },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("parent_student_portal") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        val student = selectedParentStudent
+                        if (student == null) {
+                            PortalAccessHubScreen(
+                                snapshot = portalSnapshot,
+                                profile = activeProfile,
+                                schoolLogo = schoolAssets.logo,
+                                masterStudents = schoolOpsSnapshot.masterStudents,
+                                canNavigateBack = true,
+                                onEnterRolePortal = { role ->
+                                    when (role) {
+                                        AppPortalRole.ADMIN, AppPortalRole.KEPALA_SEKOLAH -> navigateToTab("governance")
+                                        AppPortalRole.TAS -> navigateToTab("school_operations")
+                                        AppPortalRole.GURU -> navigateToTab("beranda")
+                                        AppPortalRole.SISWA_ORTU -> Unit
+                                    }
+                                },
+                                onEnterParentStudentPortal = { picked ->
+                                    selectedParentStudent = picked
+                                },
+                                onUpdateSnapshot = { next ->
+                                    portalSnapshot = next
+                                    scope.launch { portalAccessStore.save(currentUserId, next) }
+                                },
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            ParentStudentPortalScreen(
+                                student = student,
+                                gradeEntries = gradebookSnapshot.entries,
+                                kktpThreshold = gradebookSnapshot.kktpThreshold,
+                                attendanceEntries = scheduleSnapshot.attendance,
+                                habitEntries = habitEntries,
+                                anecdotes = dailyAdminSnapshot.anecdotes,
+                                profile = activeProfile,
+                                schoolLogo = schoolAssets.logo,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
                     }
 
                     composable("classroom_toolkit") {

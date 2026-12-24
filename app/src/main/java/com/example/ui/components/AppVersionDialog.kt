@@ -68,6 +68,30 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.0.0",
+            buildNumber = 16,
+            date = "2026-12-23",
+            summary = "Rilis Besar SIM Sekolah (GTK & TAS): Nama aplikasi dinamis mengikuti identitas sekolah (SIM [Nama Sekolah]), footer baru Developed by Ilyas Auliya Alqarany @tahun berjalan, Pusat Akses 5 Portal (Admin, Kepala Sekolah, TAS/TU, Guru, Siswa/Orang Tua) dengan PIN Pad SHA-256 & login Siswa/Ortu pakai NIS/NISN + Tanggal Lahir, Dasbor Eksekutif Kepsek, Audit Log, serta Tutup Tahun Pelajaran ber-Kode Verifikasi + PDF Berita Acara."
+        ),
+        AppReleaseEntry(
+            versionName = "1.12.0",
+            buildNumber = 15,
+            date = "2026-12-23",
+            summary = "Paket Lanjutan Analisis & Remedial: Sinkron 1-klik Nilai Akhir Terbaik (MAX) pasca remedial ke Buku Nilai Pro, Analisis Pengecoh (Distractor) per opsi A–E dengan peringatan opsi 0%, Grafik Batang Sebaran Nilai Kelas, Impor Langsung file Excel (.xlsx) / CSV analisis luar ke Program Remedial & Pengayaan, serta Kirim Laporan Remedial/Pengayaan 1-klik via WhatsApp Orang Tua."
+        ),
+        AppReleaseEntry(
+            versionName = "1.11.0",
+            buildNumber = 14,
+            date = "2026-12-23",
+            summary = "Analisis Butir Soal, Program Remedial & Pengayaan (Standar Kemendikdasmen Kurikulum Merdeka): Indeks Kesukaran (P), Daya Pembeda (D 27% atas/bawah), Remedial MAX(Awal, Remedial), Pengayaan (>= Batas), Ekspor Excel (.xlsx) 4-Sheet (1_IDENTITAS, 2_ANALISIS_SOAL, 3_PROGRAM_REMEDIAL, 4_PROGRAM_PENGAYAAN) untuk LJK & CBT (PG/PGK/B-R/B-S/Isian/Uraian), plus Scan Kunci AI dari foto, Batch Scan 1 Kelas, Tarik Kunci CBT ke LJK, dan PDF Mini Hasil Koreksi Individual Siswa."
+        ),
+        AppReleaseEntry(
+            versionName = "1.10.0",
+            buildNumber = 13,
+            date = "2026-12-23",
+            summary = "Koreksi LJK Pintar (Scan Foto AI & Manual): Preset standar ASAS/SAS (30 PG A–D, 5 PG Kompleks 1–4, 5 Matriks B/R–S/TR, Uraian), deteksi template otomatis dari foto LJK kosong via Gemini Vision, cetak PDF LJK kosong A4, pencocokan nama otomatis ke Daftar Siswa per kelas, analisis butir soal, dan sinkron 1-klik ke Daftar Nilai sesuai ujian (STS/SAS/TP/Formatif)."
+        ),
+        AppReleaseEntry(
             versionName = "1.9.0",
             buildNumber = 12,
             date = "2026-12-23",
@@ -147,7 +171,7 @@ object AppVersionTracker {
     ): String = "v$versionName • Build $versionCode"
 
     fun latestNotes(): String = releaseHistory.firstOrNull()?.summary
-        ?: "Pembaruan performa dan fitur terbaru SakuGuru."
+        ?: "Pembaruan performa dan fitur terbaru SIM Sekolah."
 
     fun getSavedRemoteUrl(context: Context): String =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)

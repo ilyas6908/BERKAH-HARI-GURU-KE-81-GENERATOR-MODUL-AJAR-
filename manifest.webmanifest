@@ -1,8 +1,8 @@
 {
   "id": "./",
-  "name": "SakuGuru — Asisten Kerja Guru Multi-Sekolah",
-  "short_name": "SakuGuru",
-  "description": "Asisten kerja guru modern multi-sekolah: perangkat ajar, administrasi harian, buku nilai & katrol transparan, e-Rapor AI, serta ujian online CBT.",
+  "name": "SIM Sekolah — Sistem Informasi Manajemen Lembaga (GTK & TAS)",
+  "short_name": "SIM Sekolah",
+  "description": "Sistem Informasi Manajemen Sekolah terpadu multi-portal: Admin, Kepala Sekolah, TAS/TU, Guru, dan Siswa/Orang Tua.",
   "lang": "id",
   "start_url": "./",
   "scope": "./",

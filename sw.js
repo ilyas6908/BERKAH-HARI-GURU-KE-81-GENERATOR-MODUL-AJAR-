@@ -1,5 +1,5 @@
-const APP_VERSION = "1.9.0";
-const CACHE_NAME = "sakuguru-pwa-v" + APP_VERSION;
+const APP_VERSION = "2.0.0";
+const CACHE_NAME = "simsekolah-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -40,6 +40,7 @@ import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.AccountTree
+import androidx.compose.material.icons.filled.AdminPanelSettings
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.AutoStories
@@ -52,6 +53,7 @@ import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Diversity3
+import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.ExpandLess
@@ -69,6 +71,7 @@ import androidx.compose.material.icons.filled.SelfImprovement
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SupervisorAccount
+import androidx.compose.material.icons.filled.SwitchAccount
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -77,6 +80,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -105,6 +109,7 @@ import com.example.data.agenda.CalendarAgendaItem
 import com.example.data.agenda.CalendarDateUtils
 import com.example.data.backup.LocalBackupEntry
 import com.example.data.model.AiStudioTab
+import com.example.data.model.AppPortalRole
 import com.example.data.model.AppWorkMode
 import com.example.data.model.CloudBackupSnapshot
 import com.example.data.model.DeepLearningCatalog
@@ -172,6 +177,12 @@ fun HomeDashboardScreen(
     financeEntriesCount: Int = 0,
     linkedSchoolCode: String = "",
     onOpenSchoolOperations: (initialTab: Int) -> Unit = {},
+    onOpenLjkCorrection: () -> Unit = {},
+    ljkCorrectionsCount: Int = 0,
+    onOpenExamAnalytics: () -> Unit = {},
+    activePortalRole: AppPortalRole = AppPortalRole.GURU,
+    onOpenPortalHub: () -> Unit = {},
+    onOpenGovernance: (AppPortalRole) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -231,6 +242,83 @@ fun HomeDashboardScreen(
                     onOpenCollection = onNavigateToCollection,
                     onOpenBackup = onNavigateToBackup
                 )
+            }
+
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+                    ),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.25f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Filled.AdminPanelSettings,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(8.dp).size(20.dp)
+                                )
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Portal Aktif: ${activePortalRole.shortLabel}",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Akses 5 portal (Admin, Kepsek, TAS, Guru, Siswa/Ortu) ber-PIN aman.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Button(
+                                onClick = onOpenPortalHub,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("home_open_portal_hub_button")
+                            ) {
+                                Icon(Icons.Filled.SwitchAccount, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Ganti Portal", maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    val target = if (activePortalRole == AppPortalRole.KEPALA_SEKOLAH) {
+                                        AppPortalRole.KEPALA_SEKOLAH
+                                    } else AppPortalRole.ADMIN
+                                    onOpenGovernance(target)
+                                },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("home_open_governance_button")
+                            ) {
+                                Icon(Icons.Filled.AdminPanelSettings, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text("Admin/Kepsek", maxLines = 1)
+                            }
+                        }
+                    }
+                }
             }
 
             item {
@@ -592,7 +680,7 @@ fun HomeDashboardScreen(
                         )
                         WorkspaceActionTile(
                             title = "Ujian Online",
-                            subtitle = "CBT • Token • Anti-Curang",
+                            subtitle = "CBT • Token",
                             icon = Icons.Filled.Quiz,
                             containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.78f),
                             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -601,6 +689,63 @@ fun HomeDashboardScreen(
                                 .weight(1f)
                                 .testTag("quick_action_cbt_exam")
                         )
+                        WorkspaceActionTile(
+                            title = "Koreksi LJK",
+                            subtitle = if (ljkCorrectionsCount > 0) "$ljkCorrectionsCount LJK • AI" else "Scan • Manual",
+                            icon = Icons.Filled.DocumentScanner,
+                            containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.85f),
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            onClick = onOpenLjkCorrection,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("quick_action_ljk_correction")
+                        )
+                    }
+                    Card(
+                        onClick = onOpenExamAnalytics,
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.62f)),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth().testTag("quick_action_exam_analytics")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Surface(
+                                color = MaterialTheme.colorScheme.secondary,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.size(44.dp)
+                            ) {
+                                Box(contentAlignment = Alignment.Center) {
+                                    Icon(
+                                        imageVector = Icons.Filled.Analytics,
+                                        contentDescription = "Analisis Hasil Ujian, Remedial & Pengayaan",
+                                        tint = MaterialTheme.colorScheme.onSecondary,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                DocTypeBadge(text = "KEMENDIKDASMEN • EXCEL 4-SHEET")
+                                Spacer(modifier = Modifier.height(2.dp))
+                                Text(
+                                    text = "Analisis Butir Soal, Remedial & Pengayaan",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                )
+                                Text(
+                                    text = "Indeks P & D • Pengecoh • Grafik • Impor XLSX • WA Ortu",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                                contentDescription = "Buka Analisis & Remedial",
+                                tint = MaterialTheme.colorScheme.secondary
+                            )
+                        }
                     }
                     Row(
                         modifier = Modifier.fillMaxWidth(),

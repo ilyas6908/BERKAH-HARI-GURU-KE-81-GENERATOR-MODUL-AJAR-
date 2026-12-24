@@ -156,7 +156,7 @@ object CbtExamExporter {
     </div>
     <textarea id="resBox" rows="4" readonly style="margin-top:12px;font-family:monospace;font-size:.82rem"></textarea>
   </div>
-  <div class="foot">SakuGuru CBT Portal • Mode Anti-Curang &amp; Auto-Save Lokal</div>
+  <div class="foot">SIM Sekolah CBT Portal • Mode Anti-Curang &amp; Auto-Save Lokal</div>
 </div>
 <script id="pkg" type="application/json">$pkgJson</script>
 <script>

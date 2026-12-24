@@ -30,6 +30,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
@@ -96,6 +97,7 @@ fun CbtExamScreen(
     schoolLogo: Bitmap?,
     onUpdateSnapshot: (CbtExamSnapshot) -> Unit,
     onSendScoresToGradebook: (targetColumn: GradeColumnKey, subject: String, className: String, scores: Map<String, Pair<String, Double>>) -> Unit,
+    onOpenExamAnalytics: () -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -330,6 +332,12 @@ fun CbtExamScreen(
                     Text("Studio Ujian Online (CBT)", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                     Text("Token • Anti-Curang • Analisis Butir • Koreksi Esai AI", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
+                IconButton(
+                    onClick = onOpenExamAnalytics,
+                    modifier = Modifier.size(48.dp).testTag("cbt_header_analytics_btn")
+                ) {
+                    Icon(Icons.Filled.Analytics, contentDescription = "Analisis, Remedial & Pengayaan")
+                }
             }
 
             TabRow(selectedTabIndex = selectedTab) {
@@ -536,7 +544,17 @@ fun CbtExamScreen(
                         } else {
                             val analysis = CbtAnalyticsEngine.analyzeItems(activeSession, activeSubmissions)
                             item {
-                                Text("Analisis Tingkat Kesukaran & Pengecoh", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Text("Analisis Tingkat Kesukaran & Pengecoh", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                    Button(
+                                        onClick = onOpenExamAnalytics,
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("cbt_open_exam_analytics_btn")
+                                    ) {
+                                        Icon(Icons.Filled.Analytics, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Buka Analisis 4-Sheet, Remedial & Pengayaan")
+                                    }
+                                }
                             }
                             items(analysis, key = { it.questionId }) { item ->
                                 Card(shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {

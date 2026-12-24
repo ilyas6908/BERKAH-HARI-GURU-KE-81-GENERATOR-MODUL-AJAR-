@@ -22,6 +22,6 @@ dependencyResolutionManagement {
   }
 }
 
-rootProject.name = "SakuGuru"
+rootProject.name = "SIM Sekolah"
 
 include(":app")

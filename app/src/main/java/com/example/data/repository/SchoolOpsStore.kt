@@ -43,6 +43,7 @@ class SchoolOpsStore(private val rootFilesDir: File) {
                         put("gender", m.gender); put("className", m.className); put("entryYear", m.entryYear)
                         put("originSchool", m.originSchool); put("parentName", m.parentName); put("address", m.address)
                         put("status", m.status.name); put("mutationNote", m.mutationNote)
+                        put("birthDateIso", m.birthDateIso)
                     })
                 }
             }
@@ -95,7 +96,8 @@ class SchoolOpsStore(private val rootFilesDir: File) {
                             parentName = o.optString("parentName").take(80),
                             address = o.optString("address").take(160),
                             status = st,
-                            mutationNote = o.optString("mutationNote").take(160)
+                            mutationNote = o.optString("mutationNote").take(160),
+                            birthDateIso = o.optString("birthDateIso").take(20)
                         )
                     )
                 }

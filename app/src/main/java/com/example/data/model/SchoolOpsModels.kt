@@ -23,7 +23,8 @@ data class StudentMasterRecord(
     val parentName: String = "",
     val address: String = "",
     val status: StudentMasterStatus = StudentMasterStatus.AKTIF,
-    val mutationNote: String = ""
+    val mutationNote: String = "",
+    val birthDateIso: String = ""
 )
 
 enum class FinanceType(val label: String) {

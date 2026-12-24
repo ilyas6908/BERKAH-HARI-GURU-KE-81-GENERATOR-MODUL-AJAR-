@@ -234,10 +234,15 @@ fun TypingHeroBanner(
                 }
             }
 
-            // Large animated Gradient Text Effect (dynamic per teacher profile)
-            val heroTitle = remember(teacherName) {
-                val clean = teacherName.trim()
-                if (clean.isNotEmpty()) "SakuGuru $clean" else "SakuGuru"
+            // Large animated Gradient Text Effect (dynamic per school/teacher profile)
+            val heroTitle = remember(schoolName, teacherName) {
+                val cleanSchool = schoolName.trim()
+                val cleanTeacher = teacherName.trim()
+                when {
+                    cleanSchool.isNotEmpty() -> "SIM $cleanSchool"
+                    cleanTeacher.isNotEmpty() -> "SIM $cleanTeacher"
+                    else -> "SIM Sekolah"
+                }
             }
             Text(
                 text = heroTitle,

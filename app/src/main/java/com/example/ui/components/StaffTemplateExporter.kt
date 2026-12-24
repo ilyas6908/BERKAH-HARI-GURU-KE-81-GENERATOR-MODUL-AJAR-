@@ -32,7 +32,7 @@ object StaffTemplateExporter {
 
     fun shareTemplateCsv(context: Context): Result<File> = runCatching {
         val dir = File(context.cacheDir, "exported_pdfs").apply { mkdirs() }
-        val file = File(dir, "Template_Impor_Guru_Wali_TU_SakuGuru.csv")
+        val file = File(dir, "Template_Impor_Guru_Wali_TU_SIM_Sekolah.csv")
         file.writeText("\uFEFF" + StaffRosterParser.buildTemplateCsv(), Charsets.UTF_8)
         shareFile(context, file, CSV_MIME, "Bagikan Template CSV Guru & Wali Kelas")
     }
@@ -40,7 +40,7 @@ object StaffTemplateExporter {
     fun shareTemplateXlsx(context: Context, profile: TeacherProfile): Result<File> = runCatching {
         val bytes = buildStaffXlsxBytes(profile, sampleRows, isTemplate = true)
         val dir = File(context.cacheDir, "exported_pdfs").apply { mkdirs() }
-        val file = File(dir, "Template_Impor_Guru_Wali_TU_SakuGuru.xlsx")
+        val file = File(dir, "Template_Impor_Guru_Wali_TU_SIM_Sekolah.xlsx")
         FileOutputStream(file).use { it.write(bytes) }
         shareFile(context, file, XLSX_MIME, "Bagikan Template Excel (.xlsx) Guru & Wali Kelas")
     }
