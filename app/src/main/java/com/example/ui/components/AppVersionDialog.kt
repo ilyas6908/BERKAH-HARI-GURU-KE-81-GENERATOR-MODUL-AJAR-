@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.5.0",
+            buildNumber = 21,
+            date = "2026-12-24",
+            summary = "Waka Akademik Pro: Generator Jadwal Otomatis (Auto-Solver) anti-bentrok & kunci slot, Preset Bel per Hari (Normal, Khusus Jumat, Mode Ramadan & sekolah 5/6 hari), Ekspor Matriks Jadwal Excel (.xlsx) 4-Sheet, Cetak PDF SK Pembagian Tugas Mengajar ber-QR, Validasi Beban JTM (24–40 JP), Impor Jadwal CSV/Excel (termasuk aSc Timetables), serta Deteksi Guru Izin otomatis ke Guru Pengganti + WA."
+        ),
+        AppReleaseEntry(
             versionName = "2.4.0",
             buildNumber = 20,
             date = "2026-12-24",

@@ -3,6 +3,8 @@ package com.example.ui.screens
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -27,10 +29,14 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.filled.TableChart
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -58,17 +64,23 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.agenda.CalendarDateUtils
 import com.example.data.model.BellPeriodType
+import com.example.data.model.BellPresetMode
 import com.example.data.model.DayOfWeekId
+import com.example.data.model.JtmLoadStatus
 import com.example.data.model.MasterScheduleEntry
 import com.example.data.model.SchoolStaffMember
+import com.example.data.model.SubstituteTeacherRecord
 import com.example.data.model.TeacherProfile
 import com.example.data.model.TeachingScheduleSlot
 import com.example.data.model.WakaAcademicEngine
 import com.example.data.model.WakaAcademicSnapshot
+import com.example.data.model.WakaScheduleImporter
 import com.example.ui.components.DocTypeBadge
 import com.example.ui.components.DocumentExporter
 import com.example.ui.components.ExamFollowUpWhatsApp
+import com.example.ui.components.ExcelXlsxExporter
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
 
@@ -81,18 +93,20 @@ fun WakaAcademicScreen(
     schoolLogo: Bitmap?,
     onUpdateSnapshot: (WakaAcademicSnapshot) -> Unit,
     onSyncToTeacherSchedule: (teacherName: String, slots: List<TeachingScheduleSlot>, totalJp: Int) -> Unit,
+    onAddSubstitute: (SubstituteTeacherRecord) -> Unit = {},
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBack() }
     val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) }
+    var previewPreset by remember { mutableStateOf(BellPresetMode.NORMAL) }
     var selectedDayFilter by remember { mutableStateOf(DayOfWeekId.SENIN) }
     var selectedClassFilter by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<MasterScheduleEntry?>(null) }
 
-    // Bell settings drafts
+    // Normal & per-day bell drafts
     var startHm by remember(snapshot.bellStartHm) { mutableStateOf(snapshot.bellStartHm) }
     var lessonMin by remember(snapshot.lessonMinutes) { mutableStateOf(snapshot.lessonMinutes.toString()) }
     var totalP by remember(snapshot.totalPeriods) { mutableStateOf(snapshot.totalPeriods.toString()) }
@@ -100,12 +114,32 @@ fun WakaAcademicScreen(
     var brk1Min by remember(snapshot.break1Minutes) { mutableStateOf(snapshot.break1Minutes.toString()) }
     var brk2After by remember(snapshot.break2After) { mutableStateOf(snapshot.break2After.toString()) }
     var brk2Min by remember(snapshot.break2Minutes) { mutableStateOf(snapshot.break2Minutes.toString()) }
-    var fridayMin by remember(snapshot.fridayLessonMinutes) { mutableStateOf(snapshot.fridayLessonMinutes.toString()) }
     var includeCeremony by remember(snapshot.includeMondayCeremony) { mutableStateOf(snapshot.includeMondayCeremony) }
+    var fiveDayWeek by remember(snapshot.fiveDayWeek) { mutableStateOf(snapshot.fiveDayWeek) }
+
+    // Friday preset
+    var fridayStart by remember(snapshot.fridayStartHm) { mutableStateOf(snapshot.fridayStartHm) }
+    var fridayMin by remember(snapshot.fridayLessonMinutes) { mutableStateOf(snapshot.fridayLessonMinutes.toString()) }
+    var fridayTotalP by remember(snapshot.fridayTotalPeriods) { mutableStateOf(snapshot.fridayTotalPeriods.toString()) }
+    var fridayBrkAfter by remember(snapshot.fridayBreakAfter) { mutableStateOf(snapshot.fridayBreakAfter.toString()) }
+    var fridayBrkMin by remember(snapshot.fridayBreakMinutes) { mutableStateOf(snapshot.fridayBreakMinutes.toString()) }
+
+    // Ramadan preset
+    var ramadanEnabled by remember(snapshot.ramadanModeEnabled) { mutableStateOf(snapshot.ramadanModeEnabled) }
+    var ramadanStart by remember(snapshot.ramadanStartHm) { mutableStateOf(snapshot.ramadanStartHm) }
+    var ramadanMin by remember(snapshot.ramadanLessonMinutes) { mutableStateOf(snapshot.ramadanLessonMinutes.toString()) }
+    var ramadanBrkMin by remember(snapshot.ramadanBreakMinutes) { mutableStateOf(snapshot.ramadanBreakMinutes.toString()) }
+
     var classesInput by remember(snapshot.classesList) { mutableStateOf(snapshot.classesList.joinToString(", ")) }
+    var minJtmInput by remember(snapshot.minJtmWarning) { mutableStateOf(snapshot.minJtmWarning.toString()) }
+    var maxJtmInput by remember(snapshot.maxJtmWarning) { mutableStateOf(snapshot.maxJtmWarning.toString()) }
+    var skNumberInput by remember(snapshot.skNumber) { mutableStateOf(snapshot.skNumber) }
+    var skDateInput by remember { mutableStateOf(CalendarDateUtils.todayIso()) }
 
     val conflicts = remember(snapshot.entries) { WakaAcademicEngine.detectConflicts(snapshot.entries) }
     val jtmSummaries = remember(snapshot.entries, staffList) { WakaAcademicEngine.buildTeacherJtmSummaries(snapshot.entries, staffList) }
+    val activeDays = remember(snapshot.fiveDayWeek) { WakaAcademicEngine.activeDays(snapshot) }
+    val previewBells = remember(snapshot, previewPreset) { WakaAcademicEngine.bellPeriodsForPreset(snapshot, previewPreset) }
 
     val filteredEntries = remember(snapshot.entries, selectedDayFilter, selectedClassFilter) {
         snapshot.entries
@@ -114,14 +148,32 @@ fun WakaAcademicScreen(
             .sortedWith(compareBy({ it.periodNumber }, { it.className }))
     }
 
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        runCatching {
+            val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: ByteArray(0)
+            val name = uri.lastPathSegment.orEmpty()
+            val res = WakaScheduleImporter.parseBytes(bytes, name)
+            if (res.entries.isEmpty()) {
+                Toast.makeText(context, res.warning.ifBlank { "Impor gagal." }, Toast.LENGTH_LONG).show()
+            } else {
+                val merged = snapshot.entries + res.entries
+                val nextClasses = (snapshot.classesList + res.entries.map { it.className }).distinct().sorted()
+                val nextSnap = snapshot.copy(entries = merged, classesList = nextClasses)
+                onUpdateSnapshot(nextSnap)
+                val clashCount = WakaAcademicEngine.detectConflicts(merged).size
+                Toast.makeText(context, "Berhasil impor ${res.entries.size} sesi (${res.formatLabel}) • Dilewati: ${res.skippedCount} • Bentrok: $clashCount", Toast.LENGTH_LONG).show()
+            }
+        }.onFailure { err ->
+            Toast.makeText(context, "Gagal membaca file: ${err.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
+    }
+
     if (showAddDialog || editingEntry != null) {
         WakaScheduleEntryDialog(
             defaultDay = selectedDayFilter,
-            totalPeriods = snapshot.totalPeriods,
-            bellPeriods = snapshot.bellPeriods,
-            classesList = snapshot.classesList,
+            snapshot = snapshot,
             staffList = staffList,
-            existingEntries = snapshot.entries,
             defaultTeacherName = profile.teacherName,
             editingEntry = editingEntry,
             onSave = { saved ->
@@ -129,9 +181,8 @@ fun WakaAcademicScreen(
                 val nextClasses = (snapshot.classesList + saved.className).distinct().sorted()
                 val nextSnap = snapshot.copy(entries = updated, classesList = nextClasses)
                 onUpdateSnapshot(nextSnap)
-                // Auto-sync immediately if this entry belongs to active teacher profile!
                 if (saved.teacherName.trim().equals(profile.teacherName.trim(), ignoreCase = true)) {
-                    val synced = WakaAcademicEngine.syncToTeacherScheduleSlots(updated, nextSnap.bellPeriods, profile.teacherName)
+                    val synced = WakaAcademicEngine.syncToTeacherScheduleSlots(updated, nextSnap, profile.teacherName)
                     val totalJp = updated.filter { it.teacherName.trim().equals(profile.teacherName.trim(), true) }.sumOf { it.jpCount }
                     onSyncToTeacherSchedule(profile.teacherName, synced, totalJp)
                 }
@@ -166,13 +217,13 @@ fun WakaAcademicScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Waka Akademik", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                        Text("Jam/Bel Sekolah • Jadwal Anti-Bentrok • Sinkron JTM Guru", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Preset Bel • Auto-Solver • Anti-Bentrok • Impor aSc • SK JTM PDF", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
             item {
                 ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp) {
-                    listOf("Atur Jam / Bel", "Jadwal Anti-Bentrok", "Sinkron Guru & JTM", "Ekspor & Cetak").forEachIndexed { idx, label ->
+                    listOf("Atur Jam / Bel", "Jadwal Anti-Bentrok", "Auto-Solver", "Sinkron Guru & JTM", "Ekspor & SK PDF").forEachIndexed { idx, label ->
                         Tab(selected = selectedTab == idx, onClick = { selectedTab = idx }, text = { Text(label, maxLines = 1) })
                     }
                 }
@@ -185,38 +236,55 @@ fun WakaAcademicScreen(
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     Icon(Icons.Filled.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                                    Text("Pengaturan Waktu / Jam Pelajaran", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                    Text("Preset Bel Normal, Jumat & Ramadan", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedTextField(startHm, { startHm = it }, label = { Text("Mulai (JJ:MM)") }, singleLine = true, modifier = Modifier.weight(1f))
-                                    OutlinedTextField(lessonMin, { lessonMin = it.filter(Char::isDigit) }, label = { Text("Menit/JP") }, singleLine = true, modifier = Modifier.weight(1f))
-                                    OutlinedTextField(totalP, { totalP = it.filter(Char::isDigit) }, label = { Text("Total JP") }, singleLine = true, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(startHm, { startHm = it }, label = { Text("Mulai Normal") }, singleLine = true, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(lessonMin, { lessonMin = it.filter(Char::isDigit) }, label = { Text("Mnt/JP") }, singleLine = true, modifier = Modifier.weight(0.9f))
+                                    OutlinedTextField(totalP, { totalP = it.filter(Char::isDigit) }, label = { Text("Total JP") }, singleLine = true, modifier = Modifier.weight(0.9f))
                                 }
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedTextField(brk1After, { brk1After = it.filter(Char::isDigit) }, label = { Text("Istirahat 1 stlh JP") }, singleLine = true, modifier = Modifier.weight(1f))
-                                    OutlinedTextField(brk1Min, { brk1Min = it.filter(Char::isDigit) }, label = { Text("Durasi (mnt)") }, singleLine = true, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(brk1After, { brk1After = it.filter(Char::isDigit) }, label = { Text("Ist.1 stlh JP") }, singleLine = true, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(brk1Min, { brk1Min = it.filter(Char::isDigit) }, label = { Text("Durasi") }, singleLine = true, modifier = Modifier.weight(0.8f))
+                                    OutlinedTextField(brk2After, { brk2After = it.filter(Char::isDigit) }, label = { Text("Ist.2 stlh JP") }, singleLine = true, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(brk2Min, { brk2Min = it.filter(Char::isDigit) }, label = { Text("Durasi") }, singleLine = true, modifier = Modifier.weight(0.8f))
                                 }
+                                Text("Preset Khusus Hari Jumat", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedTextField(brk2After, { brk2After = it.filter(Char::isDigit) }, label = { Text("Istirahat 2 stlh JP") }, singleLine = true, modifier = Modifier.weight(1f))
-                                    OutlinedTextField(brk2Min, { brk2Min = it.filter(Char::isDigit) }, label = { Text("Durasi (mnt)") }, singleLine = true, modifier = Modifier.weight(1f))
-                                }
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    OutlinedTextField(fridayMin, { fridayMin = it.filter(Char::isDigit) }, label = { Text("Menit/JP Jumat") }, singleLine = true, modifier = Modifier.weight(1f))
-                                    OutlinedTextField(classesInput, { classesInput = it }, label = { Text("Daftar Kelas (koma)") }, singleLine = true, modifier = Modifier.weight(1.6f))
+                                    OutlinedTextField(fridayStart, { fridayStart = it }, label = { Text("Mulai Jumat") }, singleLine = true, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(fridayMin, { fridayMin = it.filter(Char::isDigit) }, label = { Text("Mnt/JP") }, singleLine = true, modifier = Modifier.weight(0.8f))
+                                    OutlinedTextField(fridayTotalP, { fridayTotalP = it.filter(Char::isDigit) }, label = { Text("JP") }, singleLine = true, modifier = Modifier.weight(0.7f))
+                                    OutlinedTextField(fridayBrkAfter, { fridayBrkAfter = it.filter(Char::isDigit) }, label = { Text("Ist. JP") }, singleLine = true, modifier = Modifier.weight(0.8f))
+                                    OutlinedTextField(fridayBrkMin, { fridayBrkMin = it.filter(Char::isDigit) }, label = { Text("Mnt") }, singleLine = true, modifier = Modifier.weight(0.7f))
                                 }
                                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                                    Text("Sertakan Upacara / Pembiasaan (30 mnt)", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                    Text("Aktifkan Mode Ramadan (potong durasi JP)", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                    Switch(checked = ramadanEnabled, onCheckedChange = { ramadanEnabled = it })
+                                }
+                                if (ramadanEnabled) {
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedTextField(ramadanStart, { ramadanStart = it }, label = { Text("Mulai Ramadan") }, singleLine = true, modifier = Modifier.weight(1f))
+                                        OutlinedTextField(ramadanMin, { ramadanMin = it.filter(Char::isDigit) }, label = { Text("Mnt/JP") }, singleLine = true, modifier = Modifier.weight(1f))
+                                        OutlinedTextField(ramadanBrkMin, { ramadanBrkMin = it.filter(Char::isDigit) }, label = { Text("Istirahat") }, singleLine = true, modifier = Modifier.weight(1f))
+                                    }
+                                }
+                                OutlinedTextField(classesInput, { classesInput = it }, label = { Text("Daftar Kelas (pisahkan koma)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Upacara / Pembiasaan Pagi (30 mnt)", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                                     Switch(checked = includeCeremony, onCheckedChange = { includeCeremony = it })
+                                }
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Sekolah 5 Hari (Senin–Jumat saja)", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                    Switch(checked = fiveDayWeek, onCheckedChange = { fiveDayWeek = it })
                                 }
                                 Button(
                                     onClick = {
-                                        val sLesson = (lessonMin.toIntOrNull() ?: 40).coerceIn(25, 60)
+                                        val sLesson = (lessonMin.toIntOrNull() ?: 40).coerceIn(20, 60)
                                         val sTotal = (totalP.toIntOrNull() ?: 8).coerceIn(4, 12)
                                         val b1a = brk1After.toIntOrNull() ?: 4
                                         val b1m = brk1Min.toIntOrNull() ?: 15
                                         val b2a = brk2After.toIntOrNull() ?: 6
                                         val b2m = brk2Min.toIntOrNull() ?: 15
-                                        val fMin = (fridayMin.toIntOrNull() ?: 35).coerceIn(25, 60)
                                         val generated = WakaAcademicEngine.generateBellPeriods(
                                             startHm = startHm.trim().ifBlank { "07:00" },
                                             lessonMinutes = sLesson,
@@ -232,7 +300,16 @@ fun WakaAcademicScreen(
                                         val next = snapshot.copy(
                                             bellStartHm = startHm.trim().ifBlank { "07:00" },
                                             lessonMinutes = sLesson,
-                                            fridayLessonMinutes = fMin,
+                                            fridayStartHm = fridayStart.trim().ifBlank { "07:00" },
+                                            fridayLessonMinutes = (fridayMin.toIntOrNull() ?: 35).coerceIn(20, 60),
+                                            fridayTotalPeriods = (fridayTotalP.toIntOrNull() ?: 5).coerceIn(3, 12),
+                                            fridayBreakAfter = fridayBrkAfter.toIntOrNull() ?: 2,
+                                            fridayBreakMinutes = fridayBrkMin.toIntOrNull() ?: 15,
+                                            ramadanModeEnabled = ramadanEnabled,
+                                            ramadanStartHm = ramadanStart.trim().ifBlank { "07:30" },
+                                            ramadanLessonMinutes = (ramadanMin.toIntOrNull() ?: 30).coerceIn(20, 45),
+                                            ramadanBreakMinutes = ramadanBrkMin.toIntOrNull() ?: 15,
+                                            fiveDayWeek = fiveDayWeek,
                                             totalPeriods = sTotal,
                                             break1After = b1a,
                                             break1Minutes = b1m,
@@ -243,14 +320,26 @@ fun WakaAcademicScreen(
                                             classesList = clsList
                                         )
                                         onUpdateSnapshot(next)
-                                        Toast.makeText(context, "Jam pelajaran diperbarui (${generated.size} slot)!", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, "Preset bel Normal, Jumat${if (ramadanEnabled) " & Ramadan" else ""} disimpan!", Toast.LENGTH_SHORT).show()
                                     },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("waka_generate_bell_btn")
-                                ) { Text("Generate & Simpan Jam Pelajaran") }
+                                ) { Text("Simpan & Terapkan Preset Bel") }
                             }
                         }
                     }
-                    items(snapshot.bellPeriods, key = { it.id }) { b ->
+                    item {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            BellPresetMode.entries.forEach { m ->
+                                FilterChip(
+                                    selected = previewPreset == m,
+                                    onClick = { previewPreset = m },
+                                    label = { Text(m.label) },
+                                    modifier = Modifier.heightIn(min = 48.dp)
+                                )
+                            }
+                        }
+                    }
+                    items(previewBells, key = { "${previewPreset.name}_${it.id}" }) { b ->
                         val bg = when (b.type) {
                             BellPeriodType.PELAJARAN -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                             BellPeriodType.ISTIRAHAT -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)
@@ -284,9 +373,7 @@ fun WakaAcademicScreen(
                                         else "Perhatian: ${conflicts.size} bentrok terdeteksi!",
                                         style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
                                     )
-                                    conflicts.take(2).forEach { c ->
-                                        Text(c.message, style = MaterialTheme.typography.bodySmall)
-                                    }
+                                    conflicts.take(2).forEach { c -> Text(c.message, style = MaterialTheme.typography.bodySmall) }
                                 }
                             }
                         }
@@ -298,12 +385,28 @@ fun WakaAcademicScreen(
                         ) {
                             Icon(Icons.Filled.Add, contentDescription = null)
                             Spacer(Modifier.width(6.dp))
-                            Text("Tambah Jadwal Pelajaran (Cek Bentrok Otomatis)")
+                            Text("Tambah Jadwal (Cek Bentrok Otomatis)")
+                        }
+                    }
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(
+                                onClick = { importLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "*/*")) },
+                                modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("waka_import_btn")
+                            ) {
+                                Icon(Icons.Filled.UploadFile, contentDescription = null)
+                                Spacer(Modifier.width(4.dp))
+                                Text("Impor aSc/CSV/XLSX", maxLines = 1)
+                            }
+                            OutlinedButton(
+                                onClick = { DocumentExporter.shareText(context, "Template_Jadwal_SIM_Sekolah.csv", WakaScheduleImporter.sampleCsvTemplate()) },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) { Text("Template") }
                         }
                     }
                     item {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            DayOfWeekId.entries.forEach { d ->
+                            activeDays.forEach { d ->
                                 FilterChip(
                                     selected = selectedDayFilter == d,
                                     onClick = { selectedDayFilter = d },
@@ -334,7 +437,7 @@ fun WakaAcademicScreen(
                     if (filteredEntries.isEmpty()) {
                         item {
                             Text(
-                                "Belum ada jadwal pada hari ${selectedDayFilter.label}. Ketuk tombol Tambah Jadwal di atas.",
+                                "Belum ada jadwal pada hari ${selectedDayFilter.label}. Ketuk Tambah, Impor CSV/XLSX, atau gunakan tab Auto-Solver.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -342,8 +445,7 @@ fun WakaAcademicScreen(
                     } else {
                         items(filteredEntries, key = { it.id }) { e ->
                             val endP = e.periodNumber + e.jpCount - 1
-                            val tStart = snapshot.bellPeriods.firstOrNull { it.type == BellPeriodType.PELAJARAN && it.periodNumber == e.periodNumber }?.startHm
-                            val tEnd = snapshot.bellPeriods.firstOrNull { it.type == BellPeriodType.PELAJARAN && it.periodNumber == endP }?.endHm
+                            val timeTxt = WakaAcademicEngine.timeRangeForEntry(e, snapshot)
                             Surface(
                                 shape = RoundedCornerShape(14.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
@@ -351,8 +453,11 @@ fun WakaAcademicScreen(
                             ) {
                                 Row(modifier = Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                        Text("${e.className} • ${e.subject} (${e.jpCount} JP)", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                                        Text("Jam ${e.periodNumber}${if (e.jpCount > 1) "–$endP" else ""} (${tStart ?: "?"}–${tEnd ?: "?"}) • ${e.teacherName}${if (e.room.isNotBlank()) " • ${e.room}" else ""}", style = MaterialTheme.typography.bodySmall)
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            if (e.locked) Icon(Icons.Filled.Lock, contentDescription = "Dikunci", tint = MaterialTheme.colorScheme.primary)
+                                            Text("${e.className} • ${e.subject} (${e.jpCount} JP)", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                        }
+                                        Text("Jam ${e.periodNumber}${if (e.jpCount > 1) "–$endP" else ""} ($timeTxt) • ${e.teacherName}${if (e.room.isNotBlank()) " • ${e.room}" else ""}", style = MaterialTheme.typography.bodySmall)
                                     }
                                     IconButton(onClick = { editingEntry = e }) {
                                         Icon(Icons.Filled.Edit, contentDescription = "Edit jadwal")
@@ -369,30 +474,60 @@ fun WakaAcademicScreen(
                 }
 
                 2 -> {
+                    wakaAutoSolverItems(
+                        snapshot = snapshot,
+                        staffList = staffList,
+                        onUpdateSnapshot = onUpdateSnapshot
+                    )
+                }
+
+                3 -> {
                     item {
-                        Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)), modifier = Modifier.fillMaxWidth()) {
+                        val underCount = jtmSummaries.count { WakaAcademicEngine.jtmStatus(it.totalJp, snapshot.minJtmWarning, snapshot.maxJtmWarning) == JtmLoadStatus.UNDER }
+                        val idealCount = jtmSummaries.count { WakaAcademicEngine.jtmStatus(it.totalJp, snapshot.minJtmWarning, snapshot.maxJtmWarning) == JtmLoadStatus.IDEAL }
+                        val overCount = jtmSummaries.count { WakaAcademicEngine.jtmStatus(it.totalJp, snapshot.minJtmWarning, snapshot.maxJtmWarning) == JtmLoadStatus.OVER }
+                        Card(shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)), modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DocTypeBadge(text = "SINKRON OTOMATIS JADWAL GURU")
-                                Text("Total Guru Terjadwal: ${jtmSummaries.size} • Total JP: ${snapshot.entries.sumOf { it.jpCount }} JP", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                                Text("Ketuk 'Sinkron' pada guru yang sesuai untuk langsung mengisi menu Jadwal & Presensi Harian lengkap dengan jam belajar dan JTM.", style = MaterialTheme.typography.bodySmall)
+                                DocTypeBadge(text = "VALIDASI BEBAN JTM (${snapshot.minJtmWarning}–${snapshot.maxJtmWarning} JP)")
+                                Text("Guru: ${jtmSummaries.size} • Total: ${snapshot.entries.sumOf { it.jpCount }} JP", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                Text("Kurang: $underCount • Ideal: $idealCount • Kelebihan: $overCount", style = MaterialTheme.typography.bodySmall)
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    OutlinedTextField(minJtmInput, { minJtmInput = it.filter(Char::isDigit) }, label = { Text("Min JTM") }, singleLine = true, modifier = Modifier.weight(1f))
+                                    OutlinedTextField(maxJtmInput, { maxJtmInput = it.filter(Char::isDigit) }, label = { Text("Max JTM") }, singleLine = true, modifier = Modifier.weight(1f))
+                                    Button(
+                                        onClick = {
+                                            val minV = (minJtmInput.toIntOrNull() ?: 24).coerceIn(1, 48)
+                                            val maxV = (maxJtmInput.toIntOrNull() ?: 40).coerceAtLeast(minV)
+                                            onUpdateSnapshot(snapshot.copy(minJtmWarning = minV, maxJtmWarning = maxV))
+                                            Toast.makeText(context, "Ambang JTM diperbarui: $minV–$maxV JP", Toast.LENGTH_SHORT).show()
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp)
+                                    ) { Text("Set") }
+                                }
                             }
                         }
                     }
                     if (jtmSummaries.isEmpty()) {
-                        item { Text("Tambahkan jadwal pelajaran terlebih dahulu untuk melihat rekap JTM guru.", style = MaterialTheme.typography.bodySmall) }
+                        item { Text("Tambahkan jadwal pelajaran terlebih dahulu untuk melihat rekap & validasi JTM.", style = MaterialTheme.typography.bodySmall) }
                     } else {
                         items(jtmSummaries, key = { it.teacherName }) { sum ->
-                            Surface(shape = RoundedCornerShape(14.dp), border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
+                            val st = WakaAcademicEngine.jtmStatus(sum.totalJp, snapshot.minJtmWarning, snapshot.maxJtmWarning)
+                            val stBg = when (st) {
+                                JtmLoadStatus.IDEAL -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                JtmLoadStatus.UNDER -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
+                                JtmLoadStatus.OVER -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.55f)
+                            }
+                            Surface(shape = RoundedCornerShape(14.dp), color = stBg, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
                                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                         Text(sum.teacherName, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), modifier = Modifier.weight(1f))
-                                        DocTypeBadge(text = "${sum.totalJp} JP / MGG")
+                                        DocTypeBadge(text = "${sum.totalJp} JP • ${st.label.uppercase()}")
                                     }
                                     Text("Mapel: ${sum.subjects.joinToString(", ")} • Kelas: ${sum.classes.joinToString(", ")}", style = MaterialTheme.typography.bodySmall)
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                                         Button(
                                             onClick = {
-                                                val synced = WakaAcademicEngine.syncToTeacherScheduleSlots(snapshot.entries, snapshot.bellPeriods, sum.teacherName)
+                                                val synced = WakaAcademicEngine.syncToTeacherScheduleSlots(snapshot.entries, snapshot, sum.teacherName)
                                                 onSyncToTeacherSchedule(sum.teacherName, synced, sum.totalJp)
                                                 onUpdateSnapshot(snapshot.copy(lastSyncedTeacherName = sum.teacherName, lastSyncedAtMillis = System.currentTimeMillis()))
                                                 Toast.makeText(context, "${sum.totalJp} JP (${synced.size} sesi) disinkron ke Jadwal Guru!", Toast.LENGTH_SHORT).show()
@@ -409,7 +544,7 @@ fun WakaAcademicScreen(
                                                     schoolName = profile.schoolName.ifBlank { "SIM Sekolah" },
                                                     summary = sum,
                                                     entries = snapshot.entries,
-                                                    bellPeriods = snapshot.bellPeriods
+                                                    snapshot = snapshot
                                                 )
                                                 ExamFollowUpWhatsApp.sendOrShare(context, msg, sum.phone)
                                             },
@@ -424,19 +559,38 @@ fun WakaAcademicScreen(
                             }
                         }
                     }
+                    item {
+                        WakaSubstituteFinderCard(
+                            snapshot = snapshot,
+                            staffList = staffList,
+                            jtmSummaries = jtmSummaries,
+                            schoolName = profile.schoolName.ifBlank { "SIM Sekolah" },
+                            onAddSubstitute = onAddSubstitute
+                        )
+                    }
                 }
 
                 else -> {
                     item {
                         Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("Cetak & Bagikan Jadwal Induk Sekolah", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                Text("Ekspor Matriks Jadwal & SK Pembagian Tugas", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                                 Button(
+                                    onClick = {
+                                        ExcelXlsxExporter.exportAndShareWakaTimetableXlsx(context, profile, snapshot, jtmSummaries)
+                                            .onFailure { Toast.makeText(context, "Gagal ekspor Excel: ${it.localizedMessage}", Toast.LENGTH_LONG).show() }
+                                    },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("waka_export_xlsx_btn")
+                                ) {
+                                    Icon(Icons.Filled.TableChart, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Ekspor Matriks Excel 4-Sheet (.xlsx)")
+                                }
+                                OutlinedButton(
                                     onClick = {
                                         val md = WakaAcademicEngine.buildMasterTimetableMarkdown(
                                             schoolName = profile.schoolName.ifBlank { "SIM Sekolah" },
-                                            bellPeriods = snapshot.bellPeriods,
-                                            entries = snapshot.entries,
+                                            snapshot = snapshot,
                                             jtmSummaries = jtmSummaries
                                         )
                                         DocumentExporter.printMarkdownDocumentPdf(
@@ -456,12 +610,42 @@ fun WakaAcademicScreen(
                                     Spacer(Modifier.width(6.dp))
                                     Text("Cetak PDF Jadwal & Rekap JTM")
                                 }
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    OutlinedTextField(skNumberInput, { skNumberInput = it }, label = { Text("Nomor SK JTM") }, placeholder = { Text("421.3/001/SK-JTM/2026") }, singleLine = true, modifier = Modifier.weight(1.4f))
+                                    OutlinedTextField(skDateInput, { skDateInput = it }, label = { Text("Tanggal SK") }, singleLine = true, modifier = Modifier.weight(0.9f))
+                                }
+                                Button(
+                                    onClick = {
+                                        onUpdateSnapshot(snapshot.copy(skNumber = skNumberInput.trim()))
+                                        val skMd = WakaAcademicEngine.buildSkPembagianTugasMarkdown(
+                                            profile = profile,
+                                            snapshot = snapshot,
+                                            jtmSummaries = jtmSummaries,
+                                            skNumber = skNumberInput.trim(),
+                                            skDate = skDateInput.trim().ifBlank { CalendarDateUtils.todayIso() }
+                                        )
+                                        DocumentExporter.printMarkdownDocumentPdf(
+                                            context = context,
+                                            title = "SK Pembagian Tugas Mengajar ${profile.schoolName}",
+                                            docTypeLabel = "SK Kepala Sekolah",
+                                            metadataRows = listOf("No. SK" to skNumberInput.ifBlank { "-" }, "TA" to profile.academicYear, "Total Guru" to "${jtmSummaries.size}"),
+                                            markdown = skMd,
+                                            profile = profile,
+                                            qrVerificationPayload = "SIMSEKOLAH|ARSIP:SK_JTM|NO:${skNumberInput.trim()}|NPSN:${profile.schoolNpsn}",
+                                            qrVerificationLabel = "Verifikasi SK JTM: ${profile.schoolName}"
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("waka_export_sk_pdf_btn")
+                                ) {
+                                    Icon(Icons.Filled.Description, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Cetak PDF SK Pembagian Tugas Mengajar")
+                                }
                                 OutlinedButton(
                                     onClick = {
                                         val md = WakaAcademicEngine.buildMasterTimetableMarkdown(
                                             schoolName = profile.schoolName.ifBlank { "SIM Sekolah" },
-                                            bellPeriods = snapshot.bellPeriods,
-                                            entries = snapshot.entries,
+                                            snapshot = snapshot,
                                             jtmSummaries = jtmSummaries
                                         )
                                         DocumentExporter.shareText(context, "Jadwal Pelajaran ${profile.schoolName}", md)

@@ -6,10 +6,14 @@ import androidx.core.content.FileProvider
 import com.example.data.agenda.CalendarDateUtils
 import com.example.data.model.AttendanceMatrixRow
 import com.example.data.model.AttendanceMonthlySummary
+import com.example.data.model.BellPresetMode
 import com.example.data.model.GradebookEntry
 import com.example.data.model.HabitKey
 import com.example.data.model.StudentHabitEntry
+import com.example.data.model.TeacherJtmSummary
 import com.example.data.model.TeacherProfile
+import com.example.data.model.WakaAcademicEngine
+import com.example.data.model.WakaAcademicSnapshot
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -124,6 +128,28 @@ object ExcelXlsxExporter {
             bytes = bytes,
             baseName = "Matriks_Presensi_${monthLabel}",
             chooserTitle = "Ekspor Matriks Presensi 1-31 Excel (.xlsx)"
+        )
+    }
+
+    fun exportAndShareWakaTimetableXlsx(
+        context: Context,
+        profile: TeacherProfile,
+        snapshot: WakaAcademicSnapshot,
+        jtmSummaries: List<TeacherJtmSummary>
+    ): Result<File> = runCatching {
+        val bytes = packageWorkbook(
+            listOf(
+                "1_BEL_SEKOLAH" to wakaBellSheetXml(profile, snapshot),
+                "2_MATRIKS_KELAS" to wakaClassMatrixSheetXml(profile, snapshot),
+                "3_MATRIKS_GURU" to wakaTeacherMatrixSheetXml(profile, snapshot, jtmSummaries),
+                "4_REKAP_JTM" to wakaJtmSummarySheetXml(profile, snapshot, jtmSummaries)
+            )
+        )
+        shareXlsxBytes(
+            context = context,
+            bytes = bytes,
+            baseName = "Jadwal_Induk_${profile.schoolName.ifBlank { "Sekolah" }}",
+            chooserTitle = "Ekspor & Bagikan Matriks Jadwal Excel (.xlsx)"
         )
     }
 
@@ -661,6 +687,181 @@ object ExcelXlsxExporter {
   </sheetData>
 </worksheet>"""
         )
+        return sb.toString()
+    }
+
+    private fun wakaBellSheetXml(profile: TeacherProfile, snapshot: WakaAcademicSnapshot): String {
+        val normal = WakaAcademicEngine.bellPeriodsForPreset(snapshot, BellPresetMode.NORMAL)
+        val friday = WakaAcademicEngine.bellPeriodsForPreset(snapshot, BellPresetMode.JUMAT)
+        val sb = StringBuilder()
+        sb.append(
+            """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    <col min="1" max="1" width="22" customWidth="1"/>
+    <col min="2" max="2" width="16" customWidth="1"/>
+    <col min="3" max="3" width="28" customWidth="1"/>
+    <col min="4" max="4" width="18" customWidth="1"/>
+  </cols>
+  <sheetData>
+    <row r="1">${textCell("A1", "STRUKTUR JAM / BEL SEKOLAH — ${profile.schoolName}", styleId = 2)}</row>
+    <row r="2">${textCell("A2", "Mode Ramadan: ${if (snapshot.ramadanModeEnabled) "Aktif (${snapshot.ramadanLessonMinutes} mnt/JP)" else "Nonaktif"} | Minggu: ${if (snapshot.fiveDayWeek) "5 Hari" else "6 Hari"}", styleId = 0)}</row>
+    <row r="4">
+      ${textCell("A4", "Preset", styleId = 1)}
+      ${textCell("B4", "Waktu", styleId = 1)}
+      ${textCell("C4", "Kegiatan / Jam", styleId = 1)}
+      ${textCell("D4", "Jenis", styleId = 1)}
+    </row>"""
+        )
+        var r = 5
+        normal.forEach { b ->
+            sb.append("""<row r="$r">${textCell("A$r", "Normal (Sen-Kam/Sab)", 3)}${textCell("B$r", b.timeRange, 3)}${textCell("C$r", b.label, 3)}${textCell("D$r", b.type.label, 3)}</row>""")
+            r++
+        }
+        friday.forEach { b ->
+            sb.append("""<row r="$r">${textCell("A$r", "Khusus Jumat", 3)}${textCell("B$r", b.timeRange, 3)}${textCell("C$r", b.label, 3)}${textCell("D$r", b.type.label, 3)}</row>""")
+            r++
+        }
+        if (snapshot.ramadanModeEnabled) {
+            WakaAcademicEngine.bellPeriodsForPreset(snapshot, BellPresetMode.RAMADAN).forEach { b ->
+                sb.append("""<row r="$r">${textCell("A$r", "Mode Ramadan", 3)}${textCell("B$r", b.timeRange, 3)}${textCell("C$r", b.label, 3)}${textCell("D$r", b.type.label, 3)}</row>""")
+                r++
+            }
+        }
+        sb.append("""<row r="${r + 1}">${textCell("A${r + 1}", TeacherProfile.footerAttribution(), 0)}</row></sheetData></worksheet>""")
+        return sb.toString()
+    }
+
+    private fun wakaClassMatrixSheetXml(profile: TeacherProfile, snapshot: WakaAcademicSnapshot): String {
+        val classes = (snapshot.classesList + snapshot.entries.map { it.className }).filter { it.isNotBlank() }.distinct().sorted()
+        val days = WakaAcademicEngine.activeDays(snapshot)
+        val sb = StringBuilder()
+        sb.append(
+            """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    <col min="1" max="1" width="14" customWidth="1"/>
+    <col min="2" max="2" width="10" customWidth="1"/>
+    <col min="3" max="3" width="15" customWidth="1"/>"""
+        )
+        classes.indices.forEach { i -> sb.append("""<col min="${i + 4}" max="${i + 4}" width="24" customWidth="1"/>""") }
+        sb.append(
+            """
+  </cols>
+  <sheetData>
+    <row r="1">${textCell("A1", "MATRIKS JADWAL PER KELAS — ${profile.schoolName}", styleId = 2)}</row>
+    <row r="3">
+      ${textCell("A3", "Hari", 1)}${textCell("B3", "Jam", 1)}${textCell("C3", "Waktu", 1)}"""
+        )
+        classes.forEachIndexed { idx, cls -> sb.append(textCell("${excelColName(idx + 4)}3", cls, 1)) }
+        sb.append("</row>")
+        var r = 4
+        days.forEach { d ->
+            val maxP = WakaAcademicEngine.maxPeriodsForDay(d, snapshot)
+            val bells = WakaAcademicEngine.bellPeriodsForDay(d, snapshot)
+            for (p in 1..maxP) {
+                sb.append("""<row r="$r">${textCell("A$r", d.label, 3)}${intCell("B$r", p, 3)}${textCell("C$r", WakaAcademicEngine.timeRangeForPeriod(bells, p), 3)}""")
+                classes.forEachIndexed { idx, cls ->
+                    val hit = snapshot.entries.firstOrNull {
+                        it.day == d && it.className.equals(cls, true) && p in WakaAcademicEngine.expandedPeriods(it)
+                    }
+                    val txt = hit?.let { "${it.subject} (${it.teacherName}${if (it.room.isNotBlank()) " • ${it.room}" else ""})" }.orEmpty()
+                    sb.append(textCell("${excelColName(idx + 4)}$r", txt, 3))
+                }
+                sb.append("</row>")
+                r++
+            }
+        }
+        sb.append("""<row r="${r + 1}">${textCell("A${r + 1}", TeacherProfile.footerAttribution(), 0)}</row></sheetData></worksheet>""")
+        return sb.toString()
+    }
+
+    private fun wakaTeacherMatrixSheetXml(
+        profile: TeacherProfile,
+        snapshot: WakaAcademicSnapshot,
+        jtmSummaries: List<TeacherJtmSummary>
+    ): String {
+        val teachers = jtmSummaries.map { it.teacherName }
+        val days = WakaAcademicEngine.activeDays(snapshot)
+        val sb = StringBuilder()
+        sb.append(
+            """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    <col min="1" max="1" width="14" customWidth="1"/>
+    <col min="2" max="2" width="10" customWidth="1"/>
+    <col min="3" max="3" width="15" customWidth="1"/>"""
+        )
+        teachers.indices.forEach { i -> sb.append("""<col min="${i + 4}" max="${i + 4}" width="24" customWidth="1"/>""") }
+        sb.append(
+            """
+  </cols>
+  <sheetData>
+    <row r="1">${textCell("A1", "MATRIKS JADWAL PER GURU — ${profile.schoolName}", styleId = 2)}</row>
+    <row r="3">
+      ${textCell("A3", "Hari", 1)}${textCell("B3", "Jam", 1)}${textCell("C3", "Waktu", 1)}"""
+        )
+        teachers.forEachIndexed { idx, t -> sb.append(textCell("${excelColName(idx + 4)}3", t, 1)) }
+        sb.append("</row>")
+        var r = 4
+        days.forEach { d ->
+            val maxP = WakaAcademicEngine.maxPeriodsForDay(d, snapshot)
+            val bells = WakaAcademicEngine.bellPeriodsForDay(d, snapshot)
+            for (p in 1..maxP) {
+                sb.append("""<row r="$r">${textCell("A$r", d.label, 3)}${intCell("B$r", p, 3)}${textCell("C$r", WakaAcademicEngine.timeRangeForPeriod(bells, p), 3)}""")
+                teachers.forEachIndexed { idx, t ->
+                    val hit = snapshot.entries.firstOrNull {
+                        it.day == d && it.teacherName.equals(t, true) && p in WakaAcademicEngine.expandedPeriods(it)
+                    }
+                    val txt = hit?.let { "${it.className} • ${it.subject}" }.orEmpty()
+                    sb.append(textCell("${excelColName(idx + 4)}$r", txt, 3))
+                }
+                sb.append("</row>")
+                r++
+            }
+        }
+        sb.append("""<row r="${r + 1}">${textCell("A${r + 1}", TeacherProfile.footerAttribution(), 0)}</row></sheetData></worksheet>""")
+        return sb.toString()
+    }
+
+    private fun wakaJtmSummarySheetXml(
+        profile: TeacherProfile,
+        snapshot: WakaAcademicSnapshot,
+        jtmSummaries: List<TeacherJtmSummary>
+    ): String {
+        val sb = StringBuilder()
+        sb.append(
+            """<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    <col min="1" max="1" width="6" customWidth="1"/>
+    <col min="2" max="2" width="28" customWidth="1"/>
+    <col min="3" max="3" width="14" customWidth="1"/>
+    <col min="4" max="4" width="18" customWidth="1"/>
+    <col min="5" max="5" width="26" customWidth="1"/>
+    <col min="6" max="6" width="28" customWidth="1"/>
+  </cols>
+  <sheetData>
+    <row r="1">${textCell("A1", "REKAP BEBAN JAM MENGAJAR (JTM) — ${profile.schoolName}", styleId = 2)}</row>
+    <row r="2">${textCell("A2", "Rentang Standar: ${snapshot.minJtmWarning}–${snapshot.maxJtmWarning} JP/minggu | SK: ${snapshot.skNumber.ifBlank { "-" }}", 0)}</row>
+    <row r="4">
+      ${textCell("A4", "No", 1)}${textCell("B4", "Nama Guru", 1)}${textCell("C4", "Total JTM", 1)}${textCell("D4", "Status", 1)}${textCell("E4", "Kelas Diampu", 1)}${textCell("F4", "Mata Pelajaran", 1)}
+    </row>"""
+        )
+        val startRow = 5
+        jtmSummaries.forEachIndexed { idx, s ->
+            val r = startRow + idx
+            val formula = """IF(C$r&lt;${snapshot.minJtmWarning},"Kurang",IF(C$r&gt;${snapshot.maxJtmWarning},"Kelebihan","Ideal"))"""
+            sb.append(
+                """<row r="$r">${intCell("A$r", idx + 1)}${textCell("B$r", s.teacherName, 3)}${intCell("C$r", s.totalJp, 4)}${formulaCell("D$r", formula, styleId = 3, isString = true)}${textCell("E$r", s.classes.joinToString(", "), 3)}${textCell("F$r", s.subjects.joinToString(", "), 3)}</row>"""
+            )
+        }
+        val totalRow = startRow + jtmSummaries.size
+        val endData = (totalRow - 1).coerceAtLeast(startRow)
+        sb.append(
+            """<row r="$totalRow">${textCell("B$totalRow", "TOTAL JTM SEKOLAH", 4)}${formulaCell("C$totalRow", if (jtmSummaries.isEmpty()) "0" else "SUM(C$startRow:C$endData)", styleId = 4)}</row>"""
+        )
+        sb.append("""<row r="${totalRow + 2}">${textCell("A${totalRow + 2}", TeacherProfile.footerAttribution(), 0)}</row></sheetData></worksheet>""")
         return sb.toString()
     }
 

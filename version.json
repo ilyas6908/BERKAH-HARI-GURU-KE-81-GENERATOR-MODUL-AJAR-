@@ -1,9 +1,15 @@
 {
-  "version": "2.4.0",
-  "build": 20,
+  "version": "2.5.0",
+  "build": 21,
   "releasedAt": "2026-12-24",
-  "notes": "SIM Sekolah v2.4.0: Menu Khusus Waka Akademik — Pengaturan jam/bel sekolah, jadwal pelajaran anti-bentrok 3-arah (guru, kelas, ruang) + saran jam kosong, sinkronisasi langsung ke jadwal guru sesuai nama & JTM, WA jadwal per guru, dan cetak PDF jadwal induk ber-QR.",
+  "notes": "SIM Sekolah v2.5.0: Waka Akademik Pro — Auto-Solver Jadwal Otomatis, Preset Bel Normal/Jumat/Ramadan & 5/6 hari, Matriks Jadwal Excel 4-Sheet (.xlsx), SK Pembagian Tugas Mengajar PDF ber-QR, Validasi JTM 24–40 JP, Impor aSc/CSV/XLSX, dan Deteksi Guru Izin ke Guru Pengganti.",
   "history": [
+    {
+      "version": "2.5.0",
+      "build": 21,
+      "date": "2026-12-24",
+      "notes": "Waka Akademik Pro: Generator Jadwal Otomatis (Auto-Solver) dengan kunci slot, Preset Bel per Hari (Normal, Khusus Jumat, Mode Ramadan & toggle 5/6 hari), Ekspor Matriks Jadwal Excel (.xlsx) 4-Sheet, Cetak PDF SK Pembagian Tugas Mengajar ber-QR, Validasi Beban JTM (24–40 JP), Impor Jadwal CSV/Excel (aSc Timetables), serta Deteksi Guru Izin otomatis mencari guru kosong & tugaskan ke Guru Pengganti via WA."
+    },
     {
       "version": "2.4.0",
       "build": 20,

@@ -18,8 +18,10 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,21 +37,21 @@ import com.example.data.model.DayOfWeekId
 import com.example.data.model.MasterScheduleEntry
 import com.example.data.model.SchoolStaffMember
 import com.example.data.model.WakaAcademicEngine
+import com.example.data.model.WakaAcademicSnapshot
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WakaScheduleEntryDialog(
     defaultDay: DayOfWeekId,
-    totalPeriods: Int,
-    bellPeriods: List<BellPeriodConfig>,
-    classesList: List<String>,
+    snapshot: WakaAcademicSnapshot,
     staffList: List<SchoolStaffMember>,
-    existingEntries: List<MasterScheduleEntry>,
     defaultTeacherName: String,
     editingEntry: MasterScheduleEntry? = null,
     onSave: (MasterScheduleEntry) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val classesList = snapshot.classesList
+    val existingEntries = snapshot.entries
     var day by remember(editingEntry) { mutableStateOf(editingEntry?.day ?: defaultDay) }
     var periodStart by remember(editingEntry) { mutableIntStateOf(editingEntry?.periodNumber ?: 1) }
     var jpCount by remember(editingEntry) { mutableIntStateOf(editingEntry?.jpCount ?: 2) }
@@ -57,18 +59,23 @@ fun WakaScheduleEntryDialog(
     var subject by remember(editingEntry) { mutableStateOf(editingEntry?.subject ?: "") }
     var teacherName by remember(editingEntry) { mutableStateOf(editingEntry?.teacherName ?: defaultTeacherName) }
     var room by remember(editingEntry) { mutableStateOf(editingEntry?.room ?: "") }
+    var locked by remember(editingEntry) { mutableStateOf(editingEntry?.locked ?: false) }
+
+    val totalPeriods = WakaAcademicEngine.maxPeriodsForDay(day, snapshot)
+    val bellPeriods = WakaAcademicEngine.bellPeriodsForDay(day, snapshot)
 
     val probeId = editingEntry?.id ?: "__new__"
-    val candidate = remember(probeId, day, periodStart, jpCount, className, subject, teacherName, room) {
+    val candidate = remember(probeId, day, periodStart, jpCount, className, subject, teacherName, room, locked) {
         MasterScheduleEntry(
             id = probeId,
             day = day,
-            periodNumber = periodStart,
+            periodNumber = periodStart.coerceIn(1, totalPeriods),
             className = className.trim(),
             subject = subject.trim().ifBlank { "Mata Pelajaran" },
             teacherName = teacherName.trim(),
             room = room.trim(),
-            jpCount = jpCount
+            jpCount = jpCount,
+            locked = locked
         )
     }
     val liveConflicts = remember(candidate, existingEntries) {
@@ -169,6 +176,14 @@ fun WakaScheduleEntryDialog(
                 }
                 OutlinedTextField(teacherName, { teacherName = it }, label = { Text("Nama Guru Pengampu") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(room, { room = it }, label = { Text("Ruang / Lab (opsional, dicek bentrok)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Kunci slot (tidak diubah Auto-Solver)", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                    Switch(checked = locked, onCheckedChange = { locked = it })
+                }
 
                 val isSafe = liveConflicts.isEmpty()
                 Surface(

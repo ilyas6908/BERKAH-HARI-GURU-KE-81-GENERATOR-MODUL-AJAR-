@@ -4,6 +4,7 @@ import com.example.data.model.BellPeriodConfig
 import com.example.data.model.BellPeriodType
 import com.example.data.model.DayOfWeekId
 import com.example.data.model.MasterScheduleEntry
+import com.example.data.model.TeachingLoadItem
 import com.example.data.model.WakaAcademicEngine
 import com.example.data.model.WakaAcademicSnapshot
 import kotlinx.coroutines.Dispatchers
@@ -61,15 +62,44 @@ class WakaAcademicStore(private val filesDir: File) {
                             subject = o.optString("subject"),
                             teacherName = o.optString("teacherName"),
                             room = o.optString("room"),
-                            jpCount = o.optInt("jpCount", 1).coerceIn(1, 6)
+                            jpCount = o.optInt("jpCount", 1).coerceIn(1, 6),
+                            locked = o.optBoolean("locked", false)
                         )
                     )
                 }
             }
+
+            val loadsArr = root.optJSONArray("teachingLoads") ?: JSONArray()
+            val loads = buildList {
+                for (i in 0 until loadsArr.length()) {
+                    val o = loadsArr.optJSONObject(i) ?: continue
+                    add(
+                        TeachingLoadItem(
+                            id = o.optString("id", "ld_$i"),
+                            teacherName = o.optString("teacherName"),
+                            subject = o.optString("subject"),
+                            className = o.optString("className"),
+                            totalJpPerWeek = o.optInt("totalJpPerWeek", 2).coerceIn(1, 20),
+                            blockSize = o.optInt("blockSize", 2).coerceIn(1, 4),
+                            preferredRoom = o.optString("preferredRoom")
+                        )
+                    )
+                }
+            }
+
             WakaAcademicSnapshot(
                 bellStartHm = root.optString("bellStartHm", "07:00"),
-                lessonMinutes = root.optInt("lessonMinutes", 40).coerceIn(25, 60),
-                fridayLessonMinutes = root.optInt("fridayLessonMinutes", 35).coerceIn(25, 60),
+                lessonMinutes = root.optInt("lessonMinutes", 40).coerceIn(20, 60),
+                fridayStartHm = root.optString("fridayStartHm", "07:00"),
+                fridayLessonMinutes = root.optInt("fridayLessonMinutes", 35).coerceIn(20, 60),
+                fridayTotalPeriods = root.optInt("fridayTotalPeriods", 5).coerceIn(3, 12),
+                fridayBreakAfter = root.optInt("fridayBreakAfter", 2),
+                fridayBreakMinutes = root.optInt("fridayBreakMinutes", 15),
+                ramadanModeEnabled = root.optBoolean("ramadanModeEnabled", false),
+                ramadanStartHm = root.optString("ramadanStartHm", "07:30"),
+                ramadanLessonMinutes = root.optInt("ramadanLessonMinutes", 30).coerceIn(20, 45),
+                ramadanBreakMinutes = root.optInt("ramadanBreakMinutes", 15),
+                fiveDayWeek = root.optBoolean("fiveDayWeek", false),
                 totalPeriods = root.optInt("totalPeriods", 8).coerceIn(4, 12),
                 break1After = root.optInt("break1After", 4),
                 break1Minutes = root.optInt("break1Minutes", 15),
@@ -79,6 +109,10 @@ class WakaAcademicStore(private val filesDir: File) {
                 bellPeriods = bells,
                 classesList = classes,
                 entries = entries,
+                teachingLoads = loads,
+                minJtmWarning = root.optInt("minJtmWarning", 24).coerceIn(1, 48),
+                maxJtmWarning = root.optInt("maxJtmWarning", 40).coerceIn(12, 60),
+                skNumber = root.optString("skNumber"),
                 lastSyncedTeacherName = root.optString("lastSyncedTeacherName"),
                 lastSyncedAtMillis = root.optLong("lastSyncedAtMillis", 0L)
             )
@@ -89,13 +123,25 @@ class WakaAcademicStore(private val filesDir: File) {
         val root = JSONObject().apply {
             put("bellStartHm", snapshot.bellStartHm)
             put("lessonMinutes", snapshot.lessonMinutes)
+            put("fridayStartHm", snapshot.fridayStartHm)
             put("fridayLessonMinutes", snapshot.fridayLessonMinutes)
+            put("fridayTotalPeriods", snapshot.fridayTotalPeriods)
+            put("fridayBreakAfter", snapshot.fridayBreakAfter)
+            put("fridayBreakMinutes", snapshot.fridayBreakMinutes)
+            put("ramadanModeEnabled", snapshot.ramadanModeEnabled)
+            put("ramadanStartHm", snapshot.ramadanStartHm)
+            put("ramadanLessonMinutes", snapshot.ramadanLessonMinutes)
+            put("ramadanBreakMinutes", snapshot.ramadanBreakMinutes)
+            put("fiveDayWeek", snapshot.fiveDayWeek)
             put("totalPeriods", snapshot.totalPeriods)
             put("break1After", snapshot.break1After)
             put("break1Minutes", snapshot.break1Minutes)
             put("break2After", snapshot.break2After)
             put("break2Minutes", snapshot.break2Minutes)
             put("includeMondayCeremony", snapshot.includeMondayCeremony)
+            put("minJtmWarning", snapshot.minJtmWarning)
+            put("maxJtmWarning", snapshot.maxJtmWarning)
+            put("skNumber", snapshot.skNumber)
             put("lastSyncedTeacherName", snapshot.lastSyncedTeacherName)
             put("lastSyncedAtMillis", snapshot.lastSyncedAtMillis)
             put("bellPeriods", JSONArray().apply {
@@ -124,6 +170,20 @@ class WakaAcademicStore(private val filesDir: File) {
                         put("teacherName", e.teacherName)
                         put("room", e.room)
                         put("jpCount", e.jpCount)
+                        put("locked", e.locked)
+                    })
+                }
+            })
+            put("teachingLoads", JSONArray().apply {
+                snapshot.teachingLoads.forEach { l ->
+                    put(JSONObject().apply {
+                        put("id", l.id)
+                        put("teacherName", l.teacherName)
+                        put("subject", l.subject)
+                        put("className", l.className)
+                        put("totalJpPerWeek", l.totalJpPerWeek)
+                        put("blockSize", l.blockSize)
+                        put("preferredRoom", l.preferredRoom)
                     })
                 }
             })

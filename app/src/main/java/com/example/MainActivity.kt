@@ -1075,6 +1075,13 @@ private fun AuthenticatedAppShell(
                                     snackbarHostState.showSnackbar("Jadwal $teacherName ($totalJp JP / ${slots.size} sesi) disinkronkan ke Jadwal & Absen.")
                                 }
                             },
+                            onAddSubstitute = { rec ->
+                                val nextPro = proSuiteSnapshot.copy(substitutes = listOf(rec) + proSuiteSnapshot.substitutes)
+                                proSuiteSnapshot = nextPro
+                                scope.launch {
+                                    proSuiteStore.save(currentUserId, nextPro)
+                                }
+                            },
                             onBack = { navController.popBackStack() }
                         )
                     }
