@@ -1,9 +1,15 @@
 {
-  "version": "2.8.0",
-  "build": 24,
+  "version": "2.9.0",
+  "build": 25,
   "releasedAt": "2026-12-24",
-  "notes": "SIM Sekolah v2.8.0: Kustomisasi 6 Tema Warna Aksen Sekolah, Auto-Sinkron Real-Time Jadwal Induk Cloud (Firestore), Pengingat Backup Terenkripsi AES-256 Terjadwal (Mingguan/Bulanan → Drive/Email), dan Checklist Interaktif Rilis Signed APK / Play Store PDF.",
+  "notes": "SIM Sekolah v2.9.0: Mode Multi-Bahasa (ID / EN / العربية RTL), Notifikasi Real-Time Pengumuman & Izin Siswa, Warna Tema Sekolah Dinamis pada Kop PDF & Kartu PNG, serta Dasbor Kesehatan Data & Deteksi Duplikat + PDF.",
   "history": [
+    {
+      "version": "2.9.0",
+      "build": 25,
+      "date": "2026-12-24",
+      "notes": "Mode Multi-Bahasa (Bahasa Indonesia, English, العربية RTL), Notifikasi Real-Time Pengumuman Sekolah & Izin/Sakit Siswa baru via Firestore, sinkron otomatis Warna Aksen Sekolah ke seluruh Kop PDF Resmi, Kartu Laporan PNG, Kartu Jadwal PNG & Kartu ID QR Batch, serta Dasbor Kesehatan Data & Deteksi Duplikat (NIS/NISN/NIP ganda, kontak kosong, bentrok jadwal) + PDF."
+    },
     {
       "version": "2.8.0",
       "build": 24,

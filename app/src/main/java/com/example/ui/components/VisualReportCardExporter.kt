@@ -9,6 +9,7 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
+import com.example.ui.theme.ActiveBrandPalette
 import java.util.Calendar
 
 object VisualReportCardExporter {
@@ -30,7 +31,7 @@ object VisualReportCardExporter {
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, w.toFloat(), h.toFloat(),
-                intArrayOf(Color.parseColor("#071B1A"), Color.parseColor("#0D4F4B"), Color.parseColor("#0B2A38")),
+                intArrayOf(ActiveBrandPalette.primaryDark, ActiveBrandPalette.primary, ActiveBrandPalette.primaryMid),
                 floatArrayOf(0f, 0.55f, 1f),
                 Shader.TileMode.CLAMP
             )
@@ -53,7 +54,7 @@ object VisualReportCardExporter {
 
         // Top accent bar
         val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#0D4F4B")
+            color = ActiveBrandPalette.primary
         }
         canvas.drawRoundRect(RectF(64f, 64f, w - 64f, 286f), 48f, 48f, barPaint)
         canvas.drawRect(64f, 210f, w - 64f, 286f, barPaint)
@@ -74,7 +75,7 @@ object VisualReportCardExporter {
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         val headerSubPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#B2F5EA")
+            color = ActiveBrandPalette.lightTint
             textSize = 26f
         }
         canvas.drawText(schoolName.ifBlank { "SIM Sekolah" }.take(28), titleLeft, 166f, headerTitlePaint)
@@ -82,21 +83,21 @@ object VisualReportCardExporter {
 
         // Badge label
         val sectionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#0D4F4B")
+            color = ActiveBrandPalette.primary
             textSize = 28f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
         canvas.drawText("RINGKASAN VISUAL KINERJA & LAPORAN", 112f, 356f, sectionPaint)
 
         // KPI Grid (2 columns)
-        val kpiBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#EEF6F5") }
+        val kpiBoxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ActiveBrandPalette.surface }
         val kpiBorderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#C5DFDC")
+            color = ActiveBrandPalette.border
             style = Paint.Style.STROKE
             strokeWidth = 3f
         }
         val kpiValPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#0D4F4B")
+            color = ActiveBrandPalette.primary
             textSize = 54f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }

@@ -34,6 +34,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,7 +49,9 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
@@ -96,6 +99,7 @@ import com.example.data.model.LjkSnapshot
 import com.example.data.model.PortalAccessSnapshot
 import com.example.data.model.ProSuiteSnapshot
 import com.example.data.model.RosterStudent
+import com.example.data.model.SchoolAnnouncementItem
 import com.example.data.model.SchoolOpsSnapshot
 import com.example.data.model.SchoolStaffSnapshot
 import com.example.data.model.StaffRole
@@ -161,6 +165,7 @@ import com.example.ui.screens.ParentStudentPortalScreen
 import com.example.ui.screens.PortalAccessHubScreen
 import com.example.ui.screens.ProSuiteScreen
 import com.example.ui.screens.ProgressAnalyticsScreen
+import com.example.notifications.SchoolReminderHelper
 import com.example.notifications.WakaTeachingAlarmHelper
 import com.example.widget.SimSchoolWidgetProvider
 import com.example.ui.screens.QuestionBankScreen
@@ -171,7 +176,10 @@ import com.example.ui.screens.SevenHabitsJournalScreen
 import com.example.ui.screens.StudentQrFaceAttendanceScreen
 import com.example.ui.screens.StudentRosterScreen
 import com.example.ui.screens.WakaAcademicScreen
+import com.example.ui.theme.ActiveBrandPalette
 import com.example.ui.theme.AjarMerdekaTheme
+import com.example.ui.theme.AppLanguage
+import com.example.ui.theme.AppStrings
 import com.example.ui.theme.SchoolAccentTheme
 import com.example.ui.viewmodel.UiState
 import java.text.SimpleDateFormat
@@ -210,26 +218,42 @@ class MainActivity : ComponentActivity() {
             }
 
             var accentTheme by remember {
-                mutableStateOf(SchoolAccentTheme.fromKey(prefs.getString("school_accent_theme", null)))
+                SchoolAccentTheme.fromKey(prefs.getString("school_accent_theme", null)).also {
+                    ActiveBrandPalette.apply(it)
+                }.let { mutableStateOf(it) }
             }
             val selectAccentTheme: (SchoolAccentTheme) -> Unit = { next ->
                 accentTheme = next
+                ActiveBrandPalette.apply(next)
                 prefs.edit().putString("school_accent_theme", next.key).apply()
             }
 
+            var appLanguage by remember {
+                mutableStateOf(AppLanguage.fromCode(prefs.getString("app_language", null)))
+            }
+            val selectAppLanguage: (AppLanguage) -> Unit = { next ->
+                appLanguage = next
+                prefs.edit().putString("app_language", next.code).apply()
+            }
+
             val launchRoute = intent?.getStringExtra(SimSchoolWidgetProvider.EXTRA_LAUNCH_ROUTE)
-            AjarMerdekaTheme(darkTheme = isDarkTheme, accentTheme = accentTheme) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
-                ) {
-                    AppNavigation(
-                        isDarkTheme = isDarkTheme,
-                        onToggleTheme = toggleTheme,
-                        accentTheme = accentTheme,
-                        onSelectAccentTheme = selectAccentTheme,
-                        initialLaunchRoute = launchRoute
-                    )
+            val layoutDir = if (appLanguage.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
+            CompositionLocalProvider(LocalLayoutDirection provides layoutDir) {
+                AjarMerdekaTheme(darkTheme = isDarkTheme, accentTheme = accentTheme) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        AppNavigation(
+                            isDarkTheme = isDarkTheme,
+                            onToggleTheme = toggleTheme,
+                            accentTheme = accentTheme,
+                            onSelectAccentTheme = selectAccentTheme,
+                            appLanguage = appLanguage,
+                            onSelectAppLanguage = selectAppLanguage,
+                            initialLaunchRoute = launchRoute
+                        )
+                    }
                 }
             }
         }
@@ -258,6 +282,8 @@ fun AppNavigation(
     onToggleTheme: () -> Unit = {},
     accentTheme: SchoolAccentTheme = SchoolAccentTheme.EMERALD,
     onSelectAccentTheme: (SchoolAccentTheme) -> Unit = {},
+    appLanguage: AppLanguage = AppLanguage.ID,
+    onSelectAppLanguage: (AppLanguage) -> Unit = {},
     initialLaunchRoute: String? = null
 ) {
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(
@@ -276,6 +302,8 @@ fun AppNavigation(
                 onToggleTheme = onToggleTheme,
                 accentTheme = accentTheme,
                 onSelectAccentTheme = onSelectAccentTheme,
+                appLanguage = appLanguage,
+                onSelectAppLanguage = onSelectAppLanguage,
                 initialLaunchRoute = initialLaunchRoute
             )
         }
@@ -291,6 +319,8 @@ private fun AuthenticatedAppShell(
     onToggleTheme: () -> Unit,
     accentTheme: SchoolAccentTheme = SchoolAccentTheme.EMERALD,
     onSelectAccentTheme: (SchoolAccentTheme) -> Unit = {},
+    appLanguage: AppLanguage = AppLanguage.ID,
+    onSelectAppLanguage: (AppLanguage) -> Unit = {},
     initialLaunchRoute: String? = null
 ) {
     val context = LocalContext.current
@@ -606,7 +636,8 @@ private fun AuthenticatedAppShell(
     }
     DisposableEffect(schoolCloudRepo, schoolOpsSnapshot.linkedSchoolCode, realtimeTimetableSync) {
         val code = schoolOpsSnapshot.linkedSchoolCode
-        val reg = if (realtimeTimetableSync && schoolCloudRepo != null && code.length >= 8) {
+        val active = realtimeTimetableSync && schoolCloudRepo != null && code.length >= 8
+        val regTimetable = if (active) {
             schoolCloudRepo.observeMasterTimetable(
                 rawCode = code,
                 onUpdate = { rec ->
@@ -623,7 +654,67 @@ private fun AuthenticatedAppShell(
                 }
             )
         } else null
-        onDispose { reg?.remove() }
+
+        var seenLeaveIds: Set<String>? = null
+        val regLeaves = if (active) {
+            schoolCloudRepo.observeLeaveRequests(
+                rawCode = code,
+                onUpdate = { list ->
+                    val pendingIds = list.filter { it.status == "PENDING" }.map { it.id }.toSet()
+                    val prev = seenLeaveIds
+                    if (prev != null) {
+                        val newest = list.firstOrNull { it.status == "PENDING" && it.id !in prev }
+                        if (newest != null) {
+                            SchoolReminderHelper.showNotificationNow(
+                                context,
+                                "Izin / Sakit Baru (${newest.requestType})",
+                                "${newest.studentName} (${newest.className}) — ${newest.dateIso}: ${newest.reason}",
+                                notifId = 5101
+                            )
+                        }
+                    }
+                    seenLeaveIds = pendingIds
+                }
+            )
+        } else null
+
+        var lastAnnouncementText: String? = null
+        val regWorkspace = if (active) {
+            schoolCloudRepo.observeWorkspace(
+                rawCode = code,
+                onUpdate = { rec ->
+                    val ann = rec.announcement.trim()
+                    if (lastAnnouncementText != null && ann.isNotBlank() && ann != lastAnnouncementText) {
+                        val newItem = SchoolAnnouncementItem(
+                            id = "cloud_ann_${System.currentTimeMillis()}",
+                            title = "Pengumuman ${rec.schoolName.ifBlank { "Sekolah" }}",
+                            body = ann,
+                            dateIso = CalendarDateUtils.todayIso(),
+                            authorRole = rec.lastActorRole.ifBlank { "Admin" },
+                            pinned = true
+                        )
+                        val updated = portalSnapshot.copy(
+                            announcements = (listOf(newItem) + portalSnapshot.announcements.filterNot { it.body == ann }).take(40)
+                        )
+                        portalSnapshot = updated
+                        scope.launch { portalAccessStore.save(currentUserId, updated) }
+                        SchoolReminderHelper.showNotificationNow(
+                            context,
+                            "Pengumuman Baru — ${rec.schoolName.ifBlank { "SIM Sekolah" }}",
+                            ann.take(140),
+                            notifId = 5102
+                        )
+                    }
+                    lastAnnouncementText = ann
+                }
+            )
+        } else null
+
+        onDispose {
+            regTimetable?.remove()
+            regLeaves?.remove()
+            regWorkspace?.remove()
+        }
     }
 
     var lastBackgroundAtMillis by remember { mutableStateOf(0L) }
@@ -785,16 +876,24 @@ private fun AuthenticatedAppShell(
                     NavigationBar {
                         navTabs.forEach { tab ->
                             val selected = currentRoute == tab.route
+                            val tabLabel = when (tab.route) {
+                                "beranda" -> AppStrings.navHome(appLanguage)
+                                "studio_ai" -> AppStrings.navStudioAi(appLanguage)
+                                "lesson_plan" -> AppStrings.navLessonPlan(appLanguage)
+                                "koleksi" -> AppStrings.navCollection(appLanguage)
+                                "backup" -> AppStrings.navBackup(appLanguage)
+                                else -> tab.label
+                            }
                             NavigationBarItem(
                                 selected = selected,
                                 onClick = { navigateToTab(tab.route) },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
+                                        contentDescription = tabLabel
                                     )
                                 },
-                                label = { Text(tab.label, maxLines = 1) },
+                                label = { Text(tabLabel, maxLines = 1) },
                                 modifier = Modifier.testTag("nav_tab_${tab.route}")
                             )
                         }
@@ -811,16 +910,24 @@ private fun AuthenticatedAppShell(
                     NavigationRail {
                         navTabs.forEach { tab ->
                             val selected = currentRoute == tab.route
+                            val tabLabel = when (tab.route) {
+                                "beranda" -> AppStrings.navHome(appLanguage)
+                                "studio_ai" -> AppStrings.navStudioAi(appLanguage)
+                                "lesson_plan" -> AppStrings.navLessonPlan(appLanguage)
+                                "koleksi" -> AppStrings.navCollection(appLanguage)
+                                "backup" -> AppStrings.navBackup(appLanguage)
+                                else -> tab.label
+                            }
                             NavigationRailItem(
                                 selected = selected,
                                 onClick = { navigateToTab(tab.route) },
                                 icon = {
                                     Icon(
                                         imageVector = if (selected) tab.selectedIcon else tab.unselectedIcon,
-                                        contentDescription = tab.label
+                                        contentDescription = tabLabel
                                     )
                                 },
-                                label = { Text(tab.label) },
+                                label = { Text(tabLabel) },
                                 modifier = Modifier.testTag("nav_rail_${tab.route}")
                             )
                         }
@@ -1664,6 +1771,10 @@ private fun AuthenticatedAppShell(
                             bkCount = proSuiteSnapshot.bkPoints.size,
                             accentTheme = accentTheme,
                             onSelectAccentTheme = onSelectAccentTheme,
+                            appLanguage = appLanguage,
+                            onSelectAppLanguage = onSelectAppLanguage,
+                            staffList = schoolStaffSnapshot.staffList,
+                            wakaEntries = wakaSnapshot.entries,
                             onBack = { navController.popBackStack() }
                         )
                     }

@@ -13,6 +13,7 @@ import com.example.data.model.MasterScheduleEntry
 import com.example.data.model.TeacherProfile
 import com.example.data.model.WakaAcademicEngine
 import com.example.data.model.WakaAcademicSnapshot
+import com.example.ui.theme.ActiveBrandPalette
 
 /**
  * Generates a high-resolution 1080x1350 visual PNG timetable card per teacher or per class
@@ -37,7 +38,7 @@ object TimetableCardExporter {
         val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             shader = LinearGradient(
                 0f, 0f, WIDTH.toFloat(), HEIGHT.toFloat(),
-                intArrayOf(Color.parseColor("#0D4F4B"), Color.parseColor("#136F63"), Color.parseColor("#092F2C")),
+                intArrayOf(ActiveBrandPalette.primary, ActiveBrandPalette.primaryMid, ActiveBrandPalette.primaryDark),
                 null,
                 Shader.TileMode.CLAMP
             )
@@ -48,12 +49,12 @@ object TimetableCardExporter {
         canvas.drawRoundRect(RectF(40f, 44f, WIDTH - 40f, HEIGHT - 44f), 36f, 36f, cardBg)
 
         // Header band
-        val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0D4F4B") }
+        val headPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ActiveBrandPalette.primary }
         canvas.drawRoundRect(RectF(40f, 44f, WIDTH - 40f, 224f), 36f, 36f, headPaint)
         canvas.drawRect(40f, 160f, WIDTH - 40f, 224f, headPaint)
 
         val schoolPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#B2EAE3")
+            color = ActiveBrandPalette.lightTint
             textSize = 26f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         }
@@ -76,14 +77,14 @@ object TimetableCardExporter {
         val days = WakaAcademicEngine.activeDays(snapshot)
         val grouped = entries.groupBy { it.day }
         val dayColors = listOf(
-            "#0D4F4B", "#1E5F74", "#2B7A78", "#3A6351", "#8C4A27", "#4A4E69"
+            ActiveBrandPalette.primaryHex, "#1E5F74", "#2B7A78", "#3A6351", "#8C4A27", "#4A4E69"
         )
         val startY = 250f
         val availH = HEIGHT - startY - 110f
         val rowH = (availH / days.size.coerceAtLeast(1)).coerceAtMost(166f)
 
         val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F4F8F7") }
+        val boxPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ActiveBrandPalette.surface }
         val dayTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
             textSize = 24f

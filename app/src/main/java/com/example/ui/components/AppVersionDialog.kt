@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.9.0",
+            buildNumber = 25,
+            date = "2026-12-24",
+            summary = "Bilingual & Kualitas Data: Mode Multi-Bahasa (Bahasa Indonesia, English & العربية dengan dukungan tata letak RTL), Notifikasi Real-Time Pengumuman & Izin/Sakit Siswa lintas perangkat (Firestore), Sinkron Warna Tema Sekolah ke Kop PDF Resmi, Kartu Laporan PNG, Kartu Jadwal PNG & Kartu ID QR Batch, serta Dasbor Kesehatan Data & Deteksi Duplikat (NIS/NISN/NIP ganda, kontak kosong, bentrok jadwal) + Ekspor PDF & Unit Test."
+        ),
+        AppReleaseEntry(
             versionName = "2.8.0",
             buildNumber = 24,
             date = "2026-12-24",

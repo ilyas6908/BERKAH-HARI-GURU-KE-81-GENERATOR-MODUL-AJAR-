@@ -18,6 +18,8 @@ import com.example.data.model.StructuredLkpd
 import com.example.data.model.TeacherProfile
 import com.example.data.profile.PdfHeaderTemplate
 
+import com.example.ui.theme.ActiveBrandPalette
+
 /**
  * Pure Android PdfDocument renderer producing clean, multi-page A4 educational PDFs
  * with official school letterhead (Kop Surat), structured metadata cards, rubric tables,
@@ -25,9 +27,9 @@ import com.example.data.profile.PdfHeaderTemplate
  */
 object ProfessionalPdfRenderer {
 
-    private val TEAL_PRIMARY = Color.rgb(13, 79, 75)
-    private val TEAL_SURFACE = Color.rgb(235, 245, 244)
-    private val TEAL_BORDER = Color.rgb(152, 194, 189)
+    private val TEAL_PRIMARY: Int get() = ActiveBrandPalette.primary
+    private val TEAL_SURFACE: Int get() = ActiveBrandPalette.surface
+    private val TEAL_BORDER: Int get() = ActiveBrandPalette.border
     private val AMBER_ACCENT = Color.rgb(180, 83, 9)
     private val AMBER_SURFACE = Color.rgb(254, 247, 232)
     private val INK_DARK = Color.rgb(22, 32, 31)

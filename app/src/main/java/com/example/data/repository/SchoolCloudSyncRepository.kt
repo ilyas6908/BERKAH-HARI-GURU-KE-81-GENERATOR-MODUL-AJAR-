@@ -410,6 +410,52 @@ class SchoolCloudSyncRepository(
             }
     }
 
+    /**
+     * Subscribes to live leave/sick requests from parents for instant teacher notifications.
+     */
+    fun observeLeaveRequests(
+        rawCode: String,
+        onUpdate: (List<CloudLeaveRequestRecord>) -> Unit,
+        onError: (String) -> Unit = {}
+    ): ListenerRegistration? {
+        val code = normalizeCode(rawCode)
+        if (!isValidCode(code) || auth.currentUser == null) return null
+        return db.collection("school_workspaces").document(code)
+            .collection("leave_requests")
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    onError(err.localizedMessage ?: "Gagal mendengar izin siswa")
+                    return@addSnapshotListener
+                }
+                if (snap == null) return@addSnapshotListener
+                val list = snap.documents.mapNotNull { it.toObject(CloudLeaveRequestRecord::class.java) }
+                    .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
+                onUpdate(list)
+            }
+    }
+
+    /**
+     * Subscribes to live workspace announcements so Admin broadcasts appear immediately across devices.
+     */
+    fun observeWorkspace(
+        rawCode: String,
+        onUpdate: (SchoolWorkspaceRecord) -> Unit,
+        onError: (String) -> Unit = {}
+    ): ListenerRegistration? {
+        val code = normalizeCode(rawCode)
+        if (!isValidCode(code) || auth.currentUser == null) return null
+        return db.collection("school_workspaces").document(code)
+            .addSnapshotListener { snap, err ->
+                if (err != null) {
+                    onError(err.localizedMessage ?: "Gagal mendengar pengumuman")
+                    return@addSnapshotListener
+                }
+                if (snap == null || !snap.exists()) return@addSnapshotListener
+                val rec = snap.toObject(SchoolWorkspaceRecord::class.java) ?: return@addSnapshotListener
+                onUpdate(rec)
+            }
+    }
+
     companion object {
         private const val CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
         private val CODE_REGEX = Regex("^[A-Z0-9]{8,12}$")

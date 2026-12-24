@@ -12,6 +12,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import androidx.core.content.FileProvider
 import com.example.data.model.TeacherProfile
+import com.example.ui.theme.ActiveBrandPalette
 import java.io.File
 import java.io.FileOutputStream
 import java.security.MessageDigest
@@ -60,7 +61,7 @@ object IdCardBatchPdfExporter {
             style = Paint.Style.STROKE
             strokeWidth = 1.2f
         }
-        val headerStudent = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#0D4F4B") }
+        val headerStudent = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ActiveBrandPalette.primary }
         val headerStaff = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#1E3A8A") }
         val textWhite = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE; typeface = Typeface.DEFAULT_BOLD; textSize = 8.2f

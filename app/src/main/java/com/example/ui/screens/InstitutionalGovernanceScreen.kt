@@ -83,14 +83,18 @@ import com.example.data.model.AcademicYearArchiveEntry
 import com.example.data.model.AppPortalRole
 import com.example.data.model.AttendanceEntryItem
 import com.example.data.model.AttendanceStatus
+import com.example.data.model.DataHealthChecker
+import com.example.data.model.DataHealthSeverity
 import com.example.data.model.FinanceType
 import com.example.data.model.GradebookEntry
 import com.example.data.model.GradebookReportBuilder
+import com.example.data.model.MasterScheduleEntry
 import com.example.data.model.PortalAccessSnapshot
 import com.example.data.model.PortalPinSecurity
 import com.example.data.model.RupiahFormatter
 import com.example.data.model.SchoolAnnouncementItem
 import com.example.data.model.SchoolOpsSnapshot
+import com.example.data.model.SchoolStaffMember
 import com.example.data.model.StudentMasterRecord
 import com.example.data.model.StudentPortalMatcher
 import com.example.data.model.StudentQrPayload
@@ -101,6 +105,8 @@ import com.example.ui.components.DocumentExporter
 import com.example.ui.components.PortalPinPadDialog
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
+import com.example.ui.theme.AppLanguage
+import com.example.ui.theme.AppStrings
 import com.example.ui.theme.SchoolAccentTheme
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
@@ -134,6 +140,10 @@ fun InstitutionalGovernanceScreen(
     bkCount: Int = 0,
     accentTheme: SchoolAccentTheme = SchoolAccentTheme.EMERALD,
     onSelectAccentTheme: (SchoolAccentTheme) -> Unit = {},
+    appLanguage: AppLanguage = AppLanguage.ID,
+    onSelectAppLanguage: (AppLanguage) -> Unit = {},
+    staffList: List<SchoolStaffMember> = emptyList(),
+    wakaEntries: List<MasterScheduleEntry> = emptyList(),
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -556,7 +566,7 @@ fun InstitutionalGovernanceScreen(
                                 ) {
                                     Icon(Icons.Filled.PictureAsPdf, contentDescription = null)
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Cetak Laporan Bulanan Pimpinan (PDF)")
+                                    Text(AppStrings.monthlyReportPdf(appLanguage))
                                 }
                             }
                         }
@@ -564,9 +574,9 @@ fun InstitutionalGovernanceScreen(
                     item {
                         Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().testTag("gov_accent_theme_card")) {
                             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                DocTypeBadge(text = "KUSTOMISASI IDENTITAS VISUAL")
-                                Text("Tema Warna Aksen Sekolah", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
-                                Text("Warna aksen langsung diterapkan ke seluruh tampilan aplikasi SIM Sekolah.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                DocTypeBadge(text = "KUSTOMISASI IDENTITAS VISUAL & BAHASA")
+                                Text(AppStrings.themeCardTitle(appLanguage), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                Text("Warna aksen otomatis dipakai pada tampilan aplikasi, kop PDF resmi, kartu laporan PNG & kartu jadwal PNG.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     SchoolAccentTheme.entries.forEach { preset ->
                                         FilterChip(
@@ -579,6 +589,74 @@ fun InstitutionalGovernanceScreen(
                                             modifier = Modifier.heightIn(min = 48.dp).testTag("accent_theme_${preset.key}")
                                         )
                                     }
+                                }
+                                Text("Bahasa Antarmuka (Mode Bilingual / Arab RTL):", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    AppLanguage.entries.forEach { lang ->
+                                        FilterChip(
+                                            selected = appLanguage == lang,
+                                            onClick = {
+                                                onSelectAppLanguage(lang)
+                                                onUpdatePortalSnapshot(portalSnapshot.withAudit(role, "Ubah Bahasa", lang.label))
+                                            },
+                                            label = { Text(lang.label) },
+                                            modifier = Modifier.heightIn(min = 48.dp).testTag("app_lang_${lang.code}")
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        val health = remember(schoolOps.masterStudents, staffList, gradeEntries, wakaEntries) {
+                            DataHealthChecker.analyze(
+                                students = schoolOps.masterStudents,
+                                staff = staffList,
+                                grades = gradeEntries,
+                                scheduleEntries = wakaEntries
+                            )
+                        }
+                        Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().testTag("gov_data_health_card")) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                    DocTypeBadge(text = if (health.criticalCount == 0) "DATA SEHAT" else "${health.criticalCount} KRITIS")
+                                    Text("${health.healthPercent}%", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = if (health.healthPercent >= 80) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
+                                }
+                                Text(AppStrings.dataHealthTitle(appLanguage), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                LinearProgressIndicator(progress = { health.healthPercent / 100f }, modifier = Modifier.fillMaxWidth())
+                                Text("${health.totalRecordsChecked} entri diperiksa • ${health.criticalCount} kritis • ${health.warningCount} perhatian", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                if (health.issues.isEmpty()) {
+                                    Text("Tidak ditemukan NIS/NISN/NIP ganda atau data penting yang kosong.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                } else {
+                                    health.issues.take(5).forEach { issue ->
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = if (issue.severity == DataHealthSeverity.CRITICAL) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.45f),
+                                            modifier = Modifier.fillMaxWidth()
+                                        ) {
+                                            Column(modifier = Modifier.padding(8.dp)) {
+                                                Text("[${issue.category}] ${issue.title}", style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold))
+                                                Text(issue.detail, style = MaterialTheme.typography.bodySmall)
+                                            }
+                                        }
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        DocumentExporter.printMarkdownDocumentPdf(
+                                            context = context,
+                                            title = "Laporan Kesehatan Data ${profile.schoolName}",
+                                            docTypeLabel = "Audit Kualitas Data",
+                                            metadataRows = listOf("Skor" to "${health.healthPercent}%", "Kritis" to "${health.criticalCount}", "Perhatian" to "${health.warningCount}"),
+                                            markdown = health.toMarkdown(profile.schoolName),
+                                            profile = profile
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("gov_data_health_pdf_btn")
+                                ) {
+                                    Icon(Icons.Filled.PictureAsPdf, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(AppStrings.exportHealthPdf(appLanguage))
                                 }
                             }
                         }
