@@ -62,6 +62,21 @@ data class StudentCloudSummaryRecord(
     val updatedAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class CloudLeaveRequestRecord(
+    @DocumentId val id: String = "",
+    val submitterUid: String = "",
+    val studentName: String = "",
+    val nis: String = "",
+    val className: String = "",
+    val dateIso: String = "",
+    val requestType: String = "IZIN",
+    val reason: String = "",
+    val status: String = "PENDING",
+    val createdAt: Timestamp? = null
+)
+
 /**
  * Multi-user institution collaboration backed by /school_workspaces/{schoolCode}.
  * Uses unguessable 10-char SecureRandom codes; collection listing is blocked in rules.
@@ -245,6 +260,58 @@ class SchoolCloudSyncRepository(
             val rec = snap.toObject(StudentCloudSummaryRecord::class.java)
                 ?: return Result.failure(IllegalStateException("Ringkasan siswa tidak dapat dibaca."))
             Result.success(rec)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun submitLeaveRequest(
+        rawCode: String,
+        reqId: String,
+        studentName: String,
+        nis: String,
+        className: String,
+        dateIso: String,
+        requestType: String,
+        reason: String
+    ): Result<Unit> {
+        val code = normalizeCode(rawCode)
+        return try {
+            val uid = requireUid()
+            require(isValidCode(code)) { "Kode lembaga tidak valid." }
+            val payload = mapOf(
+                "submitterUid" to uid,
+                "studentName" to studentName.trim().take(120),
+                "nis" to nis.trim().take(24),
+                "className" to className.trim().take(40),
+                "dateIso" to dateIso.trim().take(16),
+                "requestType" to if (requestType.equals("SAKIT", true)) "SAKIT" else "IZIN",
+                "reason" to reason.trim().take(300),
+                "status" to "PENDING",
+                "createdAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("school_workspaces").document(code)
+                .collection("leave_requests").document(reqId).set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchLeaveRequests(rawCode: String): Result<List<CloudLeaveRequestRecord>> {
+        val code = normalizeCode(rawCode)
+        return try {
+            requireUid()
+            require(isValidCode(code)) { "Kode lembaga tidak valid." }
+            val snap = db.collection("school_workspaces").document(code)
+                .collection("leave_requests").get().await()
+            val list = snap.documents.mapNotNull { it.toObject(CloudLeaveRequestRecord::class.java) }
+                .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
+            Result.success(list)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

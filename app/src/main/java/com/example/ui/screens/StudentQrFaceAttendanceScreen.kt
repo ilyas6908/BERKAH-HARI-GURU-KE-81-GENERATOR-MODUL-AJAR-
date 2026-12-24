@@ -1,10 +1,12 @@
 package com.example.ui.screens
 
 import android.graphics.Bitmap
+import android.speech.tts.TextToSpeech
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,10 +34,15 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Face
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.QrCode2
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -52,6 +59,7 @@ import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -66,12 +74,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.data.agenda.CalendarDateUtils
+import com.example.data.model.AppPortalRole
 import com.example.data.model.AttendanceEntryItem
 import com.example.data.model.AttendanceParentWhatsApp
+import com.example.data.model.AttendanceReportBuilder
 import com.example.data.model.AttendanceStatus
 import com.example.data.model.FaceSignatureMatcher
+import com.example.data.model.PortalAccessSnapshot
+import com.example.data.model.PortalPinSecurity
 import com.example.data.model.SchoolOpsSnapshot
 import com.example.data.model.StudentMasterRecord
 import com.example.data.model.StudentPortalMatcher
@@ -83,11 +96,13 @@ import com.example.ui.components.DocTypeBadge
 import com.example.ui.components.FaceEnrollmentDialog
 import com.example.ui.components.IdCardBatchPdfExporter
 import com.example.ui.components.LiveQrAndFaceScannerView
+import com.example.ui.components.PortalPinPadDialog
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
 import com.example.ui.components.PrintableIdCard
 import com.example.ui.components.QrCodeGenerator
 import com.example.ui.components.StudentQrPreviewDialog
+import java.util.Locale
 
 /**
  * Integrated Student Attendance powered by real ZXing QR Codes (Name + NIS),
@@ -102,18 +117,23 @@ fun StudentQrFaceAttendanceScreen(
     schoolLogo: Bitmap?,
     onUpdateSchoolOps: (SchoolOpsSnapshot) -> Unit,
     onUpdateScheduleSnapshot: (ScheduleAttendanceSnapshot) -> Unit,
+    portalSnapshot: PortalAccessSnapshot = PortalAccessSnapshot(),
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    BackHandler { onBack() }
     val context = LocalContext.current
     val todayIso = remember { CalendarDateUtils.todayIso() }
 
     var activeTab by remember { mutableIntStateOf(0) } // 0 = Scan, 1 = Wajah & Data, 2 = Kartu QR & WA
     var scanMode by remember { mutableStateOf(CameraScanMode.QR_ONLY) }
     var useFrontCam by remember { mutableStateOf(false) }
+    var isKioskMode by remember { mutableStateOf(false) }
+    var showKioskExitPin by remember { mutableStateOf(false) }
+    var kioskPinError by remember { mutableStateOf<String?>(null) }
+    var voiceEnabled by remember { mutableStateOf(true) }
+    var ttsReady by remember { mutableStateOf(false) }
     var classFilter by remember { mutableStateOf("") }
-    var statusBanner by remember { mutableStateOf("Siap memindai QR Code atau wajah siswa.") }
+    var statusBanner by remember { mutableStateOf("Siap memindai QR Code atau wajah siswa (Jam masuk: ${portalSnapshot.schoolStartTimeHm} WIB).") }
     var lastEntryId by remember { mutableStateOf<String?>(null) }
     var lastMatchedStudent by remember { mutableStateOf<StudentMasterRecord?>(null) }
     var pendingDualQrStudent by remember { mutableStateOf<StudentMasterRecord?>(null) }
@@ -121,6 +141,81 @@ fun StudentQrFaceAttendanceScreen(
     var enrollingStudent by remember { mutableStateOf<StudentMasterRecord?>(null) }
     var editingStudent by remember { mutableStateOf<StudentMasterRecord?>(null) }
     var previewQrStudent by remember { mutableStateOf<StudentMasterRecord?>(null) }
+
+    val tts = remember(context) {
+        var instance: TextToSpeech? = null
+        instance = TextToSpeech(context) { status ->
+            if (status == TextToSpeech.SUCCESS) {
+                runCatching {
+                    instance?.language = Locale.forLanguageTag("id-ID")
+                    ttsReady = true
+                }
+            }
+        }
+        instance
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            runCatching {
+                tts.stop()
+                tts.shutdown()
+            }
+        }
+    }
+
+    fun speakGreeting(studentName: String, lateMinutes: Int) {
+        if (!voiceEnabled || !ttsReady) return
+        val firstWord = studentName.trim().substringBefore(" ").ifBlank { studentName }
+        val text = if (lateMinutes > 0) {
+            "Selamat datang $firstWord. Tercatat hadir, terlambat $lateMinutes menit."
+        } else {
+            "Selamat datang $firstWord. Tercatat hadir tepat waktu."
+        }
+        runCatching {
+            tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "att_${System.currentTimeMillis()}")
+        }
+    }
+
+    BackHandler {
+        if (isKioskMode) {
+            val adminCfg = portalSnapshot.pinConfigFor(AppPortalRole.ADMIN)
+            val guruCfg = portalSnapshot.pinConfigFor(AppPortalRole.GURU)
+            if (portalSnapshot.kioskPinEnabled && (adminCfg.isConfigured || guruCfg.isConfigured)) {
+                kioskPinError = null
+                showKioskExitPin = true
+            } else {
+                isKioskMode = false
+            }
+        } else {
+            onBack()
+        }
+    }
+
+    if (showKioskExitPin) {
+        PortalPinPadDialog(
+            title = "Keluar Mode Kiosk Gerbang",
+            subtitle = "Masukkan PIN Admin atau Guru untuk menutup layar penuh absensi.",
+            isSetupMode = false,
+            errorText = kioskPinError,
+            onSubmitPin = { entered ->
+                val adminCfg = portalSnapshot.pinConfigFor(AppPortalRole.ADMIN)
+                val guruCfg = portalSnapshot.pinConfigFor(AppPortalRole.GURU)
+                val ok = (adminCfg.isConfigured && PortalPinSecurity.verifyPin(entered, adminCfg)) ||
+                    (guruCfg.isConfigured && PortalPinSecurity.verifyPin(entered, guruCfg))
+                if (ok) {
+                    showKioskExitPin = false
+                    kioskPinError = null
+                    isKioskMode = false
+                } else {
+                    kioskPinError = "PIN tidak cocok."
+                }
+            },
+            onDismiss = {
+                showKioskExitPin = false
+                kioskPinError = null
+            }
+        )
+    }
 
     val filteredStudents = remember(schoolOps.masterStudents, classFilter) {
         if (classFilter.isBlank()) schoolOps.masterStudents
@@ -132,6 +227,10 @@ fun StudentQrFaceAttendanceScreen(
                 (classFilter.isBlank() || it.className.contains(classFilter, ignoreCase = true))
         }.sortedByDescending { it.checkInTime }
     }
+    val missingStudents = remember(filteredStudents, todayEntries) {
+        val presentKeys = todayEntries.map { it.studentName.trim().lowercase() }.toSet()
+        filteredStudents.filter { it.name.trim().lowercase() !in presentKeys }
+    }
 
     fun recordStudentAttendance(
         student: StudentMasterRecord,
@@ -139,6 +238,7 @@ fun StudentQrFaceAttendanceScreen(
         autoToastLabel: String
     ) {
         val nowTime = AttendanceParentWhatsApp.nowTimeLabel()
+        val lateMin = AttendanceReportBuilder.computeLateMinutes(nowTime, portalSnapshot.schoolStartTimeHm)
         val id = student.nis.ifBlank { student.nisn }
         val existingIdx = scheduleSnapshot.attendance.indexOfFirst {
             it.dateIso == todayIso && (
@@ -155,7 +255,8 @@ fun StudentQrFaceAttendanceScreen(
                     nisn = student.nisn.ifBlank { prev.nisn },
                     status = AttendanceStatus.HADIR,
                     checkInTime = nowTime,
-                    verifyMethod = verifyMethod
+                    verifyMethod = verifyMethod,
+                    lateMinutes = lateMin
                 )
             }
         } else {
@@ -171,13 +272,16 @@ fun StudentQrFaceAttendanceScreen(
                 status = AttendanceStatus.HADIR,
                 checkInTime = nowTime,
                 verifyMethod = verifyMethod,
-                parentNotified = false
+                parentNotified = false,
+                lateMinutes = lateMin
             )
         }
         onUpdateScheduleSnapshot(scheduleSnapshot.copy(attendance = updatedList))
         lastMatchedStudent = student
-        statusBanner = "$autoToastLabel — ${student.name} (${student.className}) tercatat HADIR pukul $nowTime WIB."
-        Toast.makeText(context, "${student.name} Hadir ($verifyMethod)", Toast.LENGTH_SHORT).show()
+        val lateSuffix = if (lateMin > 0) " (Terlambat $lateMin mnt)" else " (Tepat waktu)"
+        statusBanner = "$autoToastLabel — ${student.name} (${student.className}) HADIR pukul $nowTime WIB$lateSuffix."
+        speakGreeting(student.name, lateMin)
+        Toast.makeText(context, "${student.name} Hadir$lateSuffix", Toast.LENGTH_SHORT).show()
     }
 
     fun sendParentReport(entry: AttendanceEntryItem, student: StudentMasterRecord?) {
@@ -190,7 +294,8 @@ fun StudentQrFaceAttendanceScreen(
             timeLabel = entry.checkInTime.ifBlank { AttendanceParentWhatsApp.nowTimeLabel() },
             status = entry.status,
             verifyMethod = entry.verifyMethod,
-            profile = profile
+            profile = profile,
+            lateMinutes = entry.lateMinutes
         )
         AttendanceParentWhatsApp.sendOrShare(context, msg, phone)
         val updated = scheduleSnapshot.attendance.map {
@@ -284,6 +389,88 @@ fun StudentQrFaceAttendanceScreen(
         )
     }
 
+    if (isKioskMode) {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(16.dp)
+                .testTag("kiosk_mode_container"),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(profile.brandedAppName(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = MaterialTheme.colorScheme.primary)
+                    Text("MODE KIOSK GERBANG • Jam Masuk ${portalSnapshot.schoolStartTimeHm} WIB • Hadir ${todayEntries.size}/${filteredStudents.size}", style = MaterialTheme.typography.bodySmall)
+                }
+                IconButton(onClick = { voiceEnabled = !voiceEnabled }, modifier = Modifier.size(48.dp)) {
+                    Icon(if (voiceEnabled) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff, contentDescription = "Suara sapaan")
+                }
+                OutlinedButton(
+                    onClick = {
+                        val adminCfg = portalSnapshot.pinConfigFor(AppPortalRole.ADMIN)
+                        val guruCfg = portalSnapshot.pinConfigFor(AppPortalRole.GURU)
+                        if (portalSnapshot.kioskPinEnabled && (adminCfg.isConfigured || guruCfg.isConfigured)) {
+                            kioskPinError = null
+                            showKioskExitPin = true
+                        } else {
+                            isKioskMode = false
+                        }
+                    },
+                    modifier = Modifier.testTag("kiosk_exit_btn")
+                ) {
+                    Icon(Icons.Filled.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Keluar")
+                }
+            }
+            LiveQrAndFaceScannerView(
+                mode = scanMode,
+                useFrontCamera = useFrontCam,
+                onQrScanned = { raw ->
+                    val now = System.currentTimeMillis()
+                    if (now - lastScanMillis < 2400L) return@LiveQrAndFaceScannerView
+                    val parsed = StudentQrPayload.decode(raw) ?: return@LiveQrAndFaceScannerView
+                    val matched = StudentQrPayload.matchStudent(parsed, schoolOps.masterStudents)
+                    lastScanMillis = now
+                    if (matched != null) recordStudentAttendance(matched, "QR", "QR Valid")
+                    else statusBanner = "QR belum terdaftar di Buku Induk."
+                },
+                onFaceVector = { vec, _, _, isLiveReady ->
+                    if (!isLiveReady) return@LiveQrAndFaceScannerView
+                    val now = System.currentTimeMillis()
+                    if (now - lastScanMillis < 2600L) return@LiveQrAndFaceScannerView
+                    if (scanMode != CameraScanMode.QR_ONLY) {
+                        val match = FaceSignatureMatcher.findBestMatch(vec, schoolOps.masterStudents)
+                        if (match != null) {
+                            lastScanMillis = now
+                            recordStudentAttendance(match.first, "WAJAH", "Wajah cocok ${(match.second * 100).toInt()}%")
+                        }
+                    }
+                },
+                modifier = Modifier.weight(1f)
+            )
+            Surface(
+                color = MaterialTheme.colorScheme.primaryContainer,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    statusBanner,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+        }
+        return
+    }
+
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.widthIn(max = 860.dp).fillMaxSize().testTag("qr_face_attendance_list"),
@@ -297,7 +484,13 @@ fun StudentQrFaceAttendanceScreen(
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Absensi Wajah & QR Code", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
-                        Text("Nama + NIS, verifikasi wajah ML Kit & lapor WA orang tua", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Nama + NIS, Kiosk Suara TTS & lapor WA orang tua", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    IconButton(onClick = { voiceEnabled = !voiceEnabled }, modifier = Modifier.size(48.dp)) {
+                        Icon(if (voiceEnabled) Icons.Filled.VolumeUp else Icons.Filled.VolumeOff, contentDescription = "Toggle suara sapaan")
+                    }
+                    IconButton(onClick = { isKioskMode = true }, modifier = Modifier.size(48.dp).testTag("open_kiosk_mode_btn")) {
+                        Icon(Icons.Filled.Fullscreen, contentDescription = "Mode Kiosk Gerbang")
                     }
                 }
             }
@@ -463,6 +656,25 @@ fun StudentQrFaceAttendanceScreen(
                                                 Text("Rekap WA Kelas", maxLines = 1)
                                             }
                                         }
+                                    }
+                                }
+                                if (missingStudents.isNotEmpty()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val msg = AttendanceParentWhatsApp.buildMissingStudentsMessage(
+                                                dateIso = todayIso,
+                                                schoolStartHm = portalSnapshot.schoolStartTimeHm,
+                                                classFilter = classFilter,
+                                                missingStudents = missingStudents,
+                                                profile = profile
+                                            )
+                                            AttendanceParentWhatsApp.sendOrShare(context, msg)
+                                        },
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("qr_face_wa_missing_btn")
+                                    ) {
+                                        Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("WA Belum Hadir (${missingStudents.size} siswa)")
                                     }
                                 }
                             }

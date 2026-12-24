@@ -4,6 +4,8 @@ import com.example.data.agenda.CalendarDateUtils
 import com.example.data.model.AttendanceEntryItem
 import com.example.data.model.AttendanceStatus
 import com.example.data.model.DayOfWeekId
+import com.example.data.model.LeaveRequestItem
+import com.example.data.model.LeaveRequestStatus
 import com.example.data.model.TeachingScheduleSlot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -13,7 +15,8 @@ import java.io.File
 
 data class ScheduleAttendanceSnapshot(
     val slots: List<TeachingScheduleSlot> = emptyList(),
-    val attendance: List<AttendanceEntryItem> = emptyList()
+    val attendance: List<AttendanceEntryItem> = emptyList(),
+    val leaveRequests: List<LeaveRequestItem> = emptyList()
 )
 
 class ScheduleAttendanceStore(private val rootFilesDir: File) {
@@ -72,12 +75,32 @@ class ScheduleAttendanceStore(private val rootFilesDir: File) {
                         put("checkInTime", a.checkInTime)
                         put("verifyMethod", a.verifyMethod)
                         put("parentNotified", a.parentNotified)
+                        put("lateMinutes", a.lateMinutes)
+                    }
+                )
+            }
+            val leaveArr = JSONArray()
+            snapshot.leaveRequests.forEach { lr ->
+                leaveArr.put(
+                    JSONObject().apply {
+                        put("id", lr.id)
+                        put("studentName", lr.studentName)
+                        put("nis", lr.nis)
+                        put("nisn", lr.nisn)
+                        put("className", lr.className)
+                        put("dateIso", lr.dateIso)
+                        put("type", lr.type.name)
+                        put("reason", lr.reason)
+                        put("status", lr.status.name)
+                        put("parentPhone", lr.parentPhone)
+                        put("submittedAtMillis", lr.submittedAtMillis)
                     }
                 )
             }
             return JSONObject().apply {
                 put("slots", slotsArr)
                 put("attendance", attArr)
+                put("leaveRequests", leaveArr)
             }.toString()
         }
 
@@ -125,13 +148,39 @@ class ScheduleAttendanceStore(private val rootFilesDir: File) {
                                 nis = o.optString("nis").take(24),
                                 checkInTime = o.optString("checkInTime").take(16),
                                 verifyMethod = o.optString("verifyMethod", "MANUAL").take(20),
-                                parentNotified = o.optBoolean("parentNotified", false)
+                                parentNotified = o.optBoolean("parentNotified", false),
+                                lateMinutes = o.optInt("lateMinutes", 0)
                             )
                         )
                     }
                 }
             }
-            return ScheduleAttendanceSnapshot(slots = slots, attendance = att)
+            val leaveArr = root.optJSONArray("leaveRequests")
+            val leaves = buildList {
+                if (leaveArr != null) {
+                    for (i in 0 until leaveArr.length()) {
+                        val o = leaveArr.optJSONObject(i) ?: continue
+                        val id = o.optString("id").takeIf { it.isNotBlank() } ?: continue
+                        val name = o.optString("studentName").takeIf { it.isNotBlank() } ?: continue
+                        add(
+                            LeaveRequestItem(
+                                id = id,
+                                studentName = name.take(80),
+                                nis = o.optString("nis").take(24),
+                                nisn = o.optString("nisn").take(24),
+                                className = o.optString("className").take(40),
+                                dateIso = o.optString("dateIso", CalendarDateUtils.todayIso()).take(16),
+                                type = AttendanceStatus.fromRaw(o.optString("type", AttendanceStatus.IZIN.name)),
+                                reason = o.optString("reason").take(240),
+                                status = LeaveRequestStatus.fromRaw(o.optString("status")),
+                                parentPhone = o.optString("parentPhone").take(24),
+                                submittedAtMillis = o.optLong("submittedAtMillis", 0L)
+                            )
+                        )
+                    }
+                }
+            }
+            return ScheduleAttendanceSnapshot(slots = slots, attendance = att, leaveRequests = leaves)
         }
     }
 }

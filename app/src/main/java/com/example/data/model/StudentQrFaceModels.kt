@@ -278,13 +278,15 @@ object AttendanceParentWhatsApp {
         timeLabel: String,
         status: AttendanceStatus,
         verifyMethod: String,
-        profile: TeacherProfile
+        profile: TeacherProfile,
+        lateMinutes: Int = 0
     ): String = buildString {
-        val statusIcon = when (status) {
-            AttendanceStatus.HADIR -> "HADIR ✅"
-            AttendanceStatus.IZIN -> "IZIN 📝"
-            AttendanceStatus.SAKIT -> "SAKIT 🏥"
-            AttendanceStatus.ALPA -> "TIDAK HADIR / ALPA ⚠️"
+        val statusIcon = when {
+            status == AttendanceStatus.HADIR && lateMinutes > 0 -> "HADIR (Terlambat $lateMinutes mnt) ⏰"
+            status == AttendanceStatus.HADIR -> "HADIR ✅"
+            status == AttendanceStatus.IZIN -> "IZIN 📝"
+            status == AttendanceStatus.SAKIT -> "SAKIT 🏥"
+            else -> "TIDAK HADIR / ALPA ⚠️"
         }
         val methodLabel = when (verifyMethod.uppercase(Locale.ROOT)) {
             "QR+WAJAH" -> "QR Code + Verifikasi Wajah"
@@ -354,6 +356,25 @@ object AttendanceParentWhatsApp {
         }
         appendLine()
         append("Wali Kelas / Guru: ${profile.teacherName}")
+    }
+
+    fun buildMissingStudentsMessage(
+        dateIso: String,
+        schoolStartHm: String,
+        classFilter: String,
+        missingStudents: List<StudentMasterRecord>,
+        profile: TeacherProfile
+    ): String = buildString {
+        appendLine("*Pengingat Kehadiran — ${profile.schoolName.ifBlank { "SIM Sekolah" }}*")
+        appendLine("Tanggal: ${CalendarDateUtils.formatDisplayDate(dateIso)} (Batas masuk: $schoolStartHm WIB)")
+        appendLine("Kelas: ${classFilter.ifBlank { "Semua Kelas" }}")
+        appendLine()
+        appendLine("Berikut ananda yang *belum tercatat hadir* hari ini (${missingStudents.size} siswa):")
+        missingStudents.forEachIndexed { idx, st ->
+            appendLine("${idx + 1}. ${st.name} (${st.className})")
+        }
+        appendLine()
+        append("Mohon konfirmasi bila berhalangan/izin/sakit melalui Portal Orang Tua atau balas pesan ini. Terima kasih 🙏")
     }
 
     fun sendOrShare(context: Context, message: String, rawPhone: String = "") {

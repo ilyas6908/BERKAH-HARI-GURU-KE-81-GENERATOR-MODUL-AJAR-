@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -14,6 +15,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -22,8 +25,12 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.CloudUpload
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Face
 import androidx.compose.material.icons.filled.History
@@ -31,11 +38,14 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.VerifiedUser
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -55,12 +65,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.data.agenda.CalendarDateUtils
 import com.example.data.model.AcademicYearArchiveEntry
 import com.example.data.model.AppPortalRole
 import com.example.data.model.AttendanceEntryItem
@@ -71,6 +86,7 @@ import com.example.data.model.GradebookReportBuilder
 import com.example.data.model.PortalAccessSnapshot
 import com.example.data.model.PortalPinSecurity
 import com.example.data.model.RupiahFormatter
+import com.example.data.model.SchoolAnnouncementItem
 import com.example.data.model.SchoolOpsSnapshot
 import com.example.data.model.StudentMasterRecord
 import com.example.data.model.StudentPortalMatcher
@@ -120,8 +136,28 @@ fun InstitutionalGovernanceScreen(
     var editingPinRole by remember { mutableStateOf<AppPortalRole?>(null) }
     var editingStudentCred by remember { mutableStateOf<StudentMasterRecord?>(null) }
     var showCloseYearDialog by remember { mutableStateOf(false) }
+    var showAnnouncementDialog by remember { mutableStateOf(false) }
     var generatedRecoveryCodeOnce by remember { mutableStateOf<String?>(null) }
     var isSyncingSummaries by remember { mutableStateOf(false) }
+    var schoolStartDraft by remember(portalSnapshot.schoolStartTimeHm) { mutableStateOf(portalSnapshot.schoolStartTimeHm) }
+
+    val subjectAvgBars = remember(gradeEntries) {
+        gradeEntries
+            .groupBy { it.subject.ifBlank { "Umum" } }
+            .map { (subj, list) -> subj.take(10) to list.map { it.finalScore() }.average().toFloat() }
+            .sortedByDescending { it.second }
+            .take(6)
+    }
+    val classAttendanceBars = remember(attendanceEntries) {
+        attendanceEntries
+            .groupBy { it.className.ifBlank { "Umum" } }
+            .map { (cls, list) ->
+                val pct = if (list.isEmpty()) 0f else (list.count { it.status == AttendanceStatus.HADIR } * 100f) / list.size
+                cls.take(10) to pct
+            }
+            .sortedByDescending { it.second }
+            .take(6)
+    }
 
     val totalIn = remember(schoolOps.financeEntries) {
         schoolOps.financeEntries.filter { it.type == FinanceType.PEMASUKAN }.sumOf { it.amount }
@@ -289,6 +325,66 @@ fun InstitutionalGovernanceScreen(
         )
     }
 
+    if (showAnnouncementDialog) {
+        var annTitle by remember { mutableStateOf("") }
+        var annBody by remember { mutableStateOf("") }
+        var annAudience by remember { mutableStateOf("Semua Warga Sekolah") }
+        var annPinned by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { showAnnouncementDialog = false },
+            shape = RoundedCornerShape(22.dp),
+            title = { Text("Buat Pengumuman Sekolah") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(annTitle, { annTitle = it }, label = { Text("Judul Pengumuman") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(annBody, { annBody = it }, label = { Text("Isi Pengumuman") }, minLines = 3, maxLines = 5, modifier = Modifier.fillMaxWidth())
+                    Text("Target Pembaca:", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("Semua Warga Sekolah", "Guru & Tendik", "Siswa & Orang Tua").forEach { aud ->
+                            FilterChip(
+                                selected = annAudience == aud,
+                                onClick = { annAudience = aud },
+                                label = { Text(aud) },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            )
+                        }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = annPinned, onCheckedChange = { annPinned = it })
+                        Text("Sematkan di posisi paling atas", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        if (annTitle.isBlank() || annBody.isBlank()) {
+                            Toast.makeText(context, "Judul dan isi pengumuman wajib diisi.", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        val item = SchoolAnnouncementItem(
+                            id = "ann_${System.currentTimeMillis()}",
+                            title = annTitle.trim(),
+                            body = annBody.trim(),
+                            audience = annAudience,
+                            dateIso = CalendarDateUtils.todayIso(),
+                            authorRole = role.shortLabel,
+                            pinned = annPinned
+                        )
+                        val next = portalSnapshot
+                            .copy(announcements = (listOf(item) + portalSnapshot.announcements).take(40))
+                            .withAudit(role, "Buat Pengumuman", item.title)
+                        onUpdatePortalSnapshot(next)
+                        showAnnouncementDialog = false
+                        Toast.makeText(context, "Pengumuman dipublikasikan!", Toast.LENGTH_SHORT).show()
+                    },
+                    modifier = Modifier.testTag("governance_save_announcement_btn")
+                ) { Text("Terbitkan") }
+            },
+            dismissButton = { TextButton(onClick = { showAnnouncementDialog = false }) { Text("Batal") } }
+        )
+    }
+
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         LazyColumn(
             modifier = Modifier.widthIn(max = 900.dp).fillMaxSize().testTag("governance_screen_list"),
@@ -376,6 +472,45 @@ fun InstitutionalGovernanceScreen(
                             }
                         }
                     }
+                    item {
+                        Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().testTag("governance_analytics_card")) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Icon(Icons.Filled.BarChart, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    Text("Peta Analitik Pimpinan", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                }
+                                AnalyticsBarChart(
+                                    title = "Rata-rata Nilai per Mata Pelajaran",
+                                    items = subjectAvgBars,
+                                    maxValue = 100f,
+                                    suffix = "",
+                                    barColor = MaterialTheme.colorScheme.primary,
+                                    emptyMessage = "Belum ada data nilai di Buku Nilai KKTP."
+                                )
+                                AnalyticsBarChart(
+                                    title = "Persentase Kehadiran per Kelas",
+                                    items = classAttendanceBars,
+                                    maxValue = 100f,
+                                    suffix = "%",
+                                    barColor = MaterialTheme.colorScheme.tertiary,
+                                    emptyMessage = "Belum ada rekaman presensi siswa."
+                                )
+                                val maxCash = maxOf(totalIn, totalOut, kotlin.math.abs(balance), 1L).toFloat()
+                                AnalyticsBarChart(
+                                    title = "Komposisi Kas BOS / Komite (Juta / Skala)",
+                                    items = listOf(
+                                        "Masuk" to (totalIn / 1000f),
+                                        "Keluar" to (totalOut / 1000f),
+                                        "Saldo" to (balance.coerceAtLeast(0L) / 1000f)
+                                    ),
+                                    maxValue = (maxCash / 1000f).coerceAtLeast(1f),
+                                    suffix = "rb",
+                                    barColor = MaterialTheme.colorScheme.secondary,
+                                    emptyMessage = "Belum ada transaksi keuangan."
+                                )
+                            }
+                        }
+                    }
                 }
 
                 1 -> {
@@ -437,6 +572,53 @@ fun InstitutionalGovernanceScreen(
                                             onUpdatePortalSnapshot(portalSnapshot.copy(requireFaceForStudentPortal = checked))
                                         }
                                     )
+                                }
+                                Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Icon(Icons.Filled.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                            Text("Jam Masuk Sekolah & Mode Kiosk Gerbang", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                                        }
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            OutlinedTextField(
+                                                value = schoolStartDraft,
+                                                onValueChange = { schoolStartDraft = it },
+                                                label = { Text("Jam Masuk (JJ:MM)") },
+                                                placeholder = { Text("07:00") },
+                                                singleLine = true,
+                                                modifier = Modifier.weight(1f)
+                                            )
+                                            Button(
+                                                onClick = {
+                                                    val clean = schoolStartDraft.trim().replace(".", ":")
+                                                    val ok = Regex("""^\d{1,2}:\d{2}$""").matches(clean)
+                                                    if (!ok) {
+                                                        Toast.makeText(context, "Format jam harus JJ:MM, contoh 07:00", Toast.LENGTH_SHORT).show()
+                                                        return@Button
+                                                    }
+                                                    val next = portalSnapshot
+                                                        .copy(schoolStartTimeHm = clean)
+                                                        .withAudit(role, "Jam Masuk", "Jam masuk sekolah diatur ke $clean.")
+                                                    onUpdatePortalSnapshot(next)
+                                                    Toast.makeText(context, "Jam masuk disimpan: $clean", Toast.LENGTH_SHORT).show()
+                                                },
+                                                modifier = Modifier.heightIn(min = 48.dp).testTag("governance_save_school_time_btn")
+                                            ) { Text("Simpan") }
+                                        }
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text("Kunci keluar Mode Kiosk dengan PIN Admin/Guru", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                                            Switch(
+                                                checked = portalSnapshot.kioskPinEnabled,
+                                                onCheckedChange = { en ->
+                                                    onUpdatePortalSnapshot(portalSnapshot.copy(kioskPinEnabled = en))
+                                                }
+                                            )
+                                        }
+                                    }
                                 }
                                 Button(
                                     onClick = {
@@ -515,6 +697,46 @@ fun InstitutionalGovernanceScreen(
                                         Icon(Icons.Filled.CloudUpload, contentDescription = null)
                                         Spacer(Modifier.width(6.dp))
                                         Text(if (isSyncingSummaries) "Menyinkronkan..." else "Sinkron Ringkasan Siswa ke Cloud (${schoolOps.linkedSchoolCode})")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    item {
+                        Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth()) {
+                            Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Icon(Icons.Filled.Campaign, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary)
+                                        Text("Papan Pengumuman (${portalSnapshot.announcements.size})", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                                    }
+                                    Button(onClick = { showAnnouncementDialog = true }, modifier = Modifier.heightIn(min = 48.dp).testTag("governance_add_announcement_btn")) {
+                                        Icon(Icons.Filled.Add, contentDescription = null)
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Baru")
+                                    }
+                                }
+                                if (portalSnapshot.announcements.isEmpty()) {
+                                    Text("Belum ada pengumuman. Pengumuman tampil di Beranda dan Portal Orang Tua.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                } else {
+                                    portalSnapshot.announcements.forEach { ann ->
+                                        Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f), modifier = Modifier.fillMaxWidth()) {
+                                            Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.Top) {
+                                                Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                    Text("${if (ann.pinned) "📌 " else ""}${ann.title}", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                                                    Text(ann.body, style = MaterialTheme.typography.bodySmall)
+                                                    Text("${ann.dateIso} • ${ann.audience}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                                }
+                                                IconButton(onClick = {
+                                                    val next = portalSnapshot
+                                                        .copy(announcements = portalSnapshot.announcements.filterNot { it.id == ann.id })
+                                                        .withAudit(role, "Hapus Pengumuman", ann.title)
+                                                    onUpdatePortalSnapshot(next)
+                                                }) {
+                                                    Icon(Icons.Filled.Delete, contentDescription = "Hapus pengumuman")
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -642,6 +864,56 @@ private fun ExecKpi(label: String, value: String, modifier: Modifier = Modifier)
         Column(modifier = Modifier.padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = MaterialTheme.colorScheme.primary, maxLines = 1)
             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun AnalyticsBarChart(
+    title: String,
+    items: List<Pair<String, Float>>,
+    maxValue: Float,
+    suffix: String,
+    barColor: Color,
+    emptyMessage: String
+) {
+    val trackColor = MaterialTheme.colorScheme.surfaceVariant
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+        Text(title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+        if (items.isEmpty()) {
+            Text(emptyMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            items.forEach { (label, rawVal) ->
+                val ratio = (rawVal / maxValue.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(label, style = MaterialTheme.typography.labelSmall, modifier = Modifier.width(76.dp), maxLines = 1)
+                    Canvas(modifier = Modifier.weight(1f).height(14.dp)) {
+                        drawRoundRect(
+                            color = trackColor,
+                            cornerRadius = CornerRadius(7f, 7f),
+                            size = Size(size.width, size.height)
+                        )
+                        if (ratio > 0f) {
+                            drawRoundRect(
+                                color = barColor,
+                                topLeft = Offset.Zero,
+                                size = Size(size.width * ratio, size.height),
+                                cornerRadius = CornerRadius(7f, 7f)
+                            )
+                        }
+                    }
+                    Text(
+                        "${rawVal.toInt()}$suffix",
+                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                        modifier = Modifier.width(52.dp),
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }

@@ -1767,6 +1767,7 @@
         <a class="nav-link" href="#portal-akses">Portal</a>
         <a class="nav-link" href="#semua-menu">Semua Menu</a>
         <a class="nav-link" href="ujian.html">Ujian CBT</a>
+        <a class="nav-link" href="cek.html">Cek QR</a>
         <a class="nav-link" href="#agenda">Agenda</a>
         <a class="nav-link" href="#instal">Instal</a>
         <button id="openSchoolModalBtn" class="school-chip-btn" type="button" aria-label="Atur identitas sekolah dan guru">
@@ -1820,9 +1821,10 @@
             untuk <strong id="heroSchoolText">semua sekolah di Indonesia (Multi-Sekolah)</strong>. Kelola RPP+, LKPD Pro+, Kokurikuler Lintas Disiplin (7 Kebiasaan Anak Indonesia Hebat), Koding &amp; Kecerdasan Artifisial (KKA), ekspor PDF/Word berkop sekolah, dan agenda harian.
           </p>
           <div class="hero-cta-row">
-            <a href="#semua-menu" class="btn-primary">Jelajahi Semua Menu (27)</a>
+            <a href="#semua-menu" class="btn-primary">Jelajahi Semua Menu (31)</a>
             <a href="#portal-akses" class="btn-secondary">Pilih Portal 5 Peran</a>
             <a href="ujian.html" class="btn-secondary">Portal Ujian CBT</a>
+            <a href="cek.html" class="btn-secondary">Cek Keaslian QR</a>
             <button id="installHeroBtn" type="button" class="btn-secondary">Instal App</button>
           </div>
         </div>
@@ -1839,10 +1841,10 @@
       <div id="portalCardsGrid" class="portal-grid"></div>
     </section>
 
-    <!-- COMPLETE MENU CATALOG (ALL 27 MODULES) -->
+    <!-- COMPLETE MENU CATALOG (ALL 31 MODULES) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v2.1.0 Build 17</div>
+        <div class="section-kicker">Katalog Lengkap • v2.2.0 Build 18</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah</h2>
         <p class="section-sub">Seluruh menu aplikasi Android &amp; Web SIM Sekolah — mulai dari Portal Lembaga, Absensi Wajah &amp; QR Code, Perangkat Ajar AI, Koreksi LJK, CBT, Analisis Butir &amp; Remedial, hingga Tata Usaha &amp; Keuangan BOS.</p>
       </div>
@@ -2195,7 +2197,12 @@
           <label for="stuDobInput" style="font-size:0.8rem;font-weight:700;">Tanggal Lahir (HH-BB-TTTT)</label>
           <input id="stuDobInput" class="input" type="text" placeholder="Contoh: 15-08-2012" required />
         </div>
-        <p style="font-size:0.75rem;color:var(--text-muted);margin:0;">Pada aplikasi Android, setelah login NIS &amp; Tanggal Lahir akan dilanjutkan Verifikasi Wajah Siswa (ML Kit) atau opsi masuk sebagai Orang Tua.</p>
+        <div>
+          <label for="stuSummaryJsonInput" style="font-size:0.8rem;font-weight:700;">Tempel Kartu Ringkasan Web (.json) dari Guru / Aplikasi (Opsional)</label>
+          <textarea id="stuSummaryJsonInput" class="input" rows="3" placeholder='{"format":"sim_sekolah_siswa_v1", ...}' style="font-family:var(--font-mono);font-size:0.74rem;"></textarea>
+        </div>
+        <div id="stuSummaryPreview" style="display:none;background:var(--surface-soft);border:1px solid var(--border);border-radius:14px;padding:12px;font-size:0.8rem;"></div>
+        <p style="font-size:0.74rem;color:var(--text-muted);margin:0;">Sinkronisasi cloud langsung tetap dilindungi login Google di Aplikasi Android. Di web, orang tua dapat membaca kartu ringkasan JSON atau memverifikasi QR laporan di <a href="cek.html" style="color:var(--accent);font-weight:700;">cek.html</a>.</p>
         <button type="submit" class="btn-primary" style="width:100%;justify-content:center;">Buka Ringkasan Siswa</button>
       </form>
     </div>
@@ -2223,7 +2230,7 @@
       <p id="footerTeacherLine">Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.</p>
       <p>
         <button id="checkUpdateFooterBtn" class="version-pill-btn" type="button" aria-label="Cek pembaruan aplikasi">
-          Seri Versi <span id="footerVersionLabel">v2.1.0 • Build 17</span> • Cek Update
+          Seri Versi <span id="footerVersionLabel">v2.2.0 • Build 18</span> • Cek Update
         </button>
       </p>
     </div>
@@ -3048,7 +3055,7 @@
             : "Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.";
         }
 
-        const waSeriesLabel = "v2.1.0 • Build 17";
+        const waSeriesLabel = "v2.2.0 • Build 18";
         const waMsg = "Halo Admin SIM Sekolah (08315882350) [" + waSeriesLabel + "]" + (hasSchool ? " dari " + schoolName : "") + ", saya ingin bertanya.";
         const waUrl = "https://wa.me/628315882350?text=" + encodeURIComponent(waMsg);
         const waAdminChipLink = document.getElementById("waAdminChipLink");
@@ -3184,8 +3191,8 @@
       applySchoolIdentity(loadSchoolIdentity());
 
       // 9. App Version Series & Update Toast / Notification
-      const APP_VERSION = "2.1.0";
-      const APP_BUILD = 17;
+      const APP_VERSION = "2.2.0";
+      const APP_BUILD = 18;
       const LAST_VERSION_KEY = "ajarmerdeka_last_seen_version_v1";
       const LAST_BUILD_KEY = "ajarmerdeka_last_seen_build_v1";
       const APP_SERIES_LABEL = "v" + APP_VERSION + " • Build " + APP_BUILD;
@@ -3398,12 +3405,16 @@
       ];
 
       const ALL_MENUS = [
-        { icon: "🛡️", name: "Pusat Akses 5 Portal", cat: "Portal & Tata Kelola", badge: "v2.1", isNew: false, desc: "Akses terpisah Admin, Kepala Sekolah, TAS/TU, Guru & Siswa/Ortu dengan PIN SHA-256 + Kode Pemulihan Darurat.", role: "ADMIN", href: "#portal-akses" },
-        { icon: "📊", name: "Dasbor Eksekutif & Tutup Tahun", cat: "Portal & Tata Kelola", badge: "QR PDF", isNew: true, desc: "KPI lembaga real-time, Audit Log aktivitas, dan penguncian Arsip Tutup Tahun Pelajaran ber-QR Code verifikasi.", role: "KEPALA_SEKOLAH", href: "#portal-akses" },
+        { icon: "🛡️", name: "Pusat Akses 5 Portal", cat: "Portal & Tata Kelola", badge: "v2.2", isNew: false, desc: "Akses terpisah Admin, Kepala Sekolah, TAS/TU, Guru & Siswa/Ortu dengan PIN SHA-256 + Kode Pemulihan Darurat.", role: "ADMIN", href: "#portal-akses" },
+        { icon: "📊", name: "Dasbor Eksekutif, Analitik & Tutup Tahun", cat: "Portal & Tata Kelola", badge: "Grafik", isNew: true, desc: "KPI lembaga, grafik batang rata nilai/kehadiran/kas BOS, Audit Log & arsip Tutup Tahun ber-QR verifikasi.", role: "KEPALA_SEKOLAH", href: "#portal-akses" },
+        { icon: "📢", name: "Papan Pengumuman Sekolah", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Terbitkan pengumuman tersemat untuk Guru/Tendik atau Siswa/Orang Tua yang tampil otomatis di Beranda & Portal.", role: "ADMIN", info: "Kelola pengumuman dari Portal Admin / Kepsek → tab Atur PIN & Siswa → Papan Pengumuman." },
+        { icon: "🔎", name: "Cek Keaslian Surat & Dokumen QR", cat: "Portal & Tata Kelola", badge: "Publik", isNew: true, desc: "Verifikasi keaslian Berita Acara, Laporan Ortu PDF & Kartu QR melalui kamera atau tempel kode QR di web publik.", role: "ADMIN", href: "cek.html", linkLabel: "Buka Cek QR" },
         { icon: "🏛️", name: "Profil Identitas & Kop Sekolah", cat: "Portal & Tata Kelola", badge: "Multi-Sekolah", isNew: false, desc: "Branding dinamis SIM [Nama Sekolah], logo, tanda tangan Guru & Kepsek serta 3 template kop surat resmi.", role: "ADMIN", action: "school" },
-        { icon: "📷", name: "Absensi Wajah & QR Code", cat: "Absensi Wajah & QR", badge: "BARU", isNew: true, desc: "Scan live CameraX + ML Kit Face Detection & QR Code (Nama+NIS), gerbang verifikasi wajah Portal Siswa & lapor WA Ortu 1-klik.", role: "GURU", info: "Tersedia penuh di Aplikasi Android (CameraX + ML Kit Face & Barcode Scanning). Menyimpan rasio titik wajah lokal dengan persetujuan tanpa mengunggah foto." },
-        { icon: "🪪", name: "Cetak Batch Kartu QR (2×4 A4)", cat: "Absensi Wajah & QR", badge: "ZXing QR", isNew: true, desc: "Cetak massal Kartu Pelajar & Kartu Pegawai PDF A4 dengan QR Code scannable standar ISO berisi Nama + NIS.", role: "TAS", info: "Gunakan menu Absensi Wajah & QR → tab Kartu QR pada Aplikasi Android untuk mencetak batch PDF 2×4 A4 dan mengirim kartu akses lewat WA." },
-        { icon: "💬", name: "Notifikasi WA Orang Tua & Rekap", cat: "Absensi Wajah & QR", badge: "1-Klik WA", isNew: true, desc: "Kirim laporan kehadiran instan, status metode absen (QR/Wajah), rekap kelas harian & kartu akses siswa ke WhatsApp orang tua.", role: "GURU", info: "Tersedia pada layar Absensi Wajah & QR serta Jadwal & Presensi Harian di Aplikasi Android." },
+        { icon: "📷", name: "Absensi Wajah & QR + Mode Kiosk TTS", cat: "Absensi Wajah & QR", badge: "BARU", isNew: true, desc: "Mode Kiosk gerbang layar penuh dengan sapaan suara TTS Indonesia, deteksi terlambat & kunci PIN keluar.", role: "GURU", info: "Tersedia penuh di Aplikasi Android (CameraX + ML Kit Face & Barcode Scanning + Indonesian TextToSpeech)." },
+        { icon: "📋", name: "Matriks Absensi Tanggal 1–31 (XLSX/PDF)", cat: "Absensi Wajah & QR", badge: "Excel/PDF", isNew: true, desc: "Rekap grid harian 1–31 berkode H/T/I/S/A siap cetak Excel (.xlsx) & PDF lengkap kolom tanda tangan.", role: "GURU", info: "Buka menu Jadwal & Absen → tab Presensi → tombol Matriks 1–31 Excel / PDF 1–31." },
+        { icon: "📨", name: "Izin & Sakit Online Orang Tua", cat: "Absensi Wajah & QR", badge: "BARU", isNew: true, desc: "Orang tua kirim pengajuan izin/sakit dari Portal Siswa/Ortu dan guru tinggal klik Setujui/Tolak.", role: "SISWA_ORTU", info: "Pengajuan yang disetujui otomatis memperbarui status presensi siswa menjadi Izin/Sakit." },
+        { icon: "🪪", name: "Cetak Batch Kartu QR (2×4 A4)", cat: "Absensi Wajah & QR", badge: "ZXing QR", isNew: false, desc: "Cetak massal Kartu Pelajar & Kartu Pegawai PDF A4 dengan QR Code scannable standar ISO berisi Nama + NIS.", role: "TAS", info: "Gunakan menu Absensi Wajah & QR → tab Kartu QR pada Aplikasi Android untuk mencetak batch PDF 2×4 A4 dan mengirim kartu akses lewat WA." },
+        { icon: "💬", name: "Notifikasi WA Ortu & Belum Hadir", cat: "Absensi Wajah & QR", badge: "1-Klik WA", isNew: true, desc: "Kirim laporan hadir/terlambat instan maupun daftar siswa yang belum hadir hari ini ke WhatsApp dalam 1 klik.", role: "GURU", info: "Tersedia pada layar Absensi Wajah & QR serta Jadwal & Presensi Harian di Aplikasi Android." },
         { icon: "📅", name: "Jadwal Mengajar & Presensi Harian", cat: "Absensi Wajah & QR", badge: "Excel", isNew: false, desc: "Jadwal Senin–Sabtu, pengingat agenda kalender, presensi H/I/S/A terhubung ke Scan Wajah & QR, dan ekspor Excel bulanan.", role: "GURU", href: "#agenda" },
         { icon: "🧠", name: "Studio AI Deep Learning", cat: "Pembelajaran & AI", badge: "AI", isNew: false, desc: "Asisten penyusun perangkat ajar, perbaikan bahasa, dikte suara guru & penyesuaian diferensiasi siswa.", role: "GURU" },
         { icon: "📘", name: "Modul Ajar / RPP+ Deep Learning", cat: "Pembelajaran & AI", badge: "PDF/Word", isNew: false, desc: "RPP+ Memahami–Mengaplikasi–Merefleksi, 8 Dimensi Profil Lulusan, dan rubrik KKTP siap cetak PDF/DOCX.", role: "GURU" },
@@ -3676,14 +3687,44 @@
           e.preventDefault();
           const nis = (document.getElementById("stuNisInput")?.value || "").trim();
           const dob = (document.getElementById("stuDobInput")?.value || "").trim();
+          const rawJson = (document.getElementById("stuSummaryJsonInput")?.value || "").trim();
+          const previewEl = document.getElementById("stuSummaryPreview");
           portalState.activeRole = "SISWA_ORTU";
           savePortalState(portalState);
+          if (rawJson && previewEl) {
+            try {
+              const d = JSON.parse(rawJson);
+              const esc = function (s) {
+                return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+                  return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+                });
+              };
+              const gradesHtml = Array.isArray(d.grades) && d.grades.length
+                ? "<div style='margin-top:6px;'><strong>Nilai Mapel:</strong> " + d.grades.map(function (g) { return esc(g.subject) + ": " + esc(Number(g.score || 0).toFixed(1)); }).join(" • ") + "</div>"
+                : "";
+              const annHtml = Array.isArray(d.announcements) && d.announcements.length
+                ? "<div style='margin-top:6px;'><strong>Pengumuman:</strong> " + esc(d.announcements[0].title) + " — " + esc(d.announcements[0].body) + "</div>"
+                : "";
+              previewEl.innerHTML =
+                "<div style='font-weight:800;margin-bottom:4px;'>" + esc(d.studentName || "Siswa") + " (" + esc(d.className || "-") + ")</div>" +
+                "<div>" + esc(d.schoolName || "SIM Sekolah") + " • NIS: " + esc(d.nis || d.nisn || nis) + "</div>" +
+                "<div style='margin-top:6px;'>Rata Nilai: <strong>" + esc(Number(d.avgGrade || 0).toFixed(1)) + "</strong> • Kehadiran: <strong>" + esc(d.attendancePercent != null ? d.attendancePercent : 100) + "%</strong> • Terlambat: <strong>" + esc(d.terlambat || 0) + "</strong> • 7 Kebiasaan: <strong>" + esc(d.habitPercent || 0) + "%</strong></div>" +
+                gradesHtml + annHtml;
+              previewEl.style.display = "block";
+              renderPortals();
+              return;
+            } catch (err) {
+              previewEl.textContent = "Format JSON tidak valid. Pastikan menempel utuh dari tombol 'Kirim Web' di Portal Orang Tua Android.";
+              previewEl.style.display = "block";
+              return;
+            }
+          }
           closePortalModal();
           renderPortals();
           showUpdateToast({
             badge: "Siswa / Ortu",
             title: "Login Siswa Tercatat (" + nis + ")",
-            message: "Tanggal lahir " + dob + " diterima. Untuk verifikasi wajah ML Kit & sinkron nilai penuh langsung dari Buku Induk, gunakan Aplikasi Android SIM Sekolah.",
+            message: "Tanggal lahir " + dob + " diterima. Tempel Kartu Ringkasan Web (.json) dari Aplikasi Android atau verifikasi QR laporan di cek.html.",
             actionable: false,
             duration: 7500
           });
@@ -3705,7 +3746,7 @@
           menuDetailBody.innerHTML =
             "<p style='margin-bottom:8px;'><strong>Kategori:</strong> " + m.cat + "</p>" +
             "<p style='margin-bottom:8px;'>" + m.desc + "</p>" +
-            "<p style='margin:0;'>" + (m.info || "Menu ini tersedia lengkap pada aplikasi Android SIM Sekolah v2.1.0. Buka Portal " + m.role + " untuk mengatur hak akses & melihat panduan kerja.") + "</p>";
+            "<p style='margin:0;'>" + (m.info || "Menu ini tersedia lengkap pada aplikasi Android SIM Sekolah v2.2.0. Buka Portal " + m.role + " untuk mengatur hak akses & melihat panduan kerja.") + "</p>";
         }
         if (menuDetailActionBtn) {
           menuDetailActionBtn.textContent = "Buka Portal " + m.role.replace("_", " ");

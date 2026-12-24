@@ -1,9 +1,10 @@
-const APP_VERSION = "2.1.0";
+const APP_VERSION = "2.2.0";
 const CACHE_NAME = "simsekolah-pwa-v" + APP_VERSION;
 const APP_SHELL = [
   "./",
   "./index.html",
   "./ujian.html",
+  "./cek.html",
   "./manifest.webmanifest",
   "./icons/apple-touch-icon-180.png",
   "./icons/icon-192.png",

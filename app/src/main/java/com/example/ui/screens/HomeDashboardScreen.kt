@@ -48,6 +48,7 @@ import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Brush
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Campaign
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.Code
@@ -115,6 +116,7 @@ import com.example.data.model.AppWorkMode
 import com.example.data.model.CloudBackupSnapshot
 import com.example.data.model.DeepLearningCatalog
 import com.example.data.model.DocType
+import com.example.data.model.SchoolAnnouncementItem
 import com.example.data.model.TeacherProfile
 import com.example.data.model.TeachingDocument
 import com.example.ui.components.DarkLightModeToggleCard
@@ -185,6 +187,8 @@ fun HomeDashboardScreen(
     onOpenPortalHub: () -> Unit = {},
     onOpenGovernance: (AppPortalRole) -> Unit = {},
     onOpenQrFaceAttendance: () -> Unit = {},
+    announcements: List<SchoolAnnouncementItem> = emptyList(),
+    pendingLeaveCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -340,6 +344,54 @@ fun HomeDashboardScreen(
                         onStartFirstDoc = onNavigateToLessonPlan,
                         onDismiss = onDismissOnboarding
                     )
+                }
+            }
+
+            // Papan Pengumuman Sekolah
+            if (announcements.isNotEmpty()) {
+                item {
+                    val sortedAnn = remember(announcements) {
+                        announcements.sortedWith(compareByDescending<SchoolAnnouncementItem> { it.pinned }.thenByDescending { it.dateIso })
+                    }
+                    val topAnn = sortedAnn.first()
+                    Surface(
+                        shape = RoundedCornerShape(18.dp),
+                        color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f)),
+                        modifier = Modifier.fillMaxWidth().testTag("home_announcement_banner")
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Campaign,
+                                contentDescription = "Pengumuman Sekolah",
+                                tint = MaterialTheme.colorScheme.tertiary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = "${if (topAnn.pinned) "📌 " else ""}${topAnn.title}",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = topAnn.body,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "${topAnn.dateIso} • ${topAnn.audience}${if (sortedAnn.size > 1) " • +${sortedAnn.size - 1} lainnya" else ""}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.tertiary
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -617,7 +669,7 @@ fun HomeDashboardScreen(
                         )
                         WorkspaceActionTile(
                             title = "Jadwal & Absen",
-                            subtitle = "Rekap Bulanan",
+                            subtitle = if (pendingLeaveCount > 0) "$pendingLeaveCount izin menunggu" else "Matriks 1–31",
                             icon = Icons.Filled.EventAvailable,
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,

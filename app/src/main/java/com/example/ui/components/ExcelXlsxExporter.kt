@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.content.FileProvider
 import com.example.data.agenda.CalendarDateUtils
+import com.example.data.model.AttendanceMatrixRow
 import com.example.data.model.AttendanceMonthlySummary
 import com.example.data.model.GradebookEntry
 import com.example.data.model.HabitKey
@@ -106,6 +107,89 @@ object ExcelXlsxExporter {
             baseName = "Rekap_Presensi_${monthLabel}",
             chooserTitle = "Ekspor & Bagikan Rekap Presensi Excel (.xlsx)"
         )
+    }
+
+    fun exportAndShareAttendanceMatrixXlsx(
+        context: Context,
+        profile: TeacherProfile,
+        monthLabel: String,
+        className: String,
+        rows: List<AttendanceMatrixRow>
+    ): Result<File> = runCatching {
+        val bytes = packageWorkbook(
+            listOf("Matriks 1-31" to attendanceMatrixSheetXml(profile, monthLabel, className, rows))
+        )
+        shareXlsxBytes(
+            context = context,
+            bytes = bytes,
+            baseName = "Matriks_Presensi_${monthLabel}",
+            chooserTitle = "Ekspor Matriks Presensi 1-31 Excel (.xlsx)"
+        )
+    }
+
+    private fun excelColName(indexOneBased: Int): String {
+        var n = indexOneBased
+        val sb = StringBuilder()
+        while (n > 0) {
+            val rem = (n - 1) % 26
+            sb.append(('A' + rem))
+            n = (n - 1) / 26
+        }
+        return sb.reverse().toString()
+    }
+
+    private fun attendanceMatrixSheetXml(
+        profile: TeacherProfile,
+        monthLabel: String,
+        className: String,
+        rows: List<AttendanceMatrixRow>
+    ): String {
+        val sb = StringBuilder()
+        sb.append("""<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <cols>
+    <col min="1" max="1" width="5" customWidth="1"/>
+    <col min="2" max="2" width="26" customWidth="1"/>
+    <col min="3" max="3" width="13" customWidth="1"/>
+    <col min="4" max="34" width="3.8" customWidth="1"/>
+    <col min="35" max="40" width="6.5" customWidth="1"/>
+  </cols>
+  <sheetData>
+    <row r="1">${textCell("A1", "MATRIKS PRESENSI BULANAN (TANGGAL 1-31) — ${profile.schoolName}", styleId = 2)}</row>
+    <row r="2">${textCell("A2", "Bulan: $monthLabel | Kelas: ${className.ifBlank { "Semua Kelas" }} | Kode: H=Hadir, T=Terlambat, I=Izin, S=Sakit, A=Alpa", styleId = 0)}</row>
+    <row r="4">
+      ${textCell("A4", "No", styleId = 1)}
+      ${textCell("B4", "Nama Siswa", styleId = 1)}
+      ${textCell("C4", "NIS/NISN", styleId = 1)}""")
+        for (d in 1..31) {
+            sb.append(textCell("${excelColName(3 + d)}4", "$d", styleId = 1))
+        }
+        val totals = listOf("H", "T", "I", "S", "A", "%")
+        totals.forEachIndexed { i, lbl ->
+            sb.append(textCell("${excelColName(35 + i)}4", lbl, styleId = 1))
+        }
+        sb.append("</row>")
+        rows.forEachIndexed { idx, row ->
+            val r = 5 + idx
+            sb.append("""<row r="$r">${intCell("A$r", idx + 1)}${textCell("B$r", row.studentName, styleId = 3)}${textCell("C$r", row.nis, styleId = 3)}""")
+            for (d in 1..31) {
+                sb.append(textCell("${excelColName(3 + d)}$r", row.dayCodes[d].orEmpty(), styleId = 3))
+            }
+            sb.append(intCell("${excelColName(35)}$r", row.hadir, styleId = 4))
+            sb.append(intCell("${excelColName(36)}$r", row.terlambat, styleId = 4))
+            sb.append(intCell("${excelColName(37)}$r", row.izin, styleId = 4))
+            sb.append(intCell("${excelColName(38)}$r", row.sakit, styleId = 4))
+            sb.append(intCell("${excelColName(39)}$r", row.alpa, styleId = 4))
+            sb.append(textCell("${excelColName(40)}$r", "${row.hadirPercent}%", styleId = 4))
+            sb.append("</row>")
+        }
+        val sigRow = 7 + rows.size
+        sb.append("""
+    <row r="$sigRow">${textCell("B$sigRow", "Mengetahui, Kepala Sekolah", styleId = 0)}${textCell("Z$sigRow", "Guru / Wali Kelas", styleId = 0)}</row>
+    <row r="${sigRow + 4}">${textCell("B${sigRow + 4}", profile.principalName.ifBlank { "Kepala Sekolah" }, styleId = 4)}${textCell("Z${sigRow + 4}", profile.teacherName.ifBlank { "Guru / Wali Kelas" }, styleId = 4)}</row>
+  </sheetData>
+</worksheet>""")
+        return sb.toString()
     }
 
     private fun shareXlsxBytes(

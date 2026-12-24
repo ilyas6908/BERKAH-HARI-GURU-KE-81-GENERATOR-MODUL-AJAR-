@@ -1,9 +1,15 @@
 {
-  "version": "2.1.0",
-  "build": 17,
+  "version": "2.2.0",
+  "build": 18,
   "releasedAt": "2026-12-24",
-  "notes": "SIM Sekolah v2.1.0: Absensi Wajah & QR Code (Nama+NIS) + Lapor WA Ortu 1-klik, Gerbang Verifikasi Wajah di Portal Siswa, QR Verifikasi PDF, Kode Pemulihan Admin, Sinkron Cloud Siswa, dan Katalog Lengkap 26+ Menu di Web/GitHub Pages.",
+  "notes": "SIM Sekolah v2.2.0: Mode Kiosk Gerbang + Sapaan Suara TTS & Deteksi Terlambat, Izin/Sakit Online Orang Tua + Konfirmasi Guru, Matriks Absensi 1–31 Excel/PDF + WA Belum Hadir, Papan Pengumuman & Peta Analitik Pimpinan, serta Halaman Cek Keaslian QR Publik (cek.html).",
   "history": [
+    {
+      "version": "2.2.0",
+      "build": 18,
+      "date": "2026-12-24",
+      "notes": "Mode Kiosk Gerbang Sekolah dengan Sapaan Suara TTS Indonesia, deteksi keterlambatan otomatis (lateMinutes & jam masuk sekolah) & kunci PIN keluar; Izin/Sakit Online dari Portal Orang Tua + antrean konfirmasi Guru (Firestore /leave_requests); Matriks Absensi tanggal 1–31 siap cetak (Excel .xlsx & PDF) + WA semua siswa belum hadir; Papan Pengumuman Sekolah & Peta Analitik Pimpinan (grafik batang nilai, kehadiran & kas BOS); Kartu Ringkasan Web Orang Tua (.json) & halaman Verifikasi QR Publik (cek.html)."
+    },
     {
       "version": "2.1.0",
       "build": 17,

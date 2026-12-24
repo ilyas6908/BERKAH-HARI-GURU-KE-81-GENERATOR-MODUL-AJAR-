@@ -72,6 +72,16 @@ data class AcademicYearArchiveEntry(
     val financeBalance: Long
 )
 
+data class SchoolAnnouncementItem(
+    val id: String,
+    val title: String,
+    val body: String,
+    val audience: String = "Semua Warga Sekolah",
+    val dateIso: String,
+    val authorRole: String = "Admin",
+    val pinned: Boolean = false
+)
+
 data class PortalAccessSnapshot(
     val activeRole: AppPortalRole = AppPortalRole.GURU,
     val pinConfigs: Map<String, PortalPinConfig> = emptyMap(),
@@ -80,7 +90,10 @@ data class PortalAccessSnapshot(
     val showPortalOnLaunch: Boolean = false,
     val requireFaceForStudentPortal: Boolean = true,
     val recoverySaltHex: String = "",
-    val recoveryCodeHashHex: String = ""
+    val recoveryCodeHashHex: String = "",
+    val schoolStartTimeHm: String = "07:00",
+    val kioskPinEnabled: Boolean = true,
+    val announcements: List<SchoolAnnouncementItem> = emptyList()
 ) {
     val hasRecoveryCode: Boolean get() = recoverySaltHex.isNotBlank() && recoveryCodeHashHex.isNotBlank()
     fun pinConfigFor(role: AppPortalRole): PortalPinConfig =

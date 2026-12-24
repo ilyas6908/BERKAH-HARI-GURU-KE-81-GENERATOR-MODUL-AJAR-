@@ -87,6 +87,7 @@ import com.example.data.model.FormativeCategory
 import com.example.data.model.GradeColumnKey
 import com.example.data.model.GradebookEntry
 import com.example.data.model.HabitKey
+import com.example.data.model.LeaveRequestStatus
 import com.example.data.model.LjkSnapshot
 import com.example.data.model.PortalAccessSnapshot
 import com.example.data.model.RosterStudent
@@ -764,7 +765,9 @@ private fun AuthenticatedAppShell(
                                     navigateToTab("governance")
                                 }
                             },
-                            onOpenQrFaceAttendance = { navigateToTab("student_qr_face_attendance") }
+                            onOpenQrFaceAttendance = { navigateToTab("student_qr_face_attendance") },
+                            announcements = portalSnapshot.announcements,
+                            pendingLeaveCount = scheduleSnapshot.leaveRequests.count { it.status == LeaveRequestStatus.PENDING }
                         )
                     }
 
@@ -916,6 +919,7 @@ private fun AuthenticatedAppShell(
                             scheduleSnapshot = scheduleSnapshot,
                             profile = activeProfile,
                             schoolLogo = schoolAssets.logo,
+                            portalSnapshot = portalSnapshot,
                             onUpdateSchoolOps = { next ->
                                 schoolOpsSnapshot = next
                                 scope.launch { schoolOpsStore.save(currentUserId, next) }
@@ -1447,6 +1451,29 @@ private fun AuthenticatedAppShell(
                                 anecdotes = dailyAdminSnapshot.anecdotes,
                                 profile = activeProfile,
                                 schoolLogo = schoolAssets.logo,
+                                leaveRequests = scheduleSnapshot.leaveRequests,
+                                announcements = portalSnapshot.announcements,
+                                onSubmitLeaveRequest = { req ->
+                                    val next = scheduleSnapshot.copy(
+                                        leaveRequests = listOf(req) + scheduleSnapshot.leaveRequests
+                                    )
+                                    scheduleSnapshot = next
+                                    scope.launch {
+                                        scheduleStore.save(currentUserId, next)
+                                        if (schoolOpsSnapshot.linkedSchoolCode.isNotBlank()) {
+                                            schoolCloudRepo.submitLeaveRequest(
+                                                rawCode = schoolOpsSnapshot.linkedSchoolCode,
+                                                reqId = req.id,
+                                                studentName = req.studentName,
+                                                nis = req.nis.ifBlank { req.nisn },
+                                                className = req.className,
+                                                dateIso = req.dateIso,
+                                                requestType = req.type.name,
+                                                reason = req.reason
+                                            )
+                                        }
+                                    }
+                                },
                                 onBack = { navController.popBackStack() }
                             )
                         }

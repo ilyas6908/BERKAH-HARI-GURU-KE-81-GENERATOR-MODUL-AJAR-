@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.2.0",
+            buildNumber = 18,
+            date = "2026-12-24",
+            summary = "Mode Kiosk Gerbang Sekolah + Sapaan Suara TTS Bahasa Indonesia, deteksi keterlambatan otomatis (jam masuk sekolah) & kunci PIN keluar; Izin/Sakit Online dari Portal Orang Tua + antrean konfirmasi Guru; Matriks Absensi 1–31 siap cetak (Excel .xlsx & PDF) + WA semua siswa belum hadir; Papan Pengumuman Sekolah & Peta Analitik Pimpinan; Ekspor Kartu Ringkasan Web (.json) & Verifikasi Dokumen QR Publik (cek.html)."
+        ),
+        AppReleaseEntry(
             versionName = "2.1.0",
             buildNumber = 17,
             date = "2026-12-24",

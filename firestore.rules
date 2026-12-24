@@ -400,6 +400,32 @@ service cloud.firestore {
                                  incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
         allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().publisherUid == request.auth.uid;
       }
+
+      match /leave_requests/{reqId} {
+        allow list, get: if isSignedIn() && isValidShareCode(schoolCode);
+        allow create: if isSignedIn() &&
+                         isValidShareCode(schoolCode) &&
+                         isValidId(reqId) &&
+                         incoming().keys().hasAll([
+                           'submitterUid', 'studentName', 'nis', 'className', 'dateIso',
+                           'requestType', 'reason', 'status', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'submitterUid', 'studentName', 'nis', 'className', 'dateIso',
+                           'requestType', 'reason', 'status', 'createdAt'
+                         ]) &&
+                         incoming().submitterUid == request.auth.uid &&
+                         incoming().studentName is string && incoming().studentName.size() >= 1 && incoming().studentName.size() <= 120 &&
+                         incoming().nis is string && incoming().nis.size() <= 24 &&
+                         incoming().className is string && incoming().className.size() <= 40 &&
+                         incoming().dateIso is string && incoming().dateIso.size() <= 16 &&
+                         incoming().requestType in ['IZIN', 'SAKIT'] &&
+                         incoming().reason is string && incoming().reason.size() <= 300 &&
+                         incoming().status == 'PENDING' &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time;
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().submitterUid == request.auth.uid;
+      }
     }
   }
 }

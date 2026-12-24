@@ -5,6 +5,7 @@ import com.example.data.model.AppPortalRole
 import com.example.data.model.AuditLogEntry
 import com.example.data.model.PortalAccessSnapshot
 import com.example.data.model.PortalPinConfig
+import com.example.data.model.SchoolAnnouncementItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -29,6 +30,8 @@ class PortalAccessStore(private val filesDir: File) {
             val requireFace = root.optBoolean("requireFaceForStudentPortal", true)
             val recSalt = root.optString("recoverySaltHex", "")
             val recHash = root.optString("recoveryCodeHashHex", "")
+            val startHm = root.optString("schoolStartTimeHm", "07:00").ifBlank { "07:00" }
+            val kioskPin = root.optBoolean("kioskPinEnabled", true)
 
             val pinObj = root.optJSONObject("pinConfigs") ?: JSONObject()
             val pins = mutableMapOf<String, PortalPinConfig>()
@@ -71,6 +74,21 @@ class PortalAccessStore(private val filesDir: File) {
                 )
             }
 
+            val annArr = root.optJSONArray("announcements") ?: JSONArray()
+            val announcements = (0 until annArr.length()).mapNotNull { i ->
+                val o = annArr.optJSONObject(i) ?: return@mapNotNull null
+                val id = o.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                SchoolAnnouncementItem(
+                    id = id,
+                    title = o.optString("title"),
+                    body = o.optString("body"),
+                    audience = o.optString("audience", "Semua Warga Sekolah"),
+                    dateIso = o.optString("dateIso"),
+                    authorRole = o.optString("authorRole", "Admin"),
+                    pinned = o.optBoolean("pinned", false)
+                )
+            }
+
             PortalAccessSnapshot(
                 activeRole = activeRole,
                 pinConfigs = pins,
@@ -79,7 +97,10 @@ class PortalAccessStore(private val filesDir: File) {
                 showPortalOnLaunch = showOnLaunch,
                 requireFaceForStudentPortal = requireFace,
                 recoverySaltHex = recSalt,
-                recoveryCodeHashHex = recHash
+                recoveryCodeHashHex = recHash,
+                schoolStartTimeHm = startHm,
+                kioskPinEnabled = kioskPin,
+                announcements = announcements
             )
         }.getOrDefault(PortalAccessSnapshot())
     }
@@ -91,6 +112,21 @@ class PortalAccessStore(private val filesDir: File) {
             put("requireFaceForStudentPortal", snapshot.requireFaceForStudentPortal)
             put("recoverySaltHex", snapshot.recoverySaltHex)
             put("recoveryCodeHashHex", snapshot.recoveryCodeHashHex)
+            put("schoolStartTimeHm", snapshot.schoolStartTimeHm)
+            put("kioskPinEnabled", snapshot.kioskPinEnabled)
+            put("announcements", JSONArray().apply {
+                snapshot.announcements.take(40).forEach { an ->
+                    put(JSONObject().apply {
+                        put("id", an.id)
+                        put("title", an.title)
+                        put("body", an.body)
+                        put("audience", an.audience)
+                        put("dateIso", an.dateIso)
+                        put("authorRole", an.authorRole)
+                        put("pinned", an.pinned)
+                    })
+                }
+            })
             put("pinConfigs", JSONObject().apply {
                 snapshot.pinConfigs.forEach { (k, v) ->
                     put(k, JSONObject().apply {

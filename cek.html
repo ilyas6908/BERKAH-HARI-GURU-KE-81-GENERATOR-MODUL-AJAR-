@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Verifikasi Dokumen QR — SIM Sekolah</title>
+  <meta name="description" content="Verifikasi keaslian dokumen resmi, berita acara tutup tahun, laporan orang tua, dan kartu QR siswa/pegawai SIM Sekolah." />
+  <meta name="theme-color" content="#0d4f4b" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    }
+    html[data-theme="dark"] {
+      --bg: #081110;
+      --surface: #111f1d;
+      --surface-soft: #162825;
+      --border: rgba(110, 211, 200, 0.22);
+      --text: #eaf4f2;
+      --text-muted: #9eb7b3;
+      --accent: #6ed3c8;
+      --accent-contrast: #04201e;
+      --ok: #34d399;
+      --warn: #fbbf24;
+      --danger: #f87171;
+    }
+    html[data-theme="light"] {
+      --bg: #faf8f3;
+      --surface: #ffffff;
+      --surface-soft: #eef3f0;
+      --border: rgba(13, 79, 75, 0.16);
+      --text: #16201f;
+      --text-muted: #4a5b59;
+      --accent: #0d4f4b;
+      --accent-contrast: #ffffff;
+      --ok: #059669;
+      --warn: #b45309;
+      --danger: #b91c1c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      backdrop-filter: blur(12px);
+      background: color-mix(in srgb, var(--bg) 85%, transparent);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--text); font-weight: 800; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent) 16%, transparent);
+      color: var(--accent);
+      border: 1px solid var(--border);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border-radius: 12px;
+      font-family: var(--font-sans);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid transparent;
+      text-decoration: none;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { transform: translateY(-1px); }
+    .btn-primary { background: var(--accent); color: var(--accent-contrast); }
+    .btn-secondary { background: var(--surface-soft); color: var(--text); border-color: var(--border); }
+    main {
+      max-width: 920px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 20px 48px;
+      flex: 1;
+    }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 28px 24px;
+      margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(1.55rem, 3vw, 2.15rem); letter-spacing: -0.02em; margin: 10px 0 6px; }
+    .muted { color: var(--text-muted); font-size: 0.92rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      resize: vertical;
+      margin: 10px 0 12px;
+    }
+    .actions { display: flex; gap: 10px; flex-wrap: wrap; }
+    video {
+      width: 100%;
+      max-height: 300px;
+      border-radius: 16px;
+      background: #000;
+      object-fit: cover;
+      margin-top: 12px;
+      display: none;
+    }
+    .result-box {
+      display: none;
+      margin-top: 16px;
+      border-radius: 18px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+    }
+    .result-box.is-open { display: block; }
+    .result-box.is-valid { border-color: color-mix(in srgb, var(--ok) 65%, transparent); }
+    .result-box.is-invalid { border-color: color-mix(in srgb, var(--danger) 65%, transparent); }
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 800;
+      font-size: 0.8rem;
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .status-ok { background: color-mix(in srgb, var(--ok) 20%, transparent); color: var(--ok); }
+    .status-err { background: color-mix(in srgb, var(--danger) 20%, transparent); color: var(--danger); }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .kv {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+    .kv-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kv-val { font-size: 0.94rem; font-weight: 700; word-break: break-word; margin-top: 2px; }
+    .sample-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .chip {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--text-muted);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+    .chip:hover { color: var(--text); border-color: var(--accent); }
+    footer {
+      text-align: center;
+      padding: 20px;
+      border-top: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.8rem;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="index.html">
+        <span>🛡️ SIM Sekolah</span>
+        <span class="pill">Cek QR Publik • v2.2.0</span>
+      </a>
+      <div class="actions">
+        <a class="btn btn-secondary" href="index.html">Beranda</a>
+        <a class="btn btn-secondary" href="ujian.html">Portal CBT</a>
+        <button id="themeBtn" class="btn btn-secondary" type="button" aria-label="Ganti tema">Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <span class="pill">Validasi Keaslian Dokumen</span>
+      <h1>Cek Keaslian Surat, Laporan &amp; Kartu QR</h1>
+      <p class="muted">
+        Pindai QR Code pada Berita Acara Tutup Tahun, Laporan Orang Tua PDF, atau Kartu Pelajar/Pegawai SIM Sekolah — atau tempel isi teks QR di bawah ini. Seluruh pemeriksaan berjalan langsung di peramban Anda (aman &amp; privat).
+      </p>
+    </section>
+
+    <div class="grid">
+      <section class="card">
+        <h2 style="font-size:1.05rem;">Masukkan / Pindai Kode QR Dokumen</h2>
+        <textarea id="qrInput" placeholder="Contoh: SIMSEKOLAH|ARSIP:SIM-ABCD-2345|TA:2026/2027|NPSN:20502418"></textarea>
+        <div class="actions">
+          <button id="verifyBtn" class="btn btn-primary" type="button">Verifikasi Sekarang</button>
+          <button id="scanBtn" class="btn btn-secondary" type="button">Pindai dengan Kamera</button>
+          <button id="stopScanBtn" class="btn btn-secondary" type="button" style="display:none;">Hentikan Kamera</button>
+          <button id="clearBtn" class="btn btn-secondary" type="button">Bersihkan</button>
+        </div>
+        <p id="scanNote" class="muted" style="font-size:0.8rem;margin-top:8px;"></p>
+        <video id="scanVideo" playsinline muted></video>
+
+        <div class="sample-row">
+          <span class="muted" style="font-size:0.75rem;align-self:center;">Uji contoh format:</span>
+          <button class="chip" type="button" data-sample="SIMSEKOLAH|ARSIP:SIM-K8P4-M2N9|TA:2026/2027|NPSN:20502418">Berita Acara Arsip</button>
+          <button class="chip" type="button" data-sample="SIMSEKOLAH|LAPORAN|NIS:2401001|RATA:86.5|HADIR:96%">Laporan Orang Tua</button>
+          <button class="chip" type="button" data-sample="SIMSEKOLAH|NIS:2401001|NAMA:Aisyah Rahmawati|KELAS:VIII-A">Kartu QR Siswa</button>
+        </div>
+
+        <div id="resultBox" class="result-box" aria-live="polite">
+          <div id="resultBadge" class="status-badge"></div>
+          <h3 id="resultTitle" style="font-size:1.1rem;"></h3>
+          <p id="resultSub" class="muted" style="font-size:0.86rem;margin-top:4px;"></p>
+          <div id="resultFields" class="kv-grid"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer>
+    <strong>Developed by Ilyas Auliya Alqarany @<span id="yearSpan">2026</span></strong> • SIM Sekolah v2.2.0 • Build 18
+  </footer>
+
+  <script>
+    (function () {
+      const yearSpan = document.getElementById("yearSpan");
+      if (yearSpan) yearSpan.textContent = String(new Date().getFullYear());
+
+      const html = document.documentElement;
+      const savedTheme = localStorage.getItem("ajarmerdeka_theme");
+      if (savedTheme === "light" || savedTheme === "dark") html.setAttribute("data-theme", savedTheme);
+      document.getElementById("themeBtn")?.addEventListener("click", function () {
+        const next = html.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        html.setAttribute("data-theme", next);
+        try { localStorage.setItem("ajarmerdeka_theme", next); } catch (e) {}
+      });
+
+      const qrInput = document.getElementById("qrInput");
+      const resultBox = document.getElementById("resultBox");
+      const resultBadge = document.getElementById("resultBadge");
+      const resultTitle = document.getElementById("resultTitle");
+      const resultSub = document.getElementById("resultSub");
+      const resultFields = document.getElementById("resultFields");
+      const scanVideo = document.getElementById("scanVideo");
+      const scanBtn = document.getElementById("scanBtn");
+      const stopScanBtn = document.getElementById("stopScanBtn");
+      const scanNote = document.getElementById("scanNote");
+
+      let activeStream = null;
+      let scanTimer = null;
+
+      function escapeHtml(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+        });
+      }
+
+      function parsePayload(raw) {
+        const trimmed = (raw || "").trim();
+        if (!trimmed) return { valid: false, reason: "Isi teks QR masih kosong." };
+        if (!trimmed.toUpperCase().startsWith("SIMSEKOLAH|")) {
+          return {
+            valid: false,
+            reason: "Format QR tidak diawali header resmi SIMSEKOLAH|. Pastikan memindai dokumen atau kartu yang diterbitkan oleh SIM Sekolah."
+          };
+        }
+        const parts = trimmed.split("|").map(function (p) { return p.trim(); }).filter(Boolean);
+        const fields = [];
+        let docType = "Dokumen SIM Sekolah";
+        parts.slice(1).forEach(function (part) {
+          const upper = part.toUpperCase();
+          if (upper === "LAPORAN") { docType = "Laporan Perkembangan Orang Tua PDF"; return; }
+          if (upper.startsWith("ARSIP:")) { docType = "Berita Acara Tutup Tahun Pelajaran"; fields.push(["Kode Verifikasi", part.slice(6)]); return; }
+          if (upper.startsWith("TA:")) { fields.push(["Tahun Pelajaran", part.slice(3)]); return; }
+          if (upper.startsWith("NPSN:")) { fields.push(["NPSN Sekolah", part.slice(5)]); return; }
+          if (upper.startsWith("NIS:")) {
+            if (docType === "Dokumen SIM Sekolah") docType = "Kartu Identitas QR Siswa";
+            fields.push(["NIS / NISN", part.slice(4)]);
+            return;
+          }
+          if (upper.startsWith("NIP:")) {
+            docType = "Kartu Identitas QR GTK / Pegawai";
+            fields.push(["NIP / NUPTK", part.slice(4)]);
+            return;
+          }
+          if (upper.startsWith("NAMA:")) { fields.push(["Nama", part.slice(5)]); return; }
+          if (upper.startsWith("KELAS:")) { fields.push(["Kelas", part.slice(6)]); return; }
+          if (upper.startsWith("RATA:")) { fields.push(["Rata-rata Nilai", part.slice(5)]); return; }
+          if (upper.startsWith("HADIR:")) { fields.push(["Persentase Kehadiran", part.slice(6)]); return; }
+          const colon = part.indexOf(":");
+          if (colon > 0) {
+            fields.push([part.slice(0, colon), part.slice(colon + 1)]);
+          } else {
+            fields.push(["Info", part]);
+          }
+        });
+        return {
+          valid: fields.length > 0,
+          docType: docType,
+          fields: fields,
+          raw: trimmed,
+          reason: fields.length > 0 ? "" : "Data QR tidak memuat atribut verifikasi."
+        };
+      }
+
+      function renderResult(raw) {
+        const res = parsePayload(raw);
+        resultBox.classList.add("is-open");
+        resultBox.classList.toggle("is-valid", res.valid);
+        resultBox.classList.toggle("is-invalid", !res.valid);
+        if (res.valid) {
+          resultBadge.className = "status-badge status-ok";
+          resultBadge.textContent = "✓ FORMAT DOKUMEN RESMI VALID";
+          resultTitle.textContent = res.docType;
+          resultSub.textContent = "Struktur QR sesuai standar SIM Sekolah. Cocokkan atribut di bawah dengan cetakan fisik / arsip resmi sekolah.";
+          resultFields.innerHTML = res.fields.map(function (kv) {
+            return '<div class="kv"><div class="kv-label">' + escapeHtml(kv[0]) + '</div><div class="kv-val">' + escapeHtml(kv[1]) + '</div></div>';
+          }).join("");
+        } else {
+          resultBadge.className = "status-badge status-err";
+          resultBadge.textContent = "✕ TIDAK TERVERIFIKASI";
+          resultTitle.textContent = "Kode QR Tidak Dikenali";
+          resultSub.textContent = res.reason;
+          resultFields.innerHTML = "";
+        }
+      }
+
+      function stopCamera() {
+        if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+        if (activeStream) {
+          activeStream.getTracks().forEach(function (t) { t.stop(); });
+          activeStream = null;
+        }
+        scanVideo.style.display = "none";
+        stopScanBtn.style.display = "none";
+        scanBtn.style.display = "inline-flex";
+      }
+
+      scanBtn?.addEventListener("click", async function () {
+        scanNote.textContent = "";
+        if (!("BarcodeDetector" in window)) {
+          scanNote.textContent = "Peramban ini belum mendukung pemindai QR kamera otomatis. Gunakan kamera bawaan ponsel (Google Lens) lalu tempel hasilnya di kotak atas.";
+          return;
+        }
+        try {
+          activeStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+          scanVideo.srcObject = activeStream;
+          await scanVideo.play();
+          scanVideo.style.display = "block";
+          stopScanBtn.style.display = "inline-flex";
+          scanBtn.style.display = "none";
+          const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+          scanTimer = setInterval(async function () {
+            try {
+              const codes = await detector.detect(scanVideo);
+              if (codes && codes.length > 0 && codes[0].rawValue) {
+                qrInput.value = codes[0].rawValue;
+                stopCamera();
+                renderResult(codes[0].rawValue);
+              }
+            } catch (err) {}
+          }, 400);
+        } catch (err) {
+          scanNote.textContent = "Izin kamera ditolak atau tidak tersedia. Tempel kode QR secara manual.";
+          stopCamera();
+        }
+      });
+
+      stopScanBtn?.addEventListener("click", stopCamera);
+      document.getElementById("verifyBtn")?.addEventListener("click", function () { renderResult(qrInput.value); });
+      document.getElementById("clearBtn")?.addEventListener("click", function () {
+        qrInput.value = "";
+        resultBox.classList.remove("is-open", "is-valid", "is-invalid");
+        scanNote.textContent = "";
+        stopCamera();
+      });
+      document.querySelectorAll("[data-sample]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const val = btn.getAttribute("data-sample") || "";
+          qrInput.value = val;
+          renderResult(val);
+        });
+      });
+
+      // Auto-verify when opened via ?data=...
+      const params = new URLSearchParams(window.location.search);
+      const qData = params.get("data");
+      if (qData) {
+        qrInput.value = qData;
+        renderResult(qData);
+      }
+    })();
+  </script>
+</body>
+</html>

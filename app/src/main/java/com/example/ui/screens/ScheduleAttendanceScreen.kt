@@ -26,8 +26,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.GroupAdd
@@ -71,6 +73,7 @@ import com.example.data.model.AttendanceParentWhatsApp
 import com.example.data.model.AttendanceReportBuilder
 import com.example.data.model.AttendanceStatus
 import com.example.data.model.DayOfWeekId
+import com.example.data.model.LeaveRequestStatus
 import com.example.data.model.RosterStudent
 import com.example.data.model.StudentMasterRecord
 import com.example.data.model.TeacherProfile
@@ -483,12 +486,32 @@ fun ScheduleAttendanceScreen(
                                 }
                                 OutlinedButton(
                                     onClick = {
-                                        val md = AttendanceReportBuilder.buildMarkdown(selectedDateIso, classFilter, dayEntries)
+                                        val matrixRows = AttendanceReportBuilder.buildMonthlyMatrix(snapshot.attendance, monthPrefix, classFilter)
+                                        ExcelXlsxExporter.exportAndShareAttendanceMatrixXlsx(
+                                            context = context,
+                                            profile = profile,
+                                            monthLabel = monthPrefix,
+                                            className = classFilter,
+                                            rows = matrixRows
+                                        ).onFailure {
+                                            Toast.makeText(context, it.localizedMessage ?: "Gagal ekspor Matriks 1-31", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("attendance_export_matrix_xlsx_btn")
+                                ) {
+                                    Icon(Icons.Filled.TableView, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("Matriks 1–31")
+                                }
+                                OutlinedButton(
+                                    onClick = {
+                                        val matrixRows = AttendanceReportBuilder.buildMonthlyMatrix(snapshot.attendance, monthPrefix, classFilter)
+                                        val md = AttendanceReportBuilder.buildMatrixMarkdown(monthPrefix, classFilter, matrixRows)
                                         DocumentExporter.printMarkdownDocumentPdf(
                                             context = context,
-                                            title = "Presensi Harian $selectedDateIso",
-                                            docTypeLabel = "Rekap Presensi",
-                                            metadataRows = listOf("Tanggal" to CalendarDateUtils.formatDisplayDate(selectedDateIso), "Kelas" to classFilter.ifBlank { "Semua" }),
+                                            title = "Matriks Presensi $monthPrefix",
+                                            docTypeLabel = "Matriks 1–31",
+                                            metadataRows = listOf("Bulan" to monthPrefix, "Kelas" to classFilter.ifBlank { "Semua" }),
                                             markdown = md,
                                             profile = profile
                                         )
@@ -497,7 +520,102 @@ fun ScheduleAttendanceScreen(
                                 ) {
                                     Icon(Icons.Filled.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(4.dp))
-                                    Text("PDF")
+                                    Text("PDF 1–31")
+                                }
+                                val presentKeys = dayEntries.map { it.studentName.trim().lowercase() }.toSet()
+                                val missingStudents = masterStudents.filter {
+                                    (classFilter.isBlank() || it.className.contains(classFilter, ignoreCase = true)) &&
+                                        it.name.trim().lowercase() !in presentKeys
+                                }
+                                if (missingStudents.isNotEmpty()) {
+                                    OutlinedButton(
+                                        onClick = {
+                                            val msg = AttendanceParentWhatsApp.buildMissingStudentsMessage(
+                                                dateIso = selectedDateIso,
+                                                schoolStartHm = "07:00",
+                                                classFilter = classFilter,
+                                                missingStudents = missingStudents,
+                                                profile = profile
+                                            )
+                                            AttendanceParentWhatsApp.sendOrShare(context, msg)
+                                        },
+                                        modifier = Modifier.heightIn(min = 48.dp).testTag("attendance_wa_missing_btn")
+                                    ) {
+                                        Icon(Icons.Filled.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("WA Belum Hadir (${missingStudents.size})")
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                val pendingLeaves = snapshot.leaveRequests.filter { it.status == LeaveRequestStatus.PENDING }
+                if (pendingLeaves.isNotEmpty()) {
+                    item {
+                        Card(
+                            shape = RoundedCornerShape(16.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.65f)),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(
+                                    "Pengajuan Izin / Sakit Orang Tua (${pendingLeaves.size} Menunggu)",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                )
+                                pendingLeaves.forEach { lr ->
+                                    Surface(shape = RoundedCornerShape(12.dp), color = MaterialTheme.colorScheme.surface, modifier = Modifier.fillMaxWidth()) {
+                                        Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text("${lr.studentName} (${lr.className}) — ${lr.type.label}", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                                                Text("${lr.dateIso} • ${lr.reason.ifBlank { "Tanpa keterangan" }}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    val updatedLeaves = snapshot.leaveRequests.map {
+                                                        if (it.id == lr.id) it.copy(status = LeaveRequestStatus.APPROVED) else it
+                                                    }
+                                                    val existingIdx = snapshot.attendance.indexOfFirst {
+                                                        it.dateIso == lr.dateIso && it.studentName.equals(lr.studentName, ignoreCase = true)
+                                                    }
+                                                    val updatedAtt = if (existingIdx >= 0) {
+                                                        snapshot.attendance.toMutableList().apply {
+                                                            this[existingIdx] = this[existingIdx].copy(status = lr.type, note = lr.reason)
+                                                        }
+                                                    } else {
+                                                        snapshot.attendance + AttendanceEntryItem(
+                                                            id = "att_${System.currentTimeMillis()}_${snapshot.attendance.size}",
+                                                            dateIso = lr.dateIso,
+                                                            studentName = lr.studentName,
+                                                            nis = lr.nis,
+                                                            nisn = lr.nisn,
+                                                            className = lr.className,
+                                                            status = lr.type,
+                                                            note = "Izin Ortu: ${lr.reason}",
+                                                            verifyMethod = "PORTAL_ORTU"
+                                                        )
+                                                    }
+                                                    onUpdateSnapshot(snapshot.copy(attendance = updatedAtt, leaveRequests = updatedLeaves))
+                                                    Toast.makeText(context, "${lr.type.label} ${lr.studentName} disetujui.", Toast.LENGTH_SHORT).show()
+                                                },
+                                                modifier = Modifier.size(48.dp)
+                                            ) {
+                                                Icon(Icons.Filled.Check, contentDescription = "Setujui ${lr.studentName}", tint = MaterialTheme.colorScheme.primary)
+                                            }
+                                            IconButton(
+                                                onClick = {
+                                                    val updatedLeaves = snapshot.leaveRequests.map {
+                                                        if (it.id == lr.id) it.copy(status = LeaveRequestStatus.REJECTED) else it
+                                                    }
+                                                    onUpdateSnapshot(snapshot.copy(leaveRequests = updatedLeaves))
+                                                },
+                                                modifier = Modifier.size(48.dp)
+                                            ) {
+                                                Icon(Icons.Filled.Close, contentDescription = "Tolak ${lr.studentName}", tint = MaterialTheme.colorScheme.error)
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }

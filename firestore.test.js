@@ -381,4 +381,46 @@ test("School workspace student_summaries blocks enumeration, validates payload, 
   );
 });
 
+test("School workspace leave_requests validates IZIN/SAKIT payload and denies invalid status", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore(DATABASE_ID);
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore(DATABASE_ID);
+  const unauthDb = testEnv.unauthenticatedContext().firestore(DATABASE_ID);
+  const now = new Date(Date.now() - 2000);
+  const schoolCode = "SMPN1GND26";
+
+  const validLeave = {
+    submitterUid: ALICE_UID,
+    studentName: "Siti Rahma",
+    nis: "2401002",
+    className: "VIII-A",
+    dateIso: "2026-12-24",
+    requestType: "SAKIT",
+    reason: "Demam tinggi, istirahat di rumah",
+    status: "PENDING",
+    createdAt: now,
+  };
+
+  await assertSucceeds(
+    aliceDb.collection("school_workspaces").doc(schoolCode).collection("leave_requests").doc("lv_1").set(validLeave)
+  );
+  await assertSucceeds(
+    bobDb.collection("school_workspaces").doc(schoolCode).collection("leave_requests").get()
+  );
+  await assertFails(
+    unauthDb.collection("school_workspaces").doc(schoolCode).collection("leave_requests").get()
+  );
+  await assertFails(
+    aliceDb.collection("school_workspaces").doc(schoolCode).collection("leave_requests").doc("lv_bad").set({
+      ...validLeave,
+      status: "APPROVED",
+    })
+  );
+  await assertFails(
+    bobDb.collection("school_workspaces").doc(schoolCode).collection("leave_requests").doc("lv_1").delete()
+  );
+  await assertSucceeds(
+    aliceDb.collection("school_workspaces").doc(schoolCode).collection("leave_requests").doc("lv_1").delete()
+  );
+});
+
 
