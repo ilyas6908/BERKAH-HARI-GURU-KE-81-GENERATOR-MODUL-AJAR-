@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.3.0",
+            buildNumber = 19,
+            date = "2026-12-24",
+            summary = "Suite Profesional Lembaga: Pencarian Global (Command Search), Widget Layar Utama Android (presensi hari ini, pengumuman & pintasan Scan QR), Modul E-Poin BK (prestasi/pelanggaran + Surat Panggilan Ortu PDF), E-Disposisi Surat Berjenjang & Generator Nomor Surat Otomatis, Otomasi Guru Pengganti & Rekap JTM, Dasbor Kesiapan Akreditasi 8 SNP + PDF, Backup Terenkripsi AES-256-GCM + Pengingat Jadwal Lokal, Ekspor Kartu Laporan Visual PNG (1080×1350), dan tata letak adaptif layar lebar/tablet."
+        ),
+        AppReleaseEntry(
             versionName = "2.2.0",
             buildNumber = 18,
             date = "2026-12-24",

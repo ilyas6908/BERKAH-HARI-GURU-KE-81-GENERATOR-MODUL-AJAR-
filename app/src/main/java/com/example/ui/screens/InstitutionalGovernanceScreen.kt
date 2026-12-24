@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -385,9 +386,10 @@ fun InstitutionalGovernanceScreen(
         )
     }
 
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        val isWideTablet = maxWidth >= 820.dp
         LazyColumn(
-            modifier = Modifier.widthIn(max = 900.dp).fillMaxSize().testTag("governance_screen_list"),
+            modifier = Modifier.widthIn(max = if (isWideTablet) 1180.dp else 900.dp).fillMaxSize().testTag("governance_screen_list"),
             contentPadding = PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

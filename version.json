@@ -1,9 +1,15 @@
 {
-  "version": "2.2.0",
-  "build": 18,
+  "version": "2.3.0",
+  "build": 19,
   "releasedAt": "2026-12-24",
-  "notes": "SIM Sekolah v2.2.0: Mode Kiosk Gerbang + Sapaan Suara TTS & Deteksi Terlambat, Izin/Sakit Online Orang Tua + Konfirmasi Guru, Matriks Absensi 1–31 Excel/PDF + WA Belum Hadir, Papan Pengumuman & Peta Analitik Pimpinan, serta Halaman Cek Keaslian QR Publik (cek.html).",
+  "notes": "SIM Sekolah v2.3.0: Pencarian Global & Widget Layar Utama Android, E-Poin BK + Surat Panggilan Ortu PDF, E-Disposisi Surat Berjenjang & Nomor Surat Otomatis, Guru Pengganti & Rekap JTM, Dasbor Akreditasi 8 SNP, Backup Terenkripsi AES-256-GCM + Pengingat Otomatis, Kartu Laporan Visual PNG, dan Tata Letak Adaptif Tablet.",
   "history": [
+    {
+      "version": "2.3.0",
+      "build": 19,
+      "date": "2026-12-24",
+      "notes": "Pencarian Global (siswa, GTK, surat, dokumen, menu), Widget Layar Utama Android (presensi, pengumuman & pintasan Scan QR), E-Poin BK (prestasi/pelanggaran, ambang peringatan & Surat Panggilan Ortu PDF), E-Disposisi surat berjenjang + Generator Nomor Surat Keluar otomatis, Guru Pengganti & Rekap JTM, Dasbor Kesiapan Akreditasi 8 SNP + PDF, Backup Terenkripsi AES-256-GCM + Pengingat terjadwal harian/Jumat, Kartu Laporan Visual PNG (1080×1350), dan layout adaptif layar lebar/tablet."
+    },
     {
       "version": "2.2.0",
       "build": 18,

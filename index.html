@@ -1821,7 +1821,7 @@
             untuk <strong id="heroSchoolText">semua sekolah di Indonesia (Multi-Sekolah)</strong>. Kelola RPP+, LKPD Pro+, Kokurikuler Lintas Disiplin (7 Kebiasaan Anak Indonesia Hebat), Koding &amp; Kecerdasan Artifisial (KKA), ekspor PDF/Word berkop sekolah, dan agenda harian.
           </p>
           <div class="hero-cta-row">
-            <a href="#semua-menu" class="btn-primary">Jelajahi Semua Menu (31)</a>
+            <a href="#semua-menu" class="btn-primary">Jelajahi Semua Menu (38)</a>
             <a href="#portal-akses" class="btn-secondary">Pilih Portal 5 Peran</a>
             <a href="ujian.html" class="btn-secondary">Portal Ujian CBT</a>
             <a href="cek.html" class="btn-secondary">Cek Keaslian QR</a>
@@ -1841,10 +1841,10 @@
       <div id="portalCardsGrid" class="portal-grid"></div>
     </section>
 
-    <!-- COMPLETE MENU CATALOG (ALL 31 MODULES) -->
+    <!-- COMPLETE MENU CATALOG (ALL 38 MODULES) -->
     <section id="semua-menu">
       <div class="section-head">
-        <div class="section-kicker">Katalog Lengkap • v2.2.0 Build 18</div>
+        <div class="section-kicker">Katalog Lengkap • v2.3.0 Build 19</div>
         <h2 class="section-title">Semua Menu &amp; Modul SIM Sekolah</h2>
         <p class="section-sub">Seluruh menu aplikasi Android &amp; Web SIM Sekolah — mulai dari Portal Lembaga, Absensi Wajah &amp; QR Code, Perangkat Ajar AI, Koreksi LJK, CBT, Analisis Butir &amp; Remedial, hingga Tata Usaha &amp; Keuangan BOS.</p>
       </div>
@@ -2230,7 +2230,7 @@
       <p id="footerTeacherLine">Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.</p>
       <p>
         <button id="checkUpdateFooterBtn" class="version-pill-btn" type="button" aria-label="Cek pembaruan aplikasi">
-          Seri Versi <span id="footerVersionLabel">v2.2.0 • Build 18</span> • Cek Update
+          Seri Versi <span id="footerVersionLabel">v2.3.0 • Build 19</span> • Cek Update
         </button>
       </p>
     </div>
@@ -3055,7 +3055,7 @@
             : "Klik “Atur Sekolah” di bagian atas untuk menyesuaikan nama sekolah, NPSN, guru, dan kepala sekolah Anda.";
         }
 
-        const waSeriesLabel = "v2.2.0 • Build 18";
+        const waSeriesLabel = "v2.3.0 • Build 19";
         const waMsg = "Halo Admin SIM Sekolah (08315882350) [" + waSeriesLabel + "]" + (hasSchool ? " dari " + schoolName : "") + ", saya ingin bertanya.";
         const waUrl = "https://wa.me/628315882350?text=" + encodeURIComponent(waMsg);
         const waAdminChipLink = document.getElementById("waAdminChipLink");
@@ -3191,8 +3191,8 @@
       applySchoolIdentity(loadSchoolIdentity());
 
       // 9. App Version Series & Update Toast / Notification
-      const APP_VERSION = "2.2.0";
-      const APP_BUILD = 18;
+      const APP_VERSION = "2.3.0";
+      const APP_BUILD = 19;
       const LAST_VERSION_KEY = "ajarmerdeka_last_seen_version_v1";
       const LAST_BUILD_KEY = "ajarmerdeka_last_seen_build_v1";
       const APP_SERIES_LABEL = "v" + APP_VERSION + " • Build " + APP_BUILD;
@@ -3405,7 +3405,14 @@
       ];
 
       const ALL_MENUS = [
-        { icon: "🛡️", name: "Pusat Akses 5 Portal", cat: "Portal & Tata Kelola", badge: "v2.2", isNew: false, desc: "Akses terpisah Admin, Kepala Sekolah, TAS/TU, Guru & Siswa/Ortu dengan PIN SHA-256 + Kode Pemulihan Darurat.", role: "ADMIN", href: "#portal-akses" },
+        { icon: "🛡️", name: "Pusat Akses 5 Portal", cat: "Portal & Tata Kelola", badge: "v2.3", isNew: false, desc: "Akses terpisah Admin, Kepala Sekolah, TAS/TU, Guru & Siswa/Ortu dengan PIN SHA-256 + Kode Pemulihan Darurat.", role: "ADMIN", href: "#portal-akses" },
+        { icon: "🔍", name: "Pencarian Global & Widget Android", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Cari cepat siswa, GTK, dokumen, disposisi & pengumuman + widget layar utama Android untuk presensi & Scan QR.", role: "ADMIN", info: "Tersedia penuh di Aplikasi Android SIM Sekolah v2.3.0." },
+        { icon: "🏅", name: "E-Poin BK & Surat Panggilan Ortu", cat: "Kesiswaan & Wali", badge: "BARU", isNew: true, desc: "Catat poin prestasi & pelanggaran, ambang peringatan SP-1 otomatis & cetak Surat Panggilan Ortu PDF.", role: "GURU", info: "Buka Suite Profesional v2.3 → tab E-Poin BK pada Aplikasi Android." },
+        { icon: "📬", name: "E-Disposisi & Nomor Surat Otomatis", cat: "Operasional & TU", badge: "BARU", isNew: true, desc: "Alur disposisi surat masuk berjenjang (Baru→Selesai) + generator nomor surat keluar otomatis.", role: "TAS", info: "Buka Suite Profesional v2.3 → tab E-Disposisi pada Aplikasi Android." },
+        { icon: "🔄", name: "Guru Pengganti & Rekap JTM", cat: "Absensi Wajah & QR", badge: "BARU", isNew: true, desc: "Cegah jam kosong dengan penugasan guru pengganti via WA & rekap otomatis beban Jam Tatap Muka (JTM).", role: "KEPALA_SEKOLAH", info: "Buka Suite Profesional v2.3 → tab Pengganti & JTM." },
+        { icon: "✅", name: "Dasbor Kesiapan Akreditasi (8 SNP)", cat: "Portal & Tata Kelola", badge: "8 SNP", isNew: true, desc: "Persentase kelengkapan bukti fisik otomatis lintas 8 Standar Nasional Pendidikan + ekspor PDF asesor.", role: "KEPALA_SEKOLAH", info: "Buka Suite Profesional v2.3 → tab Akreditasi 8 SNP." },
+        { icon: "🔐", name: "Backup AES-256 & Pengingat Lokal", cat: "Portal & Tata Kelola", badge: "AES-256", isNew: true, desc: "Cadangan terenkripsi kata sandi (PBKDF2+AES-GCM) dengan checksum SHA-256 & pengingat tutup absen harian/Jumat.", role: "ADMIN", info: "Buka Suite Profesional v2.3 → tab Backup & PNG." },
+        { icon: "🖼️", name: "Kartu Laporan Visual PNG (1080×1350)", cat: "Absensi Wajah & QR", badge: "PNG WA", isNew: true, desc: "Ekspor infografis ringkasan kinerja sekolah siap kirim ke grup WA orang tua/komite + layout adaptif tablet.", role: "KEPALA_SEKOLAH", info: "Buka Suite Profesional v2.3 → tab Backup & PNG → Bagikan Kartu Laporan PNG." },
         { icon: "📊", name: "Dasbor Eksekutif, Analitik & Tutup Tahun", cat: "Portal & Tata Kelola", badge: "Grafik", isNew: true, desc: "KPI lembaga, grafik batang rata nilai/kehadiran/kas BOS, Audit Log & arsip Tutup Tahun ber-QR verifikasi.", role: "KEPALA_SEKOLAH", href: "#portal-akses" },
         { icon: "📢", name: "Papan Pengumuman Sekolah", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Terbitkan pengumuman tersemat untuk Guru/Tendik atau Siswa/Orang Tua yang tampil otomatis di Beranda & Portal.", role: "ADMIN", info: "Kelola pengumuman dari Portal Admin / Kepsek → tab Atur PIN & Siswa → Papan Pengumuman." },
         { icon: "🔎", name: "Cek Keaslian Surat & Dokumen QR", cat: "Portal & Tata Kelola", badge: "Publik", isNew: true, desc: "Verifikasi keaslian Berita Acara, Laporan Ortu PDF & Kartu QR melalui kamera atau tempel kode QR di web publik.", role: "ADMIN", href: "cek.html", linkLabel: "Buka Cek QR" },
@@ -3746,7 +3753,7 @@
           menuDetailBody.innerHTML =
             "<p style='margin-bottom:8px;'><strong>Kategori:</strong> " + m.cat + "</p>" +
             "<p style='margin-bottom:8px;'>" + m.desc + "</p>" +
-            "<p style='margin:0;'>" + (m.info || "Menu ini tersedia lengkap pada aplikasi Android SIM Sekolah v2.2.0. Buka Portal " + m.role + " untuk mengatur hak akses & melihat panduan kerja.") + "</p>";
+            "<p style='margin:0;'>" + (m.info || "Menu ini tersedia lengkap pada aplikasi Android SIM Sekolah v2.3.0. Buka Portal " + m.role + " untuk mengatur hak akses & melihat panduan kerja.") + "</p>";
         }
         if (menuDetailActionBtn) {
           menuDetailActionBtn.textContent = "Buka Portal " + m.role.replace("_", " ");

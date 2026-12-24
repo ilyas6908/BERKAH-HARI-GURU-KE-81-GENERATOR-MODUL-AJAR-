@@ -90,6 +90,7 @@ import com.example.data.model.HabitKey
 import com.example.data.model.LeaveRequestStatus
 import com.example.data.model.LjkSnapshot
 import com.example.data.model.PortalAccessSnapshot
+import com.example.data.model.ProSuiteSnapshot
 import com.example.data.model.RosterStudent
 import com.example.data.model.SchoolOpsSnapshot
 import com.example.data.model.SchoolStaffSnapshot
@@ -107,6 +108,7 @@ import com.example.data.repository.GradebookStore
 import com.example.data.repository.LjkStore
 import com.example.data.repository.MgmpShareRepository
 import com.example.data.repository.PortalAccessStore
+import com.example.data.repository.ProSuiteStore
 import com.example.data.repository.ScheduleAttendanceSnapshot
 import com.example.data.repository.ScheduleAttendanceStore
 import com.example.data.repository.SchoolCloudSyncRepository
@@ -125,6 +127,8 @@ import androidx.compose.material3.SnackbarResult
 import com.example.ui.components.AppVersionInfoDialog
 import com.example.ui.components.AppVersionTracker
 import com.example.ui.components.CpBankPickerDialog
+import com.example.ui.components.GlobalSearchDialog
+import com.example.ui.components.GlobalSearchItem
 import com.example.ui.components.ImportFromMgmpDialog
 import com.example.ui.components.SlideDeckPreviewDialog
 import com.example.ui.components.SupervisionBundleDialog
@@ -148,7 +152,9 @@ import com.example.ui.screens.LjkCorrectionScreen
 import com.example.ui.screens.ParentAndHomeroomScreen
 import com.example.ui.screens.ParentStudentPortalScreen
 import com.example.ui.screens.PortalAccessHubScreen
+import com.example.ui.screens.ProSuiteScreen
 import com.example.ui.screens.ProgressAnalyticsScreen
+import com.example.widget.SimSchoolWidgetProvider
 import com.example.ui.screens.QuestionBankScreen
 import com.example.ui.screens.ScheduleAttendanceScreen
 import com.example.ui.screens.SchoolOperationsScreen
@@ -193,6 +199,7 @@ class MainActivity : ComponentActivity() {
                 prefs.edit().putBoolean("dark_theme", next).apply()
             }
 
+            val launchRoute = intent?.getStringExtra(SimSchoolWidgetProvider.EXTRA_LAUNCH_ROUTE)
             AjarMerdekaTheme(darkTheme = isDarkTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -200,7 +207,8 @@ class MainActivity : ComponentActivity() {
                 ) {
                     AppNavigation(
                         isDarkTheme = isDarkTheme,
-                        onToggleTheme = toggleTheme
+                        onToggleTheme = toggleTheme,
+                        initialLaunchRoute = launchRoute
                     )
                 }
             }
@@ -227,7 +235,8 @@ private val navTabs = listOf(
 fun AppNavigation(
     auth: FirebaseAuth = Firebase.auth,
     isDarkTheme: Boolean = isSystemInDarkTheme(),
-    onToggleTheme: () -> Unit = {}
+    onToggleTheme: () -> Unit = {},
+    initialLaunchRoute: String? = null
 ) {
     val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(
         initialValue = auth.currentUser
@@ -242,7 +251,8 @@ fun AppNavigation(
                 userEmail = user.email,
                 userName = user.displayName,
                 isDarkTheme = isDarkTheme,
-                onToggleTheme = onToggleTheme
+                onToggleTheme = onToggleTheme,
+                initialLaunchRoute = initialLaunchRoute
             )
         }
     }
@@ -254,7 +264,8 @@ private fun AuthenticatedAppShell(
     userEmail: String?,
     userName: String?,
     isDarkTheme: Boolean,
-    onToggleTheme: () -> Unit
+    onToggleTheme: () -> Unit,
+    initialLaunchRoute: String? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -294,6 +305,10 @@ private fun AuthenticatedAppShell(
     var ljkSnapshot by remember(currentUserId) { mutableStateOf(LjkSnapshot()) }
     val portalAccessStore = remember(context) { PortalAccessStore(context.filesDir) }
     var portalSnapshot by remember(currentUserId) { mutableStateOf(PortalAccessSnapshot()) }
+    val proSuiteStore = remember(context) { ProSuiteStore(context.filesDir) }
+    var proSuiteSnapshot by remember(currentUserId) { mutableStateOf(ProSuiteSnapshot()) }
+    var proSuiteInitialTab by remember { mutableStateOf(0) }
+    var showGlobalSearchDialog by remember { mutableStateOf(false) }
     var selectedParentStudent by remember(currentUserId) { mutableStateOf<StudentMasterRecord?>(null) }
     var examAnalyticsInitialSource by remember { mutableStateOf("LJK") }
     val ljkScannerRepo = remember { LjkAiScannerRepository() }
@@ -328,6 +343,7 @@ private fun AuthenticatedAppShell(
         schoolStaffSnapshot = schoolStaffStore.load(currentUserId)
         schoolOpsSnapshot = schoolOpsStore.load(currentUserId)
         ljkSnapshot = ljkStore.load(currentUserId)
+        proSuiteSnapshot = proSuiteStore.load(currentUserId)
         val loadedPortal = portalAccessStore.load(currentUserId)
         portalSnapshot = loadedPortal
         if (loadedPortal.showPortalOnLaunch && !handledLaunchPortal) {
@@ -543,6 +559,70 @@ private fun AuthenticatedAppShell(
                 launchSingleTop = true
             }
         }
+    }
+
+    var handledWidgetRoute by remember(initialLaunchRoute) { mutableStateOf(false) }
+    LaunchedEffect(initialLaunchRoute) {
+        if (!initialLaunchRoute.isNullOrBlank() && !handledWidgetRoute) {
+            handledWidgetRoute = true
+            navController.navigate(initialLaunchRoute) {
+                launchSingleTop = true
+            }
+        }
+    }
+
+    LaunchedEffect(profileState, scheduleSnapshot.attendance, portalSnapshot.announcements) {
+        val prof = (profileState as? UiState.Success)?.data
+        val today = CalendarDateUtils.todayIso()
+        val todayLogs = scheduleSnapshot.attendance.filter { it.dateIso == today }
+        val hadir = todayLogs.count { it.status == AttendanceStatus.HADIR }
+        val attLabel = if (todayLogs.isEmpty()) "Presensi hari ini belum terisi" else "Hadir hari ini: $hadir / ${todayLogs.size} siswa"
+        val topAnn = portalSnapshot.announcements.firstOrNull()?.title ?: "Belum ada pengumuman baru"
+        SimSchoolWidgetProvider.updateWidgetData(
+            context = context,
+            schoolName = prof?.schoolName?.ifBlank { "SIM Sekolah" } ?: "SIM Sekolah",
+            todayAttendanceLabel = attLabel,
+            latestAnnouncement = topAnn
+        )
+    }
+
+    if (showGlobalSearchDialog) {
+        val docsList = (docsState as? UiState.Success)?.data ?: emptyList()
+        val searchItems = remember(docsList, schoolOpsSnapshot.masterStudents, schoolStaffSnapshot.staffList, portalSnapshot.announcements, proSuiteSnapshot.dispositions, proSuiteSnapshot.bkPoints) {
+            buildList {
+                add(GlobalSearchItem("rt_qr", "Menu", "Absensi Wajah & QR + Mode Kiosk", "Scan QR/Wajah + TTS + WA", "student_qr_face_attendance"))
+                add(GlobalSearchItem("rt_sch", "Menu", "Jadwal & Absen (Matriks 1–31)", "Rekap Excel/PDF & Izin Online", "schedule_attendance"))
+                add(GlobalSearchItem("rt_pro", "Menu", "Suite Profesional v2.3", "BK, E-Disposisi, JTM, 8 SNP, AES", "pro_suite"))
+                add(GlobalSearchItem("rt_gov", "Menu", "Dasbor Admin / Kepsek", "Analitik, PIN, Pengumuman", "governance"))
+                add(GlobalSearchItem("rt_ljk", "Menu", "Koreksi LJK Pintar", "Scan AI & Template Kustom", "ljk_correction"))
+                add(GlobalSearchItem("rt_ana", "Menu", "Analisis Butir & Remedial", "Excel 4-Sheet Kemendikdasmen", "exam_analytics"))
+                add(GlobalSearchItem("rt_cbt", "Menu", "Ujian Online CBT", "Paket soal & token", "cbt_exam"))
+                add(GlobalSearchItem("rt_ops", "Menu", "Operasi Sekolah & Kas BOS", "Buku Induk, Keuangan, Kartu QR", "school_operations"))
+                schoolOpsSnapshot.masterStudents.forEach { st ->
+                    add(GlobalSearchItem("st_${st.id}", "Siswa", st.name, "${st.className} • NIS ${st.nis.ifBlank { st.nisn }}", "school_operations"))
+                }
+                schoolStaffSnapshot.staffList.forEach { sf ->
+                    add(GlobalSearchItem("sf_${sf.id}", "GTK", sf.name, sf.role.label, "school_staff_tu"))
+                }
+                docsList.forEach { d ->
+                    add(GlobalSearchItem("dc_${d.id}", "Dokumen", d.title, d.subject, "koleksi"))
+                }
+                proSuiteSnapshot.dispositions.forEach { dp ->
+                    add(GlobalSearchItem("dp_${dp.id}", "Disposisi", dp.subject, "${dp.mailNumber} • ${dp.status.label}", "pro_suite"))
+                }
+                proSuiteSnapshot.bkPoints.forEach { bk ->
+                    add(GlobalSearchItem("bk_${bk.id}", "E-Poin BK", bk.studentName, "${bk.type.label} (${bk.points})", "pro_suite"))
+                }
+                portalSnapshot.announcements.forEach { ann ->
+                    add(GlobalSearchItem("an_${ann.id}", "Pengumuman", ann.title, ann.dateIso, "governance"))
+                }
+            }
+        }
+        GlobalSearchDialog(
+            items = searchItems,
+            onSelect = { item -> navigateToTab(item.targetRoute) },
+            onDismiss = { showGlobalSearchDialog = false }
+        )
     }
 
     if (showHomeCpBankDialog) {
@@ -767,7 +847,12 @@ private fun AuthenticatedAppShell(
                             },
                             onOpenQrFaceAttendance = { navigateToTab("student_qr_face_attendance") },
                             announcements = portalSnapshot.announcements,
-                            pendingLeaveCount = scheduleSnapshot.leaveRequests.count { it.status == LeaveRequestStatus.PENDING }
+                            pendingLeaveCount = scheduleSnapshot.leaveRequests.count { it.status == LeaveRequestStatus.PENDING },
+                            onOpenGlobalSearch = { showGlobalSearchDialog = true },
+                            onOpenProSuite = { tab ->
+                                proSuiteInitialTab = tab
+                                navigateToTab("pro_suite")
+                            }
                         )
                     }
 
@@ -927,6 +1012,33 @@ private fun AuthenticatedAppShell(
                             onUpdateScheduleSnapshot = { next ->
                                 scheduleSnapshot = next
                                 scope.launch { scheduleStore.save(currentUserId, next) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("pro_suite") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        val activeDocs = (docsState as? UiState.Success)?.data ?: emptyList()
+                        ProSuiteScreen(
+                            snapshot = proSuiteSnapshot,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            docsCount = activeDocs.size,
+                            gradeEntries = gradebookSnapshot.entries,
+                            attendanceEntries = scheduleSnapshot.attendance,
+                            scheduleSlots = scheduleSnapshot.slots,
+                            staffCount = schoolStaffSnapshot.staffList.size,
+                            studentCount = schoolOpsSnapshot.masterStudents.size,
+                            financeCount = schoolOpsSnapshot.financeEntries.size,
+                            archiveCount = portalSnapshot.yearArchives.size,
+                            announcementCount = portalSnapshot.announcements.size,
+                            latestAnnouncement = portalSnapshot.announcements.firstOrNull()?.let { "${it.title}: ${it.body}" }.orEmpty(),
+                            initialTab = proSuiteInitialTab,
+                            buildFullBackupJson = { viewModel.buildBackupJson().first },
+                            onUpdateSnapshot = { next ->
+                                proSuiteSnapshot = next
+                                scope.launch { proSuiteStore.save(currentUserId, next) }
                             },
                             onBack = { navController.popBackStack() }
                         )

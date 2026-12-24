@@ -69,7 +69,9 @@ import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelfImprovement
+import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Slideshow
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.SupervisorAccount
@@ -189,6 +191,8 @@ fun HomeDashboardScreen(
     onOpenQrFaceAttendance: () -> Unit = {},
     announcements: List<SchoolAnnouncementItem> = emptyList(),
     pendingLeaveCount: Int = 0,
+    onOpenGlobalSearch: () -> Unit = {},
+    onOpenProSuite: (initialTab: Int) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -233,6 +237,18 @@ fun HomeDashboardScreen(
                     schoolName = profile.schoolName,
                     teacherName = profile.teacherName
                 )
+            }
+
+            item {
+                OutlinedButton(
+                    onClick = onOpenGlobalSearch,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("home_global_search_btn")
+                ) {
+                    Icon(Icons.Filled.Search, contentDescription = "Pencarian Global")
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Cari cepat siswa, GTK, surat, dokumen, atau menu...", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
 
             item {
@@ -344,6 +360,33 @@ fun HomeDashboardScreen(
                         onStartFirstDoc = onNavigateToLessonPlan,
                         onDismiss = onDismissOnboarding
                     )
+                }
+            }
+
+            item {
+                Card(
+                    onClick = { onOpenProSuite(0) },
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.52f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth().testTag("home_pro_suite_card")
+                ) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Icon(Icons.Filled.Verified, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Column(modifier = Modifier.weight(1f)) {
+                                DocTypeBadge(text = "BARU • SUITE PROFESIONAL v2.3")
+                                Text("BK, E-Disposisi, JTM, Akreditasi & Backup AES", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                            }
+                            Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+                            OutlinedButton(onClick = { onOpenProSuite(0) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("BK", maxLines = 1) }
+                            OutlinedButton(onClick = { onOpenProSuite(1) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("Surat", maxLines = 1) }
+                            OutlinedButton(onClick = { onOpenProSuite(3) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("8 SNP", maxLines = 1) }
+                            OutlinedButton(onClick = { onOpenProSuite(4) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("AES", maxLines = 1) }
+                        }
+                    }
                 }
             }
 
