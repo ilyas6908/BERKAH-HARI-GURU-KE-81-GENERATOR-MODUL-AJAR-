@@ -65,12 +65,14 @@ import java.util.UUID
 fun LazyListScope.wakaAutoSolverItems(
     snapshot: WakaAcademicSnapshot,
     staffList: List<SchoolStaffMember>,
+    onAuditLog: (String, String) -> Unit = { _, _ -> },
     onUpdateSnapshot: (WakaAcademicSnapshot) -> Unit
 ) {
     item {
         WakaAutoSolverHeaderCard(
             snapshot = snapshot,
             staffList = staffList,
+            onAuditLog = onAuditLog,
             onUpdateSnapshot = onUpdateSnapshot
         )
     }
@@ -177,6 +179,7 @@ private fun WakaTeacherUnavailabilityCard(
 private fun WakaAutoSolverHeaderCard(
     snapshot: WakaAcademicSnapshot,
     staffList: List<SchoolStaffMember>,
+    onAuditLog: (String, String) -> Unit,
     onUpdateSnapshot: (WakaAcademicSnapshot) -> Unit
 ) {
     val context = LocalContext.current
@@ -309,6 +312,7 @@ private fun WakaAutoSolverHeaderCard(
                         val res = WakaAcademicEngine.solveTimetable(snapshot.teachingLoads, snapshot, keepLocked)
                         lastResult = res
                         onUpdateSnapshot(snapshot.copy(entries = res.generatedEntries))
+                        onAuditLog("Jalankan Auto-Solver", "${res.placedBlocks}/${res.totalBlocks} blok ditempatkan (kunci=$keepLocked)")
                         Toast.makeText(context, "Auto-Solver selesai: ${res.placedBlocks}/${res.totalBlocks} blok ditempatkan!", Toast.LENGTH_SHORT).show()
                     },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("waka_run_solver_btn")

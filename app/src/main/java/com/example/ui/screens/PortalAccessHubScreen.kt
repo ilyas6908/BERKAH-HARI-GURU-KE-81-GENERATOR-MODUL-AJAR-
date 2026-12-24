@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.FamilyRestroom
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.VerifiedUser
@@ -42,6 +44,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -75,6 +78,7 @@ import com.example.data.model.StudentQrPayload
 import com.example.data.model.TeacherProfile
 import com.example.ui.components.CameraScanMode
 import com.example.ui.components.DocTypeBadge
+import com.example.ui.components.DocumentExporter
 import com.example.ui.components.FaceVerificationDialog
 import com.example.ui.components.LiveQrAndFaceScannerView
 import com.example.ui.components.PortalPinPadDialog
@@ -539,6 +543,48 @@ fun PortalAccessHubScreen(
                 }
             }
 
+            item {
+                OutlinedButton(
+                    onClick = {
+                        val md = buildString {
+                            appendLine("# PANDUAN CEPAT OPERASIONAL PER PERAN")
+                            appendLine("**Lembaga:** ${profile.schoolName.ifBlank { "SIM Sekolah" }} • **TA:** ${profile.academicYear}")
+                            appendLine()
+                            appendLine("## 1. Admin Lembaga")
+                            appendLine("- Atur PIN SHA-256 tiap portal & simpan Kode Pemulihan Darurat.")
+                            appendLine("- Kelola **Auto-Lock idle** (5/15/30 menit), Kode Lembaga Cloud, Audit Log, dan Tutup Tahun Pelajaran.")
+                            appendLine()
+                            appendLine("## 2. Kepala Sekolah")
+                            appendLine("- Pantau Dasbor Eksekutif (GTK, Siswa, Kas BOS, Presensi, Nilai KKTP).")
+                            appendLine("- Cetak **Laporan Bulanan Pimpinan (PDF)** ber-QR verifikasi dan Bundel Supervisi.")
+                            appendLine()
+                            appendLine("## 3. TAS / Tata Usaha")
+                            appendLine("- Kelola Buku Induk Siswa, Direktori GTK, Surat TU & E-Disposisi, Sarpras, Keuangan BOS, dan Kartu QR A4.")
+                            appendLine()
+                            appendLine("## 4. Guru & Wali Kelas / Waka Akademik")
+                            appendLine("- Susun RPP+, LKPD, Buku Nilai KKTP, Koreksi LJK, CBT, & Presensi Wajah/QR.")
+                            appendLine("- Di **Waka Akademik**: atur preset bel (Normal/Jumat/Ramadan), jalankan **Auto-Solver**, ekspor SK JTM PDF, aktifkan **Alarm Jam Mengajar**, & sinkron Cloud/Antrean Offline.")
+                            appendLine()
+                            appendLine("## 5. Siswa & Orang Tua")
+                            appendLine("- Login memakai **NIS/NISN + Tanggal Lahir** (opsional verifikasi wajah lokal di perangkat).")
+                            appendLine("- Lihat nilai, presensi, 7 kebiasaan, pengumuman, dan ajukan izin/sakit online.")
+                        }
+                        DocumentExporter.printMarkdownDocumentPdf(
+                            context = context,
+                            title = "Panduan Cepat SIM Sekolah (5 Peran)",
+                            docTypeLabel = "Panduan Operasional",
+                            metadataRows = listOf("Sekolah" to profile.schoolName.ifBlank { "SIM Sekolah" }, "Versi" to "v2.7.0"),
+                            markdown = md,
+                            profile = profile
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("portal_role_guide_pdf_btn")
+                ) {
+                    Icon(Icons.Filled.PictureAsPdf, contentDescription = null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Panduan Cepat per Peran (PDF)")
+                }
+            }
             item { PoweredByFooter() }
         }
     }

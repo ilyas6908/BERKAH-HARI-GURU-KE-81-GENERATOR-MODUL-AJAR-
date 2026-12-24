@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.7.0",
+            buildNumber = 23,
+            date = "2026-12-24",
+            summary = "Paket Keandalan & Tata Kelola Enterprise: Alarm jam mengajar pulih otomatis pasca-restart HP + tombol Masuk Kelas & Tunda 5 mnt + pengingat bel khusus Jumat/Ramadan, Antrean Sinkronisasi Offline jadwal induk Cloud, Widget Layar Utama countdown kelas berikutnya, Kontrol Akses RBAC & Audit Log Waka Akademik, Kunci Otomatis (Auto-Lock) portal idle & Pemberitahuan Privasi UU PDP, Laporan Bulanan Eksekutif Pimpinan PDF ber-QR, serta Panduan Cepat 5 Peran PDF + Unit Test mesin jadwal."
+        ),
+        AppReleaseEntry(
             versionName = "2.6.0",
             buildNumber = 22,
             date = "2026-12-24",

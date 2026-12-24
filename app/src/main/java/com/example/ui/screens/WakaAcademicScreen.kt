@@ -65,6 +65,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.agenda.CalendarDateUtils
+import com.example.data.model.AppPortalRole
 import com.example.data.model.BellPeriodType
 import com.example.data.model.BellPresetMode
 import com.example.data.model.DayOfWeekId
@@ -100,10 +101,14 @@ fun WakaAcademicScreen(
     journals: List<TeachingJournalItem> = emptyList(),
     linkedSchoolCode: String = "",
     schoolCloudRepo: SchoolCloudSyncRepository? = null,
+    userId: String = "",
+    activePortalRole: AppPortalRole = AppPortalRole.GURU,
+    onAuditLog: (String, String) -> Unit = { _, _ -> },
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     BackHandler { onBack() }
+    val isReadOnly = activePortalRole == AppPortalRole.SISWA_ORTU
     val context = LocalContext.current
     var selectedTab by remember { mutableIntStateOf(0) }
     var previewPreset by remember { mutableStateOf(BellPresetMode.NORMAL) }
@@ -224,6 +229,22 @@ fun WakaAcademicScreen(
                     Column(modifier = Modifier.weight(1f)) {
                         Text("Waka Akademik", style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold))
                         Text("Preset Bel • Auto-Solver • Anti-Bentrok • Impor aSc • SK JTM PDF", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+            if (isReadOnly) {
+                item {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f)),
+                        modifier = Modifier.fillMaxWidth().testTag("waka_readonly_banner")
+                    ) {
+                        Text(
+                            "Mode Baca Saja (Portal Siswa/Ortu) — perubahan jadwal induk, Auto-Solver, & publikasi Cloud dibatasi untuk Admin/Waka/Guru.",
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.padding(10.dp)
+                        )
                     }
                 }
             }
@@ -483,6 +504,7 @@ fun WakaAcademicScreen(
                     wakaAutoSolverItems(
                         snapshot = snapshot,
                         staffList = staffList,
+                        onAuditLog = onAuditLog,
                         onUpdateSnapshot = onUpdateSnapshot
                     )
                 }
@@ -505,6 +527,7 @@ fun WakaAcademicScreen(
                                             val minV = (minJtmInput.toIntOrNull() ?: 24).coerceIn(1, 48)
                                             val maxV = (maxJtmInput.toIntOrNull() ?: 40).coerceAtLeast(minV)
                                             onUpdateSnapshot(snapshot.copy(minJtmWarning = minV, maxJtmWarning = maxV))
+                                            onAuditLog("Ubah Ambang JTM", "Rentang validasi $minV–$maxV JP/minggu")
                                             Toast.makeText(context, "Ambang JTM diperbarui: $minV–$maxV JP", Toast.LENGTH_SHORT).show()
                                         },
                                         modifier = Modifier.heightIn(min = 48.dp)
@@ -599,6 +622,9 @@ fun WakaAcademicScreen(
                         journals = journals,
                         linkedSchoolCode = linkedSchoolCode,
                         schoolCloudRepo = schoolCloudRepo,
+                        userId = userId,
+                        activePortalRole = activePortalRole,
+                        onAuditLog = onAuditLog,
                         onUpdateSnapshot = onUpdateSnapshot
                     )
                 }
@@ -650,6 +676,7 @@ fun WakaAcademicScreen(
                                 Button(
                                     onClick = {
                                         onUpdateSnapshot(snapshot.copy(skNumber = skNumberInput.trim()))
+                                        onAuditLog("Cetak SK JTM PDF", "No. ${skNumberInput.trim().ifBlank { "-" }} • ${jtmSummaries.size} guru")
                                         val skMd = WakaAcademicEngine.buildSkPembagianTugasMarkdown(
                                             profile = profile,
                                             snapshot = snapshot,

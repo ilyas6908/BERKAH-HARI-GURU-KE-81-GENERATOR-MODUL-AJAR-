@@ -34,6 +34,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -50,7 +51,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -157,6 +161,7 @@ import com.example.ui.screens.ParentStudentPortalScreen
 import com.example.ui.screens.PortalAccessHubScreen
 import com.example.ui.screens.ProSuiteScreen
 import com.example.ui.screens.ProgressAnalyticsScreen
+import com.example.notifications.WakaTeachingAlarmHelper
 import com.example.widget.SimSchoolWidgetProvider
 import com.example.ui.screens.QuestionBankScreen
 import com.example.ui.screens.ScheduleAttendanceScreen
@@ -578,18 +583,49 @@ private fun AuthenticatedAppShell(
         }
     }
 
-    LaunchedEffect(profileState, scheduleSnapshot.attendance, portalSnapshot.announcements) {
+    var lastBackgroundAtMillis by remember { mutableStateOf(0L) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, portalSnapshot.autoLockMinutes, portalSnapshot.activeRole, portalSnapshot.pinConfigs) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_STOP -> lastBackgroundAtMillis = System.currentTimeMillis()
+                Lifecycle.Event.ON_RESUME -> {
+                    val mins = portalSnapshot.autoLockMinutes
+                    val privileged = portalSnapshot.activeRole in listOf(
+                        AppPortalRole.ADMIN,
+                        AppPortalRole.KEPALA_SEKOLAH,
+                        AppPortalRole.TAS
+                    )
+                    val cfg = portalSnapshot.pinConfigFor(portalSnapshot.activeRole)
+                    if (mins > 0 && lastBackgroundAtMillis > 0L && privileged && cfg.isEnabled && cfg.isConfigured) {
+                        val elapsedMs = System.currentTimeMillis() - lastBackgroundAtMillis
+                        if (elapsedMs >= mins * 60_000L) {
+                            lastBackgroundAtMillis = 0L
+                            navController.navigate("portal_hub") { launchSingleTop = true }
+                        }
+                    }
+                }
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    LaunchedEffect(profileState, scheduleSnapshot.attendance, portalSnapshot.announcements, wakaSnapshot) {
         val prof = (profileState as? UiState.Success)?.data
         val today = CalendarDateUtils.todayIso()
         val todayLogs = scheduleSnapshot.attendance.filter { it.dateIso == today }
         val hadir = todayLogs.count { it.status == AttendanceStatus.HADIR }
         val attLabel = if (todayLogs.isEmpty()) "Presensi hari ini belum terisi" else "Hadir hari ini: $hadir / ${todayLogs.size} siswa"
         val topAnn = portalSnapshot.announcements.firstOrNull()?.title ?: "Belum ada pengumuman baru"
+        val nextClass = WakaTeachingAlarmHelper.nextClassLabel(wakaSnapshot, prof?.teacherName.orEmpty())
         SimSchoolWidgetProvider.updateWidgetData(
             context = context,
             schoolName = prof?.schoolName?.ifBlank { "SIM Sekolah" } ?: "SIM Sekolah",
             todayAttendanceLabel = attLabel,
-            latestAnnouncement = topAnn
+            latestAnnouncement = topAnn,
+            nextClassLabel = nextClass
         )
     }
 
@@ -1085,6 +1121,13 @@ private fun AuthenticatedAppShell(
                             journals = dailyAdminSnapshot.journals,
                             linkedSchoolCode = schoolOpsSnapshot.linkedSchoolCode,
                             schoolCloudRepo = schoolCloudRepo,
+                            userId = currentUserId,
+                            activePortalRole = portalSnapshot.activeRole,
+                            onAuditLog = { action, detail ->
+                                val nextPortal = portalSnapshot.withAudit(portalSnapshot.activeRole, action, detail)
+                                portalSnapshot = nextPortal
+                                scope.launch { portalAccessStore.save(currentUserId, nextPortal) }
+                            },
                             onBack = { navController.popBackStack() }
                         )
                     }
@@ -1568,6 +1611,9 @@ private fun AuthenticatedAppShell(
                             onSwitchPortal = { navigateToTab("portal_hub") },
                             attendanceEntries = scheduleSnapshot.attendance,
                             schoolCloudRepo = schoolCloudRepo,
+                            wakaEntriesCount = wakaSnapshot.entries.size,
+                            wakaJtmTotal = wakaSnapshot.entries.sumOf { it.jpCount },
+                            bkCount = proSuiteSnapshot.bkPoints.size,
                             onBack = { navController.popBackStack() }
                         )
                     }

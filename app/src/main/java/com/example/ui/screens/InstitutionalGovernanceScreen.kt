@@ -126,6 +126,9 @@ fun InstitutionalGovernanceScreen(
     onSwitchPortal: () -> Unit,
     attendanceEntries: List<AttendanceEntryItem> = emptyList(),
     schoolCloudRepo: SchoolCloudSyncRepository? = null,
+    wakaEntriesCount: Int = 0,
+    wakaJtmTotal: Int = 0,
+    bkCount: Int = 0,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -472,6 +475,83 @@ fun InstitutionalGovernanceScreen(
                                             onUpdatePortalSnapshot(portalSnapshot.copy(showPortalOnLaunch = checked))
                                         }
                                     )
+                                }
+                                Text("Kunci Otomatis Portal Admin/Kepsek/TU saat idle:", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), modifier = Modifier.padding(top = 4.dp))
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    listOf(0 to "Nonaktif", 5 to "5 mnt", 15 to "15 mnt", 30 to "30 mnt").forEach { (mins, lbl) ->
+                                        FilterChip(
+                                            selected = portalSnapshot.autoLockMinutes == mins,
+                                            onClick = {
+                                                val updated = portalSnapshot
+                                                    .copy(autoLockMinutes = mins)
+                                                    .withAudit(role, "Ubah Auto-Lock Portal", if (mins == 0) "Dinonaktifkan" else "$mins menit idle")
+                                                onUpdatePortalSnapshot(updated)
+                                            },
+                                            label = { Text(lbl) },
+                                            modifier = Modifier.heightIn(min = 48.dp).testTag("gov_autolock_$mins")
+                                        )
+                                    }
+                                }
+                                Button(
+                                    onClick = {
+                                        val monthLabel = SimpleDateFormat("MMMM yyyy", Locale("id", "ID")).format(Date())
+                                        val totalAtt = attendanceEntries.size
+                                        val hadirAtt = attendanceEntries.count { it.status == AttendanceStatus.HADIR }
+                                        val pctAtt = if (totalAtt == 0) 0 else (hadirAtt * 100) / totalAtt
+                                        val avgScore = if (gradeEntries.isEmpty()) 0.0 else gradeEntries.map { it.finalScore() }.average()
+                                        val md = buildString {
+                                            appendLine("# LAPORAN BULANAN EKSEKUTIF PIMPINAN")
+                                            appendLine("**Sekolah:** ${profile.schoolName.ifBlank { "SIM Sekolah" }} (NPSN: ${profile.schoolNpsn.ifBlank { "-" }})")
+                                            appendLine("**Periode:** $monthLabel • **Tahun Ajaran:** ${profile.academicYear}")
+                                            appendLine()
+                                            appendLine("## 1. Ringkasan Kinerja Lembaga")
+                                            appendLine("| Indikator | Capaian |")
+                                            appendLine("| --- | --- |")
+                                            appendLine("| Total GTK / Tendik | $staffCount orang |")
+                                            appendLine("| Total Siswa (Buku Induk) | ${schoolOps.masterStudents.size} siswa |")
+                                            appendLine("| Perangkat Ajar Tersimpan | $docsCount dokumen |")
+                                            appendLine("| Kehadiran Siswa Tercatat | $hadirAtt / $totalAtt ($pctAtt%) |")
+                                            appendLine("| Rata-rata Nilai KKTP | ${"%.1f".format(avgScore)} (KKTP ${"%.0f".format(kktpThreshold)}) |")
+                                            appendLine("| Jadwal Induk Waka Akademik | $wakaEntriesCount sesi ($wakaJtmTotal JP/minggu) |")
+                                            appendLine("| Catatan Poin BK | $bkCount entri |")
+                                            appendLine("| Arsip Tutup Tahun | ${portalSnapshot.yearArchives.size} arsip |")
+                                            appendLine()
+                                            appendLine("## 2. Ringkasan Keuangan Kas BOS / Komite")
+                                            appendLine("- **Total Pemasukan:** ${RupiahFormatter.format(totalIn)}")
+                                            appendLine("- **Total Pengeluaran:** ${RupiahFormatter.format(totalOut)}")
+                                            appendLine("- **Saldo Akhir:** ${RupiahFormatter.format(balance)}")
+                                            appendLine()
+                                            appendLine("## 3. Aktivitas Audit Terakhir")
+                                            if (portalSnapshot.auditLogs.isEmpty()) {
+                                                appendLine("_Belum ada catatan audit terbaru._")
+                                            } else {
+                                                portalSnapshot.auditLogs.take(8).forEach { log ->
+                                                    val ts = SimpleDateFormat("dd/MM HH:mm", Locale("id", "ID")).format(Date(log.timestampMillis))
+                                                    appendLine("- [$ts] **${log.actorRole}** — ${log.action}: ${log.detail}")
+                                                }
+                                            }
+                                            appendLine()
+                                            appendLine("---")
+                                            appendLine("Dokumen dicetak otomatis melalui **${profile.brandedAppName()}**.")
+                                        }
+                                        val code = PortalPinSecurity.generateVerificationCode("LPB")
+                                        onUpdatePortalSnapshot(portalSnapshot.withAudit(role, "Cetak Laporan Bulanan PDF", "Periode $monthLabel • Kode $code"))
+                                        DocumentExporter.printMarkdownDocumentPdf(
+                                            context = context,
+                                            title = "Laporan Bulanan Pimpinan - $monthLabel",
+                                            docTypeLabel = "Eksekutif Bulanan",
+                                            metadataRows = listOf("Periode" to monthLabel, "Kode Verifikasi" to code, "Saldo Kas" to RupiahFormatter.format(balance)),
+                                            markdown = md,
+                                            profile = profile,
+                                            qrVerificationPayload = "SIMSEKOLAH|ARSIP:LAPORAN_BULANAN|KODE:$code|NPSN:${profile.schoolNpsn}",
+                                            qrVerificationLabel = "Verifikasi Laporan Bulanan: $code"
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("gov_monthly_pdf_btn")
+                                ) {
+                                    Icon(Icons.Filled.PictureAsPdf, contentDescription = null)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("Cetak Laporan Bulanan Pimpinan (PDF)")
                                 }
                             }
                         }

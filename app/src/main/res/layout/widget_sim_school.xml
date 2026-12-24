@@ -30,6 +30,18 @@
         android:textSize="12sp" />
 
     <TextView
+        android:id="@+id/widget_next_class"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="Berikutnya: -"
+        android:textColor="#FDE68A"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <TextView
         android:id="@+id/widget_announcement"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"

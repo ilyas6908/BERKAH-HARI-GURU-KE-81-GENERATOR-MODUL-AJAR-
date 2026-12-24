@@ -1,9 +1,15 @@
 {
-  "version": "2.6.0",
-  "build": 22,
+  "version": "2.7.0",
+  "build": 23,
   "releasedAt": "2026-12-24",
-  "notes": "SIM Sekolah v2.6.0: Tabel Pengaturan Alarm Jam Mengajar (5, 10, 15, atau isi sendiri menit sebelum jam tiba), Pengingat Bel Otomatis, Sinkronisasi Cloud Jadwal Induk (Firestore), Preferensi Ketersediaan Guru, Kartu Jadwal Visual PNG (1080×1350), Cek Ruang/Lab, dan Rekap Ketercapaian Tatap Muka Semester PDF.",
+  "notes": "SIM Sekolah v2.7.0: Paket Keandalan & Tata Kelola Enterprise — Alarm pulih pasca-restart + aksi Masuk Kelas/Tunda 5 mnt & bel mingguan Jumat/Ramadan, Antrean Offline Cloud, Widget Countdown Kelas Berikutnya, RBAC & Audit Log Waka, Auto-Lock Portal & UU PDP, Laporan Bulanan Pimpinan PDF ber-QR, serta Panduan Cepat 5 Peran PDF.",
   "history": [
+    {
+      "version": "2.7.0",
+      "build": 23,
+      "date": "2026-12-24",
+      "notes": "Alarm Jam Mengajar pulih otomatis pasca-restart perangkat + aksi notifikasi Masuk Kelas & Tunda 5 menit + bel khusus Jumat/Ramadan, Antrean Sinkronisasi Offline jadwal Cloud, Widget Layar Utama countdown kelas berikutnya, Kontrol Akses RBAC & Audit Log Waka Akademik, Auto-Lock portal Admin/Kepsek/TU saat idle & Pemberitahuan Privasi Data Siswa (UU PDP), Laporan Bulanan Eksekutif Pimpinan PDF ber-QR, serta Panduan Cepat Operasional 5 Peran PDF."
+    },
     {
       "version": "2.6.0",
       "build": 22,

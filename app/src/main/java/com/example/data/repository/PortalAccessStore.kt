@@ -32,6 +32,7 @@ class PortalAccessStore(private val filesDir: File) {
             val recHash = root.optString("recoveryCodeHashHex", "")
             val startHm = root.optString("schoolStartTimeHm", "07:00").ifBlank { "07:00" }
             val kioskPin = root.optBoolean("kioskPinEnabled", true)
+            val autoLockMinutes = root.optInt("autoLockMinutes", 0).coerceIn(0, 120)
 
             val pinObj = root.optJSONObject("pinConfigs") ?: JSONObject()
             val pins = mutableMapOf<String, PortalPinConfig>()
@@ -100,6 +101,7 @@ class PortalAccessStore(private val filesDir: File) {
                 recoveryCodeHashHex = recHash,
                 schoolStartTimeHm = startHm,
                 kioskPinEnabled = kioskPin,
+                autoLockMinutes = autoLockMinutes,
                 announcements = announcements
             )
         }.getOrDefault(PortalAccessSnapshot())
@@ -114,6 +116,7 @@ class PortalAccessStore(private val filesDir: File) {
             put("recoveryCodeHashHex", snapshot.recoveryCodeHashHex)
             put("schoolStartTimeHm", snapshot.schoolStartTimeHm)
             put("kioskPinEnabled", snapshot.kioskPinEnabled)
+            put("autoLockMinutes", snapshot.autoLockMinutes)
             put("announcements", JSONArray().apply {
                 snapshot.announcements.take(40).forEach { an ->
                     put(JSONObject().apply {

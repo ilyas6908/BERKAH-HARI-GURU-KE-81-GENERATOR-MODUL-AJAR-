@@ -520,6 +520,27 @@ fun ParentStudentPortalScreen(
                 }
             }
 
+            item {
+                Surface(
+                    shape = RoundedCornerShape(14.dp),
+                    color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth().testTag("parent_uupdp_notice")
+                ) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        DocTypeBadge(text = "PERLINDUNGAN DATA (UU PDP)")
+                        Text(
+                            "Persetujuan Privasi Data Siswa",
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold)
+                        )
+                        Text(
+                            "Verifikasi wajah (bila diaktifkan) diproses 100% lokal di perangkat tanpa mengunggah foto wajah mentah ke cloud. Data nilai & kehadiran hanya diakses memakai NIS/NISN dan tanggal lahir yang terverifikasi.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
             item { PoweredByFooter() }
         }
     }

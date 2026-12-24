@@ -26,13 +26,15 @@ class SimSchoolWidgetProvider : AppWidgetProvider() {
             context: Context,
             schoolName: String,
             todayAttendanceLabel: String,
-            latestAnnouncement: String
+            latestAnnouncement: String,
+            nextClassLabel: String = ""
         ) {
             val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             prefs.edit()
                 .putString("school_name", schoolName.ifBlank { "SIM Sekolah" })
                 .putString("today_att", todayAttendanceLabel)
                 .putString("announcement", latestAnnouncement)
+                .putString("next_class", nextClassLabel)
                 .apply()
             val mgr = AppWidgetManager.getInstance(context)
             val ids = mgr.getAppWidgetIds(ComponentName(context, SimSchoolWidgetProvider::class.java))
@@ -48,6 +50,7 @@ class SimSchoolWidgetProvider : AppWidgetProvider() {
             val school = prefs.getString("school_name", "SIM Sekolah") ?: "SIM Sekolah"
             val att = prefs.getString("today_att", "Buka aplikasi untuk cek presensi") ?: ""
             val ann = prefs.getString("announcement", "Belum ada pengumuman baru") ?: ""
+            val nextClass = prefs.getString("next_class", "Buka aplikasi untuk cek jadwal") ?: ""
 
             val openAppIntent = Intent(context, MainActivity::class.java).apply {
                 flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
@@ -73,6 +76,7 @@ class SimSchoolWidgetProvider : AppWidgetProvider() {
             val views = RemoteViews(context.packageName, R.layout.widget_sim_school).apply {
                 setTextViewText(R.id.widget_title, "SIM $school")
                 setTextViewText(R.id.widget_attendance, att)
+                setTextViewText(R.id.widget_next_class, nextClass.ifBlank { "Jadwal belum diatur" })
                 setTextViewText(R.id.widget_announcement, ann)
                 setOnClickPendingIntent(R.id.widget_root, openAppPi)
                 setOnClickPendingIntent(R.id.widget_scan_btn, openQrPi)

@@ -93,6 +93,7 @@ data class PortalAccessSnapshot(
     val recoveryCodeHashHex: String = "",
     val schoolStartTimeHm: String = "07:00",
     val kioskPinEnabled: Boolean = true,
+    val autoLockMinutes: Int = 0, // 0 = nonaktif, 5/15/30 menit idle
     val announcements: List<SchoolAnnouncementItem> = emptyList()
 ) {
     val hasRecoveryCode: Boolean get() = recoverySaltHex.isNotBlank() && recoveryCodeHashHex.isNotBlank()
