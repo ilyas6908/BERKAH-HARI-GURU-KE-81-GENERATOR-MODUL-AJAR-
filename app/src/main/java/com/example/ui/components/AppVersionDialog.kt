@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.4.0",
+            buildNumber = 20,
+            date = "2026-12-24",
+            summary = "Menu Khusus Waka Akademik: Pengaturan waktu/jam pelajaran & bel sekolah (istirahat 1/2, upacara, menit Jumat), penyusunan jadwal pelajaran anti-bentrok 3-arah (guru, kelas, ruang) dengan saran jam kosong otomatis, sinkronisasi langsung ke jadwal mengajar guru sesuai nama & rekap JTM/minggu, kirim jadwal WA per guru, dan cetak PDF jadwal induk ber-QR verifikasi."
+        ),
+        AppReleaseEntry(
             versionName = "2.3.0",
             buildNumber = 19,
             date = "2026-12-24",

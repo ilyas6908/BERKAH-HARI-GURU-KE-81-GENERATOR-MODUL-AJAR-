@@ -1,9 +1,15 @@
 {
-  "version": "2.3.0",
-  "build": 19,
+  "version": "2.4.0",
+  "build": 20,
   "releasedAt": "2026-12-24",
-  "notes": "SIM Sekolah v2.3.0: Pencarian Global & Widget Layar Utama Android, E-Poin BK + Surat Panggilan Ortu PDF, E-Disposisi Surat Berjenjang & Nomor Surat Otomatis, Guru Pengganti & Rekap JTM, Dasbor Akreditasi 8 SNP, Backup Terenkripsi AES-256-GCM + Pengingat Otomatis, Kartu Laporan Visual PNG, dan Tata Letak Adaptif Tablet.",
+  "notes": "SIM Sekolah v2.4.0: Menu Khusus Waka Akademik — Pengaturan jam/bel sekolah, jadwal pelajaran anti-bentrok 3-arah (guru, kelas, ruang) + saran jam kosong, sinkronisasi langsung ke jadwal guru sesuai nama & JTM, WA jadwal per guru, dan cetak PDF jadwal induk ber-QR.",
   "history": [
+    {
+      "version": "2.4.0",
+      "build": 20,
+      "date": "2026-12-24",
+      "notes": "Menu Khusus Waka Akademik: Pengaturan waktu/jam pelajaran & bel sekolah (istirahat 1/2, upacara, menit Jumat), penyusunan jadwal pelajaran anti-bentrok 3-arah (guru, kelas, ruang) dengan saran jam kosong otomatis, sinkronisasi langsung ke jadwal mengajar guru sesuai nama & jumlah jam mengajar (JTM/minggu), kirim jadwal via WhatsApp per guru, serta cetak PDF jadwal induk & rekap JTM ber-QR verifikasi."
+    },
     {
       "version": "2.3.0",
       "build": 19,

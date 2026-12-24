@@ -68,6 +68,7 @@ import androidx.compose.material.icons.filled.Psychology
 import androidx.compose.material.icons.filled.QrCodeScanner
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.School
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SelfImprovement
@@ -193,6 +194,9 @@ fun HomeDashboardScreen(
     pendingLeaveCount: Int = 0,
     onOpenGlobalSearch: () -> Unit = {},
     onOpenProSuite: (initialTab: Int) -> Unit = {},
+    onOpenWakaAcademic: () -> Unit = {},
+    wakaEntriesCount: Int = 0,
+    wakaConflictsCount: Int = 0,
     modifier: Modifier = Modifier
 ) {
     val profile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault()
@@ -386,6 +390,34 @@ fun HomeDashboardScreen(
                             OutlinedButton(onClick = { onOpenProSuite(3) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("8 SNP", maxLines = 1) }
                             OutlinedButton(onClick = { onOpenProSuite(4) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) { Text("AES", maxLines = 1) }
                         }
+                    }
+                }
+            }
+
+            item {
+                Card(
+                    onClick = onOpenWakaAcademic,
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth().testTag("home_waka_academic_card")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(Icons.Filled.Schedule, contentDescription = "Waka Akademik", tint = MaterialTheme.colorScheme.secondary)
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            DocTypeBadge(text = "BARU • v2.4 WAKA AKADEMIK")
+                            Text("Jam/Bel & Jadwal Anti-Bentrok", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                            Text(
+                                "Sinkron otomatis ke Jadwal Guru & JTM ($wakaEntriesCount sesi • $wakaConflictsCount bentrok)",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
                     }
                 }
             }

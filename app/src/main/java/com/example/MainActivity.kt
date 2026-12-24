@@ -98,6 +98,8 @@ import com.example.data.model.StaffRole
 import com.example.data.model.StudentHabitEntry
 import com.example.data.model.StudentMasterRecord
 import com.example.data.model.TeacherProfile
+import com.example.data.model.WakaAcademicEngine
+import com.example.data.model.WakaAcademicSnapshot
 import com.example.data.repository.AcademicToolsStore
 import com.example.data.repository.CbtExamSnapshot
 import com.example.data.repository.CbtExamStore
@@ -118,6 +120,7 @@ import com.example.data.repository.SemesterArchiveEntry
 import com.example.data.repository.SemesterArchiveStore
 import com.example.data.repository.SevenHabitsStore
 import com.example.data.repository.StudentRosterStore
+import com.example.data.repository.WakaAcademicStore
 import com.example.data.repository.WorkspaceSyncRepository
 import com.example.firebase.authStateFlow
 import com.example.firebase.configureAppCheck
@@ -162,6 +165,7 @@ import com.example.ui.screens.SchoolStaffAndTuScreen
 import com.example.ui.screens.SevenHabitsJournalScreen
 import com.example.ui.screens.StudentQrFaceAttendanceScreen
 import com.example.ui.screens.StudentRosterScreen
+import com.example.ui.screens.WakaAcademicScreen
 import com.example.ui.theme.AjarMerdekaTheme
 import com.example.ui.viewmodel.UiState
 import java.text.SimpleDateFormat
@@ -308,6 +312,8 @@ private fun AuthenticatedAppShell(
     val proSuiteStore = remember(context) { ProSuiteStore(context.filesDir) }
     var proSuiteSnapshot by remember(currentUserId) { mutableStateOf(ProSuiteSnapshot()) }
     var proSuiteInitialTab by remember { mutableStateOf(0) }
+    val wakaStore = remember(context) { WakaAcademicStore(context.filesDir) }
+    var wakaSnapshot by remember(currentUserId) { mutableStateOf(WakaAcademicSnapshot()) }
     var showGlobalSearchDialog by remember { mutableStateOf(false) }
     var selectedParentStudent by remember(currentUserId) { mutableStateOf<StudentMasterRecord?>(null) }
     var examAnalyticsInitialSource by remember { mutableStateOf("LJK") }
@@ -344,6 +350,7 @@ private fun AuthenticatedAppShell(
         schoolOpsSnapshot = schoolOpsStore.load(currentUserId)
         ljkSnapshot = ljkStore.load(currentUserId)
         proSuiteSnapshot = proSuiteStore.load(currentUserId)
+        wakaSnapshot = wakaStore.load(currentUserId)
         val loadedPortal = portalAccessStore.load(currentUserId)
         portalSnapshot = loadedPortal
         if (loadedPortal.showPortalOnLaunch && !handledLaunchPortal) {
@@ -593,6 +600,7 @@ private fun AuthenticatedAppShell(
                 add(GlobalSearchItem("rt_qr", "Menu", "Absensi Wajah & QR + Mode Kiosk", "Scan QR/Wajah + TTS + WA", "student_qr_face_attendance"))
                 add(GlobalSearchItem("rt_sch", "Menu", "Jadwal & Absen (Matriks 1–31)", "Rekap Excel/PDF & Izin Online", "schedule_attendance"))
                 add(GlobalSearchItem("rt_pro", "Menu", "Suite Profesional v2.3", "BK, E-Disposisi, JTM, 8 SNP, AES", "pro_suite"))
+                add(GlobalSearchItem("rt_waka", "Menu", "Waka Akademik (Bel & Jadwal Anti-Bentrok)", "Sinkron JTM Guru & PDF", "waka_academic"))
                 add(GlobalSearchItem("rt_gov", "Menu", "Dasbor Admin / Kepsek", "Analitik, PIN, Pengumuman", "governance"))
                 add(GlobalSearchItem("rt_ljk", "Menu", "Koreksi LJK Pintar", "Scan AI & Template Kustom", "ljk_correction"))
                 add(GlobalSearchItem("rt_ana", "Menu", "Analisis Butir & Remedial", "Excel 4-Sheet Kemendikdasmen", "exam_analytics"))
@@ -852,7 +860,10 @@ private fun AuthenticatedAppShell(
                             onOpenProSuite = { tab ->
                                 proSuiteInitialTab = tab
                                 navigateToTab("pro_suite")
-                            }
+                            },
+                            onOpenWakaAcademic = { navigateToTab("waka_academic") },
+                            wakaEntriesCount = wakaSnapshot.entries.size,
+                            wakaConflictsCount = WakaAcademicEngine.detectConflicts(wakaSnapshot.entries).size
                         )
                     }
 
@@ -1039,6 +1050,30 @@ private fun AuthenticatedAppShell(
                             onUpdateSnapshot = { next ->
                                 proSuiteSnapshot = next
                                 scope.launch { proSuiteStore.save(currentUserId, next) }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable("waka_academic") {
+                        val activeProfile = (profileState as? UiState.Success)?.data ?: TeacherProfile.sampleDefault(currentUserId)
+                        WakaAcademicScreen(
+                            snapshot = wakaSnapshot,
+                            staffList = schoolStaffSnapshot.staffList,
+                            profile = activeProfile,
+                            schoolLogo = schoolAssets.logo,
+                            onUpdateSnapshot = { next ->
+                                wakaSnapshot = next
+                                scope.launch { wakaStore.save(currentUserId, next) }
+                            },
+                            onSyncToTeacherSchedule = { teacherName, slots, totalJp ->
+                                val kept = scheduleSnapshot.slots.filterNot { it.id.startsWith("waka_sync_") }
+                                val nextSchedule = scheduleSnapshot.copy(slots = kept + slots)
+                                scheduleSnapshot = nextSchedule
+                                scope.launch {
+                                    scheduleStore.save(currentUserId, nextSchedule)
+                                    snackbarHostState.showSnackbar("Jadwal $teacherName ($totalJp JP / ${slots.size} sesi) disinkronkan ke Jadwal & Absen.")
+                                }
                             },
                             onBack = { navController.popBackStack() }
                         )
@@ -1519,6 +1554,7 @@ private fun AuthenticatedAppShell(
                                 navigateToTab("school_operations")
                             },
                             onOpenSupervision = { showHomeSupervisionDialog = true },
+                            onOpenWakaAcademic = { navigateToTab("waka_academic") },
                             onSwitchPortal = { navigateToTab("portal_hub") },
                             attendanceEntries = scheduleSnapshot.attendance,
                             schoolCloudRepo = schoolCloudRepo,

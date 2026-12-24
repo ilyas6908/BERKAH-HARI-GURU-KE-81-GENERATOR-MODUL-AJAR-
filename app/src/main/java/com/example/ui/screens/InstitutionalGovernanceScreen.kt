@@ -122,6 +122,7 @@ fun InstitutionalGovernanceScreen(
     onOpenSchoolStaffTu: (Int) -> Unit,
     onOpenSchoolOperations: (Int) -> Unit,
     onOpenSupervision: () -> Unit,
+    onOpenWakaAcademic: () -> Unit = {},
     onSwitchPortal: () -> Unit,
     attendanceEntries: List<AttendanceEntryItem> = emptyList(),
     schoolCloudRepo: SchoolCloudSyncRepository? = null,
@@ -457,6 +458,7 @@ fun InstitutionalGovernanceScreen(
                                     OutlinedButton(onClick = { onOpenSchoolOperations(0) }) { Text("Buku Induk Siswa") }
                                     OutlinedButton(onClick = { onOpenSchoolOperations(1) }) { Text("Keuangan BOS") }
                                     OutlinedButton(onClick = onOpenSupervision) { Text("Bundel Supervisi PDF") }
+                                    OutlinedButton(onClick = onOpenWakaAcademic) { Text("Waka Akademik") }
                                 }
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
