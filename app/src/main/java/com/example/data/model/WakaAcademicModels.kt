@@ -97,6 +97,30 @@ data class FreeTeacherMatch(
     val sameSubject: Boolean
 )
 
+data class TeacherUnavailability(
+    val id: String = "ua_${UUID.randomUUID().toString().take(8)}",
+    val teacherName: String,
+    val day: DayOfWeekId,
+    val periodNumber: Int = 0 // 0 = seluruh hari tidak tersedia
+)
+
+data class RoomUsageSummary(
+    val roomName: String,
+    val totalSessions: Int,
+    val totalJp: Int,
+    val clashCount: Int,
+    val usedDays: List<String>
+)
+
+data class JtmRealizationSummary(
+    val teacherName: String,
+    val weeklyTargetJp: Int,
+    val semesterTargetJp: Int,
+    val realizedSessions: Int,
+    val estimatedRealizedJp: Int,
+    val percentAchieved: Int
+)
+
 data class WakaAcademicSnapshot(
     val bellStartHm: String = "07:00",
     val lessonMinutes: Int = 40,
@@ -120,11 +144,18 @@ data class WakaAcademicSnapshot(
     val classesList: List<String> = listOf("VII-A", "VII-B", "VIII-A", "VIII-B", "IX-A", "IX-B"),
     val entries: List<MasterScheduleEntry> = emptyList(),
     val teachingLoads: List<TeachingLoadItem> = emptyList(),
+    val unavailabilities: List<TeacherUnavailability> = emptyList(),
     val minJtmWarning: Int = 24,
     val maxJtmWarning: Int = 40,
+    val semesterWeeksTarget: Int = 16,
+    val teachingAlarmEnabled: Boolean = false,
+    val teachingAlarmMinutesBefore: Int = 10,
+    val teachingAlarmTeacherName: String = "",
+    val bellChangeAlarmEnabled: Boolean = false,
     val skNumber: String = "",
     val lastSyncedTeacherName: String = "",
-    val lastSyncedAtMillis: Long = 0L
+    val lastSyncedAtMillis: Long = 0L,
+    val lastCloudSyncAtMillis: Long = 0L
 )
 
 object WakaAcademicEngine {
@@ -438,6 +469,14 @@ object WakaAcademicEngine {
                 .thenBy { it.load.className }
         )
 
+        fun isTeacherUnavailable(teacherName: String, day: DayOfWeekId, range: IntRange): Boolean {
+            return snapshot.unavailabilities.any { ua ->
+                ua.teacherName.trim().equals(teacherName.trim(), ignoreCase = true) &&
+                    ua.day == day &&
+                    (ua.periodNumber == 0 || ua.periodNumber in range)
+            }
+        }
+
         fun tryPlaceBlock(block: Block, currentPool: List<MasterScheduleEntry>): MasterScheduleEntry? {
             data class Candidate(val entry: MasterScheduleEntry, val score: Int)
             val candidates = mutableListOf<Candidate>()
@@ -456,6 +495,8 @@ object WakaAcademicEngine {
                     .sumOf { it.jpCount }
 
                 for (p in 1..(maxP - block.jp + 1)) {
+                    val range = p..(p + block.jp - 1)
+                    if (isTeacherUnavailable(block.load.teacherName, d, range)) continue
                     val probe = MasterScheduleEntry(
                         id = "auto_${UUID.randomUUID().toString().take(8)}",
                         day = d,
@@ -732,5 +773,58 @@ object WakaAcademicEngine {
             appendLine("| ${idx + 1} | ${s.teacherName} | ${s.subjects.joinToString(", ")} | ${s.classes.joinToString(", ")} | ${s.totalJp} JP | ${st.label} |")
         }
         appendLine("| | **TOTAL KESELURUHAN** | | | **${jtmSummaries.sumOf { it.totalJp }} JP** | **${jtmSummaries.size} Guru** |")
+    }
+
+    fun buildRoomUsageSummaries(entries: List<MasterScheduleEntry>): List<RoomUsageSummary> {
+        val roomConflicts = detectConflicts(entries).filter { it.type == ScheduleConflictType.ROOM_CLASH }
+        return entries
+            .filter { it.room.isNotBlank() }
+            .groupBy { it.room.trim().lowercase(Locale.ROOT) }
+            .values
+            .map { logs ->
+                val name = logs.first().room.trim()
+                val clashes = roomConflicts.count { c ->
+                    logs.any { it.id == c.entryAId || it.id == c.entryBId }
+                }
+                RoomUsageSummary(
+                    roomName = name,
+                    totalSessions = logs.size,
+                    totalJp = logs.sumOf { it.jpCount },
+                    clashCount = clashes,
+                    usedDays = logs.map { it.day.shortLabel }.distinct()
+                )
+            }
+            .sortedByDescending { it.totalJp }
+    }
+
+    fun buildJtmRealization(
+        activeTeacherName: String,
+        jtmSummaries: List<TeacherJtmSummary>,
+        journals: List<TeachingJournalItem>,
+        semesterWeeksTarget: Int
+    ): List<JtmRealizationSummary> {
+        val safeWeeks = semesterWeeksTarget.coerceIn(1, 24)
+        val totalJournalJp = journals.sumOf { j ->
+            val nums = Regex("\\d+").findAll(j.periodLabel).mapNotNull { it.value.toIntOrNull() }.toList()
+            when {
+                nums.size >= 2 && nums[1] >= nums[0] -> (nums[1] - nums[0] + 1).coerceIn(1, 6)
+                else -> 2
+            }
+        }
+        return jtmSummaries.map { s ->
+            val isActive = s.teacherName.trim().equals(activeTeacherName.trim(), ignoreCase = true)
+            val targetSem = s.totalJp * safeWeeks
+            val sessions = if (isActive) journals.size else 0
+            val realizedJp = if (isActive) totalJournalJp else 0
+            val pct = if (targetSem > 0) ((realizedJp.toFloat() / targetSem.toFloat()) * 100f).toInt().coerceIn(0, 100) else 0
+            JtmRealizationSummary(
+                teacherName = s.teacherName,
+                weeklyTargetJp = s.totalJp,
+                semesterTargetJp = targetSem,
+                realizedSessions = sessions,
+                estimatedRealizedJp = realizedJp,
+                percentAchieved = pct
+            )
+        }
     }
 }

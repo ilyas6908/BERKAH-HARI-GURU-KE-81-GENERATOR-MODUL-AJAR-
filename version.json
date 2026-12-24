@@ -1,9 +1,15 @@
 {
-  "version": "2.5.0",
-  "build": 21,
+  "version": "2.6.0",
+  "build": 22,
   "releasedAt": "2026-12-24",
-  "notes": "SIM Sekolah v2.5.0: Waka Akademik Pro — Auto-Solver Jadwal Otomatis, Preset Bel Normal/Jumat/Ramadan & 5/6 hari, Matriks Jadwal Excel 4-Sheet (.xlsx), SK Pembagian Tugas Mengajar PDF ber-QR, Validasi JTM 24–40 JP, Impor aSc/CSV/XLSX, dan Deteksi Guru Izin ke Guru Pengganti.",
+  "notes": "SIM Sekolah v2.6.0: Tabel Pengaturan Alarm Jam Mengajar (5, 10, 15, atau isi sendiri menit sebelum jam tiba), Pengingat Bel Otomatis, Sinkronisasi Cloud Jadwal Induk (Firestore), Preferensi Ketersediaan Guru, Kartu Jadwal Visual PNG (1080×1350), Cek Ruang/Lab, dan Rekap Ketercapaian Tatap Muka Semester PDF.",
   "history": [
+    {
+      "version": "2.6.0",
+      "build": 22,
+      "date": "2026-12-24",
+      "notes": "Alarm Jam Mengajar dengan tabel pengaturan waktu peringatan (5, 10, 15, atau isi sendiri menit sebelum jam tiba) + Pengingat Bel Otomatis, Sinkronisasi Cloud Jadwal Induk via Firestore (Kode Lembaga), Preferensi Hari/Jam Libur Guru untuk Auto-Solver, Kartu Jadwal Pribadi Visual PNG (1080×1350 per guru & per kelas), Cek Keselarasan Ruang/Lab, serta Rekap Ketercapaian Tatap Muka per Semester berbasis Jurnal Mengajar + PDF Supervisi."
+    },
     {
       "version": "2.5.0",
       "build": 21,

@@ -77,6 +77,19 @@ data class CloudLeaveRequestRecord(
     val createdAt: Timestamp? = null
 )
 
+@Keep
+@IgnoreExtraProperties
+data class CloudTimetableRecord(
+    @DocumentId val id: String = "current",
+    val publisherUid: String = "",
+    val publisherName: String = "",
+    val schoolName: String = "",
+    val academicYear: String = "",
+    val entryCount: Long = 0L,
+    val payloadJson: String = "",
+    val updatedAt: Timestamp? = null
+)
+
 /**
  * Multi-user institution collaboration backed by /school_workspaces/{schoolCode}.
  * Uses unguessable 10-char SecureRandom codes; collection listing is blocked in rules.
@@ -312,6 +325,59 @@ class SchoolCloudSyncRepository(
             val list = snap.documents.mapNotNull { it.toObject(CloudLeaveRequestRecord::class.java) }
                 .sortedByDescending { it.createdAt?.toDate()?.time ?: 0L }
             Result.success(list)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun publishMasterTimetable(
+        rawCode: String,
+        publisherName: String,
+        schoolName: String,
+        academicYear: String,
+        entryCount: Int,
+        payloadJson: String
+    ): Result<Unit> {
+        val code = normalizeCode(rawCode)
+        return try {
+            val uid = requireUid()
+            require(isValidCode(code)) { "Kode lembaga harus 8–12 huruf/angka." }
+            require(payloadJson.length <= 450_000) { "Ukuran jadwal terlalu besar untuk sinkronisasi cloud." }
+            val payload = mapOf(
+                "publisherUid" to uid,
+                "publisherName" to publisherName.trim().ifBlank { "Waka Akademik" }.take(120),
+                "schoolName" to schoolName.trim().ifBlank { "Satuan Pendidikan" }.take(150),
+                "academicYear" to academicYear.trim().take(40),
+                "entryCount" to entryCount.toLong().coerceIn(0L, 5000L),
+                "payloadJson" to payloadJson,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            db.collection("school_workspaces").document(code)
+                .collection("master_timetable").document("current")
+                .set(payload).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
+    }
+
+    suspend fun fetchMasterTimetable(rawCode: String): Result<CloudTimetableRecord> {
+        val code = normalizeCode(rawCode)
+        return try {
+            requireUid()
+            require(isValidCode(code)) { "Kode lembaga harus 8–12 huruf/angka." }
+            val snap = db.collection("school_workspaces").document(code)
+                .collection("master_timetable").document("current").get().await()
+            if (!snap.exists()) {
+                return Result.failure(IllegalArgumentException("Belum ada jadwal induk di cloud untuk kode $code."))
+            }
+            val rec = snap.toObject(CloudTimetableRecord::class.java)
+                ?: return Result.failure(IllegalStateException("Format jadwal cloud tidak valid."))
+            Result.success(rec)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {

@@ -73,16 +73,19 @@ import com.example.data.model.MasterScheduleEntry
 import com.example.data.model.SchoolStaffMember
 import com.example.data.model.SubstituteTeacherRecord
 import com.example.data.model.TeacherProfile
+import com.example.data.model.TeachingJournalItem
 import com.example.data.model.TeachingScheduleSlot
 import com.example.data.model.WakaAcademicEngine
 import com.example.data.model.WakaAcademicSnapshot
 import com.example.data.model.WakaScheduleImporter
+import com.example.data.repository.SchoolCloudSyncRepository
 import com.example.ui.components.DocTypeBadge
 import com.example.ui.components.DocumentExporter
 import com.example.ui.components.ExamFollowUpWhatsApp
 import com.example.ui.components.ExcelXlsxExporter
 import com.example.ui.components.PoweredByFooter
 import com.example.ui.components.PoweredByHeaderBanner
+import com.example.ui.components.TimetableCardExporter
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -94,6 +97,9 @@ fun WakaAcademicScreen(
     onUpdateSnapshot: (WakaAcademicSnapshot) -> Unit,
     onSyncToTeacherSchedule: (teacherName: String, slots: List<TeachingScheduleSlot>, totalJp: Int) -> Unit,
     onAddSubstitute: (SubstituteTeacherRecord) -> Unit = {},
+    journals: List<TeachingJournalItem> = emptyList(),
+    linkedSchoolCode: String = "",
+    schoolCloudRepo: SchoolCloudSyncRepository? = null,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -223,7 +229,7 @@ fun WakaAcademicScreen(
             }
             item {
                 ScrollableTabRow(selectedTabIndex = selectedTab, edgePadding = 0.dp) {
-                    listOf("Atur Jam / Bel", "Jadwal Anti-Bentrok", "Auto-Solver", "Sinkron Guru & JTM", "Ekspor & SK PDF").forEachIndexed { idx, label ->
+                    listOf("Atur Jam / Bel", "Jadwal Anti-Bentrok", "Auto-Solver", "Sinkron Guru & JTM", "Alarm & Cloud", "Ekspor & SK PDF").forEachIndexed { idx, label ->
                         Tab(selected = selectedTab == idx, onClick = { selectedTab = idx }, text = { Text(label, maxLines = 1) })
                     }
                 }
@@ -554,6 +560,20 @@ fun WakaAcademicScreen(
                                             Spacer(Modifier.width(4.dp))
                                             Text("WA")
                                         }
+                                        OutlinedButton(
+                                            onClick = {
+                                                val myEntries = snapshot.entries.filter { it.teacherName.equals(sum.teacherName, true) }
+                                                TimetableCardExporter.shareCard(
+                                                    context = context,
+                                                    profile = profile,
+                                                    snapshot = snapshot,
+                                                    titleLabel = sum.teacherName,
+                                                    subtitleLabel = "Total ${sum.totalJp} JP/mgg • ${sum.classes.joinToString(", ")}",
+                                                    entries = myEntries
+                                                )
+                                            },
+                                            modifier = Modifier.heightIn(min = 48.dp)
+                                        ) { Text("PNG") }
                                     }
                                 }
                             }
@@ -568,6 +588,19 @@ fun WakaAcademicScreen(
                             onAddSubstitute = onAddSubstitute
                         )
                     }
+                }
+
+                4 -> {
+                    wakaAlarmAndCloudItems(
+                        snapshot = snapshot,
+                        profile = profile,
+                        staffList = staffList,
+                        jtmSummaries = jtmSummaries,
+                        journals = journals,
+                        linkedSchoolCode = linkedSchoolCode,
+                        schoolCloudRepo = schoolCloudRepo,
+                        onUpdateSnapshot = onUpdateSnapshot
+                    )
                 }
 
                 else -> {
@@ -641,6 +674,21 @@ fun WakaAcademicScreen(
                                     Spacer(Modifier.width(6.dp))
                                     Text("Cetak PDF SK Pembagian Tugas Mengajar")
                                 }
+                                OutlinedButton(
+                                    onClick = {
+                                        val cls = selectedClassFilter.ifBlank { snapshot.classesList.firstOrNull().orEmpty() }
+                                        val clsEntries = snapshot.entries.filter { it.className.equals(cls, true) }
+                                        TimetableCardExporter.shareCard(
+                                            context = context,
+                                            profile = profile,
+                                            snapshot = snapshot,
+                                            titleLabel = "Jadwal Kelas $cls",
+                                            subtitleLabel = "${clsEntries.sumOf { it.jpCount }} JP/mgg • ${if (snapshot.ramadanModeEnabled) "Mode Ramadan" else "Normal/Jumat"}",
+                                            entries = clsEntries
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
+                                ) { Text("Bagikan Kartu Jadwal Kelas PNG (1080×1350)") }
                                 OutlinedButton(
                                     onClick = {
                                         val md = WakaAcademicEngine.buildMasterTimetableMarkdown(

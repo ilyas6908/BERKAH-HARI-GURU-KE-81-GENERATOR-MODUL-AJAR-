@@ -409,10 +409,10 @@ fun HomeDashboardScreen(
                     ) {
                         Icon(Icons.Filled.Schedule, contentDescription = "Waka Akademik", tint = MaterialTheme.colorScheme.secondary)
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            DocTypeBadge(text = "BARU • v2.4 WAKA AKADEMIK")
-                            Text("Jam/Bel & Jadwal Anti-Bentrok", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+                            DocTypeBadge(text = "BARU • v2.6 WAKA AKADEMIK")
+                            Text("Bel, Alarm Mengajar, Auto-Solver & Cloud", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                             Text(
-                                "Sinkron otomatis ke Jadwal Guru & JTM ($wakaEntriesCount sesi • $wakaConflictsCount bentrok)",
+                                "Anti-Bentrok • Alarm 5/10/Custom mnt ($wakaEntriesCount sesi • $wakaConflictsCount bentrok)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.6.0",
+            buildNumber = 22,
+            date = "2026-12-24",
+            summary = "Alarm Jam Mengajar (tabel pengaturan 5, 10, 15, atau isi sendiri menit sebelum jam tiba) + Pengingat Bel Otomatis, Sinkronisasi Cloud Jadwal Induk (Firestore lintas perangkat), Preferensi Hari/Jam Libur Guru (dihindari Auto-Solver), Kartu Jadwal Pribadi Visual PNG (1080×1350 per guru/kelas), Cek Keselarasan Ruang/Lab, dan Rekap Ketercapaian Tatap Muka per Semester + PDF Supervisi."
+        ),
+        AppReleaseEntry(
             versionName = "2.5.0",
             buildNumber = 21,
             date = "2026-12-24",

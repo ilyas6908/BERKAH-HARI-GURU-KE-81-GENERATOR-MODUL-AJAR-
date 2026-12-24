@@ -53,6 +53,7 @@ import com.example.data.model.DayOfWeekId
 import com.example.data.model.SchoolStaffMember
 import com.example.data.model.SubstituteTeacherRecord
 import com.example.data.model.TeacherJtmSummary
+import com.example.data.model.TeacherUnavailability
 import com.example.data.model.TeachingLoadItem
 import com.example.data.model.WakaAcademicEngine
 import com.example.data.model.WakaAcademicSnapshot
@@ -102,6 +103,69 @@ fun LazyListScope.wakaAutoSolverItems(
                     }) {
                         Icon(Icons.Filled.Delete, contentDescription = "Hapus beban ajar")
                     }
+                }
+            }
+        }
+    }
+    item {
+        WakaTeacherUnavailabilityCard(
+            snapshot = snapshot,
+            staffList = staffList,
+            onUpdateSnapshot = onUpdateSnapshot
+        )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun WakaTeacherUnavailabilityCard(
+    snapshot: WakaAcademicSnapshot,
+    staffList: List<SchoolStaffMember>,
+    onUpdateSnapshot: (WakaAcademicSnapshot) -> Unit
+) {
+    val context = LocalContext.current
+    var uaTeacher by remember { mutableStateOf(staffList.firstOrNull()?.name.orEmpty()) }
+    var uaDay by remember { mutableStateOf(DayOfWeekId.JUMAT) }
+    var uaPeriod by remember { mutableStateOf("0") } // 0 = seharian
+
+    Card(shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().testTag("waka_unavailability_card")) {
+        Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            DocTypeBadge(text = "PREFERENSI KETERSEDIAAN GURU")
+            Text("Hari / Jam Tidak Tersedia (Dihindari Auto-Solver)", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
+            OutlinedTextField(uaTeacher, { uaTeacher = it }, label = { Text("Nama Guru") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                WakaAcademicEngine.activeDays(snapshot).forEach { d ->
+                    FilterChip(selected = uaDay == d, onClick = { uaDay = d }, label = { Text(d.shortLabel) }, modifier = Modifier.heightIn(min = 48.dp))
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(uaPeriod, { uaPeriod = it.filter(Char::isDigit).take(2) }, label = { Text("Jam (0 = Seharian)") }, singleLine = true, modifier = Modifier.weight(1f))
+                Button(
+                    onClick = {
+                        if (uaTeacher.isBlank()) {
+                            Toast.makeText(context, "Isi nama guru.", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
+                        val rec = TeacherUnavailability(
+                            teacherName = uaTeacher.trim(),
+                            day = uaDay,
+                            periodNumber = (uaPeriod.toIntOrNull() ?: 0).coerceIn(0, 12)
+                        )
+                        onUpdateSnapshot(snapshot.copy(unavailabilities = snapshot.unavailabilities + rec))
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp)
+                ) { Text("Tambah") }
+            }
+            snapshot.unavailabilities.forEach { u ->
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "${u.teacherName} • ${u.day.label} (${if (u.periodNumber == 0) "Seharian" else "Jam ke-${u.periodNumber}"})",
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = {
+                        onUpdateSnapshot(snapshot.copy(unavailabilities = snapshot.unavailabilities.filterNot { it.id == u.id }))
+                    }) { Icon(Icons.Filled.Delete, contentDescription = "Hapus batasan") }
                 }
             }
         }

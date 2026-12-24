@@ -426,6 +426,30 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isSignedIn() && isValidShareCode(schoolCode) && existing().submitterUid == request.auth.uid;
       }
+
+      match /master_timetable/{docId} {
+        allow list: if false;
+        allow get: if isSignedIn() && isValidShareCode(schoolCode) && docId == 'current';
+        allow create, update: if isSignedIn() &&
+                                 isValidShareCode(schoolCode) &&
+                                 docId == 'current' &&
+                                 incoming().keys().hasAll([
+                                   'publisherUid', 'publisherName', 'schoolName', 'academicYear',
+                                   'entryCount', 'payloadJson', 'updatedAt'
+                                 ]) &&
+                                 incoming().keys().hasOnly([
+                                   'publisherUid', 'publisherName', 'schoolName', 'academicYear',
+                                   'entryCount', 'payloadJson', 'updatedAt'
+                                 ]) &&
+                                 incoming().publisherUid == request.auth.uid &&
+                                 incoming().publisherName is string && incoming().publisherName.size() <= 120 &&
+                                 incoming().schoolName is string && incoming().schoolName.size() <= 150 &&
+                                 incoming().academicYear is string && incoming().academicYear.size() <= 40 &&
+                                 incoming().entryCount is int && incoming().entryCount >= 0 && incoming().entryCount <= 5000 &&
+                                 incoming().payloadJson is string && incoming().payloadJson.size() >= 2 && incoming().payloadJson.size() <= 450000 &&
+                                 incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+        allow delete: if isSignedIn() && isValidShareCode(schoolCode) && docId == 'current' && existing().publisherUid == request.auth.uid;
+      }
     }
   }
 }

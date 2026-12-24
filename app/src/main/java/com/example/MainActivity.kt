@@ -1082,6 +1082,9 @@ private fun AuthenticatedAppShell(
                                     proSuiteStore.save(currentUserId, nextPro)
                                 }
                             },
+                            journals = dailyAdminSnapshot.journals,
+                            linkedSchoolCode = schoolOpsSnapshot.linkedSchoolCode,
+                            schoolCloudRepo = schoolCloudRepo,
                             onBack = { navController.popBackStack() }
                         )
                     }

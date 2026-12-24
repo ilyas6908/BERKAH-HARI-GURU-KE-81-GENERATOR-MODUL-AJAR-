@@ -4,6 +4,7 @@ import com.example.data.model.BellPeriodConfig
 import com.example.data.model.BellPeriodType
 import com.example.data.model.DayOfWeekId
 import com.example.data.model.MasterScheduleEntry
+import com.example.data.model.TeacherUnavailability
 import com.example.data.model.TeachingLoadItem
 import com.example.data.model.WakaAcademicEngine
 import com.example.data.model.WakaAcademicSnapshot
@@ -23,8 +24,16 @@ class WakaAcademicStore(private val filesDir: File) {
     suspend fun load(userId: String): WakaAcademicSnapshot = withContext(Dispatchers.IO) {
         val f = fileFor(userId)
         if (!f.exists()) return@withContext WakaAcademicSnapshot()
-        runCatching {
-            val root = JSONObject(f.readText(Charsets.UTF_8))
+        fromJsonString(f.readText(Charsets.UTF_8))
+    }
+
+    suspend fun save(userId: String, snapshot: WakaAcademicSnapshot) = withContext(Dispatchers.IO) {
+        fileFor(userId).writeText(toJsonString(snapshot), Charsets.UTF_8)
+    }
+
+    companion object {
+        fun fromJsonString(raw: String): WakaAcademicSnapshot = runCatching {
+            val root = JSONObject(raw)
             val bellsArr = root.optJSONArray("bellPeriods")
             val bells = if (bellsArr != null && bellsArr.length() > 0) {
                 buildList {
@@ -87,6 +96,21 @@ class WakaAcademicStore(private val filesDir: File) {
                 }
             }
 
+            val uaArr = root.optJSONArray("unavailabilities") ?: JSONArray()
+            val unavailabilities = buildList {
+                for (i in 0 until uaArr.length()) {
+                    val o = uaArr.optJSONObject(i) ?: continue
+                    add(
+                        TeacherUnavailability(
+                            id = o.optString("id", "ua_$i"),
+                            teacherName = o.optString("teacherName"),
+                            day = DayOfWeekId.fromRaw(o.optString("day")),
+                            periodNumber = o.optInt("periodNumber", 0).coerceIn(0, 12)
+                        )
+                    )
+                }
+            }
+
             WakaAcademicSnapshot(
                 bellStartHm = root.optString("bellStartHm", "07:00"),
                 lessonMinutes = root.optInt("lessonMinutes", 40).coerceIn(20, 60),
@@ -110,84 +134,107 @@ class WakaAcademicStore(private val filesDir: File) {
                 classesList = classes,
                 entries = entries,
                 teachingLoads = loads,
+                unavailabilities = unavailabilities,
                 minJtmWarning = root.optInt("minJtmWarning", 24).coerceIn(1, 48),
                 maxJtmWarning = root.optInt("maxJtmWarning", 40).coerceIn(12, 60),
+                semesterWeeksTarget = root.optInt("semesterWeeksTarget", 16).coerceIn(1, 24),
+                teachingAlarmEnabled = root.optBoolean("teachingAlarmEnabled", false),
+                teachingAlarmMinutesBefore = root.optInt("teachingAlarmMinutesBefore", 10).coerceIn(1, 60),
+                teachingAlarmTeacherName = root.optString("teachingAlarmTeacherName"),
+                bellChangeAlarmEnabled = root.optBoolean("bellChangeAlarmEnabled", false),
                 skNumber = root.optString("skNumber"),
                 lastSyncedTeacherName = root.optString("lastSyncedTeacherName"),
-                lastSyncedAtMillis = root.optLong("lastSyncedAtMillis", 0L)
+                lastSyncedAtMillis = root.optLong("lastSyncedAtMillis", 0L),
+                lastCloudSyncAtMillis = root.optLong("lastCloudSyncAtMillis", 0L)
             )
         }.getOrElse { WakaAcademicSnapshot() }
-    }
 
-    suspend fun save(userId: String, snapshot: WakaAcademicSnapshot) = withContext(Dispatchers.IO) {
-        val root = JSONObject().apply {
-            put("bellStartHm", snapshot.bellStartHm)
-            put("lessonMinutes", snapshot.lessonMinutes)
-            put("fridayStartHm", snapshot.fridayStartHm)
-            put("fridayLessonMinutes", snapshot.fridayLessonMinutes)
-            put("fridayTotalPeriods", snapshot.fridayTotalPeriods)
-            put("fridayBreakAfter", snapshot.fridayBreakAfter)
-            put("fridayBreakMinutes", snapshot.fridayBreakMinutes)
-            put("ramadanModeEnabled", snapshot.ramadanModeEnabled)
-            put("ramadanStartHm", snapshot.ramadanStartHm)
-            put("ramadanLessonMinutes", snapshot.ramadanLessonMinutes)
-            put("ramadanBreakMinutes", snapshot.ramadanBreakMinutes)
-            put("fiveDayWeek", snapshot.fiveDayWeek)
-            put("totalPeriods", snapshot.totalPeriods)
-            put("break1After", snapshot.break1After)
-            put("break1Minutes", snapshot.break1Minutes)
-            put("break2After", snapshot.break2After)
-            put("break2Minutes", snapshot.break2Minutes)
-            put("includeMondayCeremony", snapshot.includeMondayCeremony)
-            put("minJtmWarning", snapshot.minJtmWarning)
-            put("maxJtmWarning", snapshot.maxJtmWarning)
-            put("skNumber", snapshot.skNumber)
-            put("lastSyncedTeacherName", snapshot.lastSyncedTeacherName)
-            put("lastSyncedAtMillis", snapshot.lastSyncedAtMillis)
-            put("bellPeriods", JSONArray().apply {
-                snapshot.bellPeriods.forEach { b ->
-                    put(JSONObject().apply {
-                        put("id", b.id)
-                        put("periodNumber", b.periodNumber)
-                        put("label", b.label)
-                        put("startHm", b.startHm)
-                        put("endHm", b.endHm)
-                        put("type", b.type.name)
-                    })
-                }
-            })
-            put("classesList", JSONArray().apply {
-                snapshot.classesList.forEach { put(it) }
-            })
-            put("entries", JSONArray().apply {
-                snapshot.entries.forEach { e ->
-                    put(JSONObject().apply {
-                        put("id", e.id)
-                        put("day", e.day.name)
-                        put("periodNumber", e.periodNumber)
-                        put("className", e.className)
-                        put("subject", e.subject)
-                        put("teacherName", e.teacherName)
-                        put("room", e.room)
-                        put("jpCount", e.jpCount)
-                        put("locked", e.locked)
-                    })
-                }
-            })
-            put("teachingLoads", JSONArray().apply {
-                snapshot.teachingLoads.forEach { l ->
-                    put(JSONObject().apply {
-                        put("id", l.id)
-                        put("teacherName", l.teacherName)
-                        put("subject", l.subject)
-                        put("className", l.className)
-                        put("totalJpPerWeek", l.totalJpPerWeek)
-                        put("blockSize", l.blockSize)
-                        put("preferredRoom", l.preferredRoom)
-                    })
-                }
-            })
+        fun toJsonString(snapshot: WakaAcademicSnapshot): String {
+            val root = JSONObject().apply {
+                put("bellStartHm", snapshot.bellStartHm)
+                put("lessonMinutes", snapshot.lessonMinutes)
+                put("fridayStartHm", snapshot.fridayStartHm)
+                put("fridayLessonMinutes", snapshot.fridayLessonMinutes)
+                put("fridayTotalPeriods", snapshot.fridayTotalPeriods)
+                put("fridayBreakAfter", snapshot.fridayBreakAfter)
+                put("fridayBreakMinutes", snapshot.fridayBreakMinutes)
+                put("ramadanModeEnabled", snapshot.ramadanModeEnabled)
+                put("ramadanStartHm", snapshot.ramadanStartHm)
+                put("ramadanLessonMinutes", snapshot.ramadanLessonMinutes)
+                put("ramadanBreakMinutes", snapshot.ramadanBreakMinutes)
+                put("fiveDayWeek", snapshot.fiveDayWeek)
+                put("totalPeriods", snapshot.totalPeriods)
+                put("break1After", snapshot.break1After)
+                put("break1Minutes", snapshot.break1Minutes)
+                put("break2After", snapshot.break2After)
+                put("break2Minutes", snapshot.break2Minutes)
+                put("includeMondayCeremony", snapshot.includeMondayCeremony)
+                put("minJtmWarning", snapshot.minJtmWarning)
+                put("maxJtmWarning", snapshot.maxJtmWarning)
+                put("semesterWeeksTarget", snapshot.semesterWeeksTarget)
+                put("teachingAlarmEnabled", snapshot.teachingAlarmEnabled)
+                put("teachingAlarmMinutesBefore", snapshot.teachingAlarmMinutesBefore)
+                put("teachingAlarmTeacherName", snapshot.teachingAlarmTeacherName)
+                put("bellChangeAlarmEnabled", snapshot.bellChangeAlarmEnabled)
+                put("skNumber", snapshot.skNumber)
+                put("lastSyncedTeacherName", snapshot.lastSyncedTeacherName)
+                put("lastSyncedAtMillis", snapshot.lastSyncedAtMillis)
+                put("lastCloudSyncAtMillis", snapshot.lastCloudSyncAtMillis)
+                put("bellPeriods", JSONArray().apply {
+                    snapshot.bellPeriods.forEach { b ->
+                        put(JSONObject().apply {
+                            put("id", b.id)
+                            put("periodNumber", b.periodNumber)
+                            put("label", b.label)
+                            put("startHm", b.startHm)
+                            put("endHm", b.endHm)
+                            put("type", b.type.name)
+                        })
+                    }
+                })
+                put("classesList", JSONArray().apply {
+                    snapshot.classesList.forEach { put(it) }
+                })
+                put("entries", JSONArray().apply {
+                    snapshot.entries.forEach { e ->
+                        put(JSONObject().apply {
+                            put("id", e.id)
+                            put("day", e.day.name)
+                            put("periodNumber", e.periodNumber)
+                            put("className", e.className)
+                            put("subject", e.subject)
+                            put("teacherName", e.teacherName)
+                            put("room", e.room)
+                            put("jpCount", e.jpCount)
+                            put("locked", e.locked)
+                        })
+                    }
+                })
+                put("teachingLoads", JSONArray().apply {
+                    snapshot.teachingLoads.forEach { l ->
+                        put(JSONObject().apply {
+                            put("id", l.id)
+                            put("teacherName", l.teacherName)
+                            put("subject", l.subject)
+                            put("className", l.className)
+                            put("totalJpPerWeek", l.totalJpPerWeek)
+                            put("blockSize", l.blockSize)
+                            put("preferredRoom", l.preferredRoom)
+                        })
+                    }
+                })
+                put("unavailabilities", JSONArray().apply {
+                    snapshot.unavailabilities.forEach { u ->
+                        put(JSONObject().apply {
+                            put("id", u.id)
+                            put("teacherName", u.teacherName)
+                            put("day", u.day.name)
+                            put("periodNumber", u.periodNumber)
+                        })
+                    }
+                })
+            }
+            return root.toString(2)
         }
-        fileFor(userId).writeText(root.toString(2), Charsets.UTF_8)
     }
 }

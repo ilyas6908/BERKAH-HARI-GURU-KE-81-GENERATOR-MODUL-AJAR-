@@ -130,6 +130,10 @@ class SchoolReminderReceiver : BroadcastReceiver() {
         val title = intent.getStringExtra(SchoolReminderHelper.EXTRA_TITLE) ?: "SIM Sekolah"
         val body = intent.getStringExtra(SchoolReminderHelper.EXTRA_BODY) ?: "Ada agenda sekolah yang perlu dicek."
         val id = intent.getIntExtra(SchoolReminderHelper.EXTRA_NOTIF_ID, 4001)
-        SchoolReminderHelper.showNotificationNow(context, title, body, id)
+        if (intent.getBooleanExtra("is_teaching_alarm", false)) {
+            WakaTeachingAlarmHelper.showAlarmNow(context, title, body, id)
+        } else {
+            SchoolReminderHelper.showNotificationNow(context, title, body, id)
+        }
     }
 }
