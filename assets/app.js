@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "2.11.0";
-  var APP_BUILD = 27;
+  var APP_VERSION = "2.12.0";
+  var APP_BUILD = 28;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -327,6 +327,11 @@
 
   [document.getElementById("openSchoolModalBtn"), document.getElementById("overflowSchoolBtn"), document.getElementById("brandSub"), document.getElementById("schoolStatCard")].filter(Boolean).forEach(function (el) {
     el.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); openSchoolModal(); });
+    if (el.id === "schoolStatCard") {
+      el.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openSchoolModal(); }
+      });
+    }
   });
   document.getElementById("schoolModalClose")?.addEventListener("click", closeSchoolModal);
   document.getElementById("schoolIdentityForm")?.addEventListener("submit", function (e) {
@@ -613,20 +618,31 @@
         '<div style="font-size:0.76rem;color:var(--text-muted);">' + S.esc(item.date + (item.note ? " • " + item.note : "")) + '</div></div>' +
         '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-ag-edit="1">Edit</button><button type="button" class="btn-danger btn-sm" data-ag-del="1">Hapus</button></div>';
       row.querySelector("[data-ag-edit]").addEventListener("click", function () {
-        editAgendaId = item.id;
-        selectedIso = item.date;
-        document.getElementById("agendaTitleInput").value = item.title || "";
-        document.getElementById("agendaNoteInput").value = item.note || "";
-        document.getElementById("agendaTypeSelect").value = item.type || "agenda";
-        var subBtn = document.querySelector("#agendaForm button[type=submit]");
-        if (subBtn) subBtn.textContent = "Simpan Perubahan Agenda";
-        renderCalendar(); renderAgendas();
+        SimUI.openEditModal({
+          title: "Edit Agenda / Pengumuman",
+          fields: [
+            { id: "date", label: "Tanggal", type: "date", value: item.date, required: true },
+            { id: "type", label: "Jenis", type: "select", value: item.type, options: [["agenda", "Agenda"], ["pengumuman", "Pengumuman"]] },
+            { id: "title", label: "Judul Agenda", value: item.title, required: true, full: true },
+            { id: "note", label: "Keterangan Singkat", type: "textarea", value: item.note || "", full: true }
+          ],
+          onSave: function (v) {
+            agendas = agendas.map(function (a) {
+              return a.id === item.id ? { id: a.id, date: v.date || item.date, type: v.type, title: v.title, note: v.note } : a;
+            });
+            selectedIso = v.date || selectedIso;
+            saveAgendas(); renderCalendar(); renderAgendas();
+            SimUI.toast("Agenda Diperbarui", v.title);
+          }
+        });
       });
       row.querySelector("[data-ag-del]").addEventListener("click", function () {
-        if (typeof confirm === "function" && !confirm("Hapus agenda ini?")) return;
-        agendas = agendas.filter(function (a) { return a.id !== item.id; });
-        if (editAgendaId === item.id) editAgendaId = null;
-        saveAgendas(); renderCalendar(); renderAgendas();
+        SimUI.confirm("Hapus Agenda?", "Hapus agenda \"" + item.title + "\" (" + item.date + ")?", function () {
+          agendas = agendas.filter(function (a) { return a.id !== item.id; });
+          if (editAgendaId === item.id) editAgendaId = null;
+          saveAgendas(); renderCalendar(); renderAgendas();
+          SimUI.toast("Agenda Dihapus", item.title);
+        });
       });
       list.appendChild(row);
     });
@@ -687,10 +703,140 @@
   document.getElementById("waCloseBtn")?.addEventListener("click", function () { waWidget?.classList.remove("is-open"); });
 
   // =========================================================================
-  // PWA INSTALL & UPDATE TOAST
+  // UNIVERSAL MODALS (EDIT + CONFIRM + TOAST) — ANTI-ALERT SANDBOX SAFE
+  // =========================================================================
+  var toastTimer = null;
+  var updateToast = document.getElementById("updateToast");
+  function showToast(badge, title, msg) {
+    if (!updateToast) return;
+    document.getElementById("updateToastBadge").textContent = badge || APP_SERIES;
+    document.getElementById("updateToastTitle").textContent = title || "Info";
+    document.getElementById("updateToastMsg").textContent = msg || "";
+    updateToast.classList.add("is-visible");
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { updateToast.classList.remove("is-visible"); }, 5000);
+  }
+
+  var crudBackdrop = document.getElementById("crudEditModalBackdrop");
+  var crudFieldsEl = document.getElementById("crudEditFields");
+  var crudErrorEl = document.getElementById("crudEditError");
+  var crudFormEl = document.getElementById("crudEditForm");
+  var crudSaveHandler = null;
+
+  function closeEditModal() {
+    if (crudBackdrop) crudBackdrop.classList.remove("is-open");
+    if (crudErrorEl) { crudErrorEl.style.display = "none"; crudErrorEl.textContent = ""; }
+    crudSaveHandler = null;
+  }
+
+  document.getElementById("crudEditModalClose")?.addEventListener("click", closeEditModal);
+  document.getElementById("crudEditCancelBtn")?.addEventListener("click", closeEditModal);
+  crudBackdrop?.addEventListener("click", function (e) { if (e.target === crudBackdrop) closeEditModal(); });
+  crudFormEl?.addEventListener("submit", function (e) {
+    e.preventDefault();
+    if (!crudSaveHandler) return;
+    var vals = {};
+    crudFieldsEl.querySelectorAll("[data-cf-id]").forEach(function (inp) {
+      var fid = inp.getAttribute("data-cf-id");
+      vals[fid] = inp.type === "checkbox" ? !!inp.checked : inp.value.trim();
+    });
+    function setErr(msg) {
+      if (crudErrorEl) { crudErrorEl.textContent = msg; crudErrorEl.style.display = "block"; }
+    }
+    var res = crudSaveHandler(vals, setErr);
+    if (res !== false) closeEditModal();
+  });
+
+  var confBackdrop = document.getElementById("confirmModalBackdrop");
+  var confCallback = null;
+  function closeConfirmModal() {
+    if (confBackdrop) confBackdrop.classList.remove("is-open");
+    confCallback = null;
+  }
+  document.getElementById("confirmModalClose")?.addEventListener("click", closeConfirmModal);
+  document.getElementById("confirmCancelBtn")?.addEventListener("click", closeConfirmModal);
+  confBackdrop?.addEventListener("click", function (e) { if (e.target === confBackdrop) closeConfirmModal(); });
+  document.getElementById("confirmOkBtn")?.addEventListener("click", function () {
+    var cb = confCallback;
+    closeConfirmModal();
+    if (typeof cb === "function") cb();
+  });
+
+  var SimUI = {
+    toast: function (title, msg, badge) {
+      showToast(badge || APP_SERIES, title, msg);
+    },
+    confirm: function (title, msg, onOk, okLabel) {
+      if (!confBackdrop) {
+        if (typeof confirm !== "function" || confirm(msg || title)) onOk();
+        return;
+      }
+      document.getElementById("confirmModalTitle").textContent = title || "Konfirmasi";
+      document.getElementById("confirmModalMsg").textContent = msg || "";
+      var okBtn = document.getElementById("confirmOkBtn");
+      if (okBtn) okBtn.textContent = okLabel || "Ya, Lanjutkan";
+      confCallback = onOk;
+      confBackdrop.classList.add("is-open");
+    },
+    openEditModal: function (opts) {
+      if (!crudBackdrop || !crudFieldsEl) return;
+      document.getElementById("crudEditModalTitle").textContent = (opts && opts.title) || "Edit Data";
+      if (crudErrorEl) { crudErrorEl.style.display = "none"; crudErrorEl.textContent = ""; }
+      var html = (opts.fields || []).map(function (f) {
+        var wrapCls = "school-form-field" + (f.full ? " full" : "");
+        var ctrl = "";
+        if (f.type === "select") {
+          ctrl = '<select class="select" data-cf-id="' + S.esc(f.id) + '">' +
+            (f.options || []).map(function (opt) {
+              var ov = Array.isArray(opt) ? opt[0] : opt;
+              var ol = Array.isArray(opt) ? opt[1] : opt;
+              return '<option value="' + S.esc(ov) + '" ' + (String(f.value) === String(ov) ? "selected" : "") + '>' + S.esc(ol) + '</option>';
+            }).join("") + '</select>';
+        } else if (f.type === "textarea") {
+          ctrl = '<textarea class="textarea" rows="3" data-cf-id="' + S.esc(f.id) + '" ' + (f.required ? "required" : "") + ' placeholder="' + S.esc(f.placeholder || "") + '">' + S.esc(f.value || "") + '</textarea>';
+        } else if (f.type === "checkbox") {
+          ctrl = '<label style="display:flex;align-items:center;gap:8px;font-size:0.84rem;padding:8px 0;cursor:pointer;"><input type="checkbox" data-cf-id="' + S.esc(f.id) + '" ' + (f.value ? "checked" : "") + ' /> <span>' + S.esc(f.checkLabel || f.label) + '</span></label>';
+        } else {
+          ctrl = '<input class="input" type="' + S.esc(f.type || "text") + '" data-cf-id="' + S.esc(f.id) + '" value="' + S.esc(f.value != null ? f.value : "") + '"' +
+            (f.required ? " required" : "") +
+            (f.min != null ? ' min="' + f.min + '"' : "") +
+            (f.max != null ? ' max="' + f.max + '"' : "") +
+            (f.placeholder ? ' placeholder="' + S.esc(f.placeholder) + '"' : "") + ' />';
+        }
+        return '<div class="' + wrapCls + '">' + (f.type === "checkbox" ? "" : '<label>' + S.esc(f.label) + '</label>') + ctrl + '</div>';
+      }).join("");
+      crudFieldsEl.innerHTML = html;
+      crudSaveHandler = opts.onSave || null;
+      crudBackdrop.classList.add("is-open");
+      var firstInp = crudFieldsEl.querySelector("input, select, textarea");
+      if (firstInp) setTimeout(function () { try { firstInp.focus(); } catch (e) {} }, 40);
+    }
+  };
+  global.SimUI = SimUI;
+
+  // =========================================================================
+  // PWA INSTALL, AUTO-UPDATE SW & VERSION TOAST
   // =========================================================================
   if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
-    window.addEventListener("load", function () { navigator.serviceWorker.register("sw.js").catch(function () {}); });
+    window.addEventListener("load", function () {
+      navigator.serviceWorker.register("sw.js").then(function (reg) {
+        if (reg && reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+        reg.addEventListener("updatefound", function () {
+          var nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener("statechange", function () {
+            if (nw.state === "installed" && navigator.serviceWorker.controller) {
+              nw.postMessage({ type: "SKIP_WAITING" });
+            }
+          });
+        });
+      }).catch(function () {});
+    });
+    navigator.serviceWorker.addEventListener("message", function (ev) {
+      if (ev.data && ev.data.type === "SW_UPDATED") {
+        showToast("v" + ev.data.version, "Pembaruan Siap", "Versi terbaru " + ev.data.version + " aktif.");
+      }
+    });
   }
   var deferredPrompt = null;
   window.addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); deferredPrompt = e; });
@@ -715,15 +861,6 @@
   document.getElementById("installModalClose")?.addEventListener("click", function () { installBackdrop?.classList.remove("is-open"); });
   document.getElementById("installModalDone")?.addEventListener("click", function () { installBackdrop?.classList.remove("is-open"); });
 
-  var updateToast = document.getElementById("updateToast");
-  function showToast(badge, title, msg) {
-    if (!updateToast) return;
-    document.getElementById("updateToastBadge").textContent = badge;
-    document.getElementById("updateToastTitle").textContent = title;
-    document.getElementById("updateToastMsg").textContent = msg;
-    updateToast.classList.add("is-visible");
-    setTimeout(function () { updateToast.classList.remove("is-visible"); }, 6000);
-  }
   document.getElementById("updateToastCloseBtn")?.addEventListener("click", function () { updateToast?.classList.remove("is-visible"); });
   document.getElementById("footerVersionLabel").textContent = APP_SERIES;
   document.getElementById("checkUpdateFooterBtn")?.addEventListener("click", function () {

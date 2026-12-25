@@ -79,8 +79,8 @@
 
   function defaultState() {
     return {
-      version: "2.11.0",
-      build: 27,
+      version: "2.12.0",
+      build: 28,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -156,9 +156,18 @@
         }
       });
     }
-    base.version = "2.11.0";
-    base.build = 27;
+    base.version = "2.12.0";
+    base.build = 28;
     if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
+    ["students", "staff", "documents", "attendance", "leaveRequests", "habits", "formativeSessions", "grades", "ljkSessions", "questions", "bkPoints", "anecdotes", "journals", "dispositions", "financeEntries", "sarpras", "wakaSchedule", "wakaLoads", "wakaUnavailabilities", "substitutes", "announcements"].forEach(function (colKey) {
+      if (!Array.isArray(base[colKey])) base[colKey] = [];
+      var seenIds = {};
+      base[colKey].forEach(function (item, idx) {
+        if (!item || typeof item !== "object") return;
+        if (!item.id || seenIds[item.id]) item.id = uid(colKey.slice(0, 3) + "_" + idx);
+        seenIds[item.id] = true;
+      });
+    });
     var legacySchool = safeParse(SCHOOL_KEY, null);
     if (legacySchool && typeof legacySchool === "object") {
       base.school.schoolName = legacySchool.schoolName || base.school.schoolName;
@@ -312,6 +321,211 @@
       }
     });
     syncStudentsToModules();
+  }
+
+  function updateStaffCascade(oldName, nextStaff) {
+    if (oldName && nextStaff && nextStaff.name && oldName !== nextStaff.name) {
+      var low = oldName.trim().toLowerCase();
+      state.wakaSchedule.forEach(function (w) { if (w.teacher && w.teacher.trim().toLowerCase() === low) w.teacher = nextStaff.name; });
+      state.wakaLoads.forEach(function (l) { if (l.teacher && l.teacher.trim().toLowerCase() === low) l.teacher = nextStaff.name; });
+      state.wakaUnavailabilities.forEach(function (u) { if (u.teacher && u.teacher.trim().toLowerCase() === low) u.teacher = nextStaff.name; });
+    }
+  }
+
+  function parseDelimitedText(text) {
+    var lines = String(text || "").split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+    if (!lines.length) return [];
+    var first = lines[0];
+    var sep = first.indexOf("\t") >= 0 ? "\t" : (first.indexOf(";") >= 0 ? ";" : ",");
+    return lines.map(function (ln) {
+      var out = [], cur = "", inQ = false;
+      for (var i = 0; i < ln.length; i++) {
+        var ch = ln[i];
+        if (ch === '"') {
+          if (inQ && ln[i + 1] === '"') { cur += '"'; i++; }
+          else inQ = !inQ;
+        } else if (ch === sep && !inQ) {
+          out.push(cur.trim()); cur = "";
+        } else {
+          cur += ch;
+        }
+      }
+      out.push(cur.trim());
+      return out;
+    });
+  }
+
+  function looksLikeClassCode(v) {
+    var s = String(v || "").trim();
+    if (!s || s.length > 16 || /^\d+$/.test(s)) return false;
+    if (/^KELAS\s+[0-9IVX]+/i.test(s)) return true;
+    if (/^(?:XII|XI|IX|VIII|VII|VI|IV|III|II)(?:[-\s.]+[A-Z0-9]+(?:\s+[A-Z0-9]+)?|[A-Z0-9])$/i.test(s)) return true;
+    if (/^(?:X|V|I)(?:[-\s.]+[A-Z0-9]+(?:\s+[A-Z0-9]+)?|\d+[A-Z]?)$/i.test(s)) return true;
+    return /^(?:1[0-2]|[1-9])(?:[-\s.]+[A-Z0-9]+(?:\s+[A-Z0-9]+)?|[A-Z][A-Z0-9-]{0,5})$/i.test(s);
+  }
+
+  function parseStudentRows(rows) {
+    if (!Array.isArray(rows) || !rows.length) return { students: [], skipped: 0 };
+    var first = rows[0].map(function (c) { return String(c || "").trim().toLowerCase(); });
+    var hasHeader = first.some(function (h) { return /nama|name|nis|nisn|kelas|rombel|kelamin|\bjk\b|no\b/.test(h); });
+    var idxMap = { nis: -1, nisn: -1, name: -1, gender: -1, className: -1, birthDate: -1, parentPhone: -1, status: -1 };
+    if (hasHeader) {
+      first.forEach(function (h, i) {
+        if (idxMap.nisn < 0 && /nisn/.test(h)) idxMap.nisn = i;
+        else if (idxMap.nis < 0 && /(\bnis\b|induk|nomor_induk)/.test(h)) idxMap.nis = i;
+        else if (idxMap.name < 0 && /(nama|name|peserta)/.test(h)) idxMap.name = i;
+        else if (idxMap.gender < 0 && /(kelamin|gender|\bl\/p\b|\blp\b|\bjk\b|^sex$)/.test(h)) idxMap.gender = i;
+        else if (idxMap.className < 0 && /(kelas|rombel|class)/.test(h)) idxMap.className = i;
+        else if (idxMap.birthDate < 0 && /(lahir|dob|ttl|birth)/.test(h)) idxMap.birthDate = i;
+        else if (idxMap.parentPhone < 0 && /(wa|hp|telp|phone|ortu|wali)/.test(h)) idxMap.parentPhone = i;
+        else if (idxMap.status < 0 && /status|ket/.test(h)) idxMap.status = i;
+      });
+    }
+    var students = [], skipped = 0;
+    for (var r = hasHeader ? 1 : 0; r < rows.length; r++) {
+      var raw = (rows[r] || []).map(function (c) { return String(c == null ? "" : c).replace(/^"|"$/g, "").trim(); });
+      if (!raw.length || raw.every(function (c) { return !c; })) continue;
+      var nis = "", nisn = "", name = "", gender = "L", className = "VII-A", birthDate = "", parentPhone = "", status = "Aktif";
+      if (hasHeader && idxMap.name >= 0) {
+        nis = idxMap.nis >= 0 ? (raw[idxMap.nis] || "") : "";
+        nisn = idxMap.nisn >= 0 ? (raw[idxMap.nisn] || "") : "";
+        name = raw[idxMap.name] || "";
+        var gRaw = idxMap.gender >= 0 ? (raw[idxMap.gender] || "L").toUpperCase() : "L";
+        gender = gRaw.indexOf("P") === 0 || gRaw.indexOf("W") === 0 ? "P" : "L";
+        className = idxMap.className >= 0 ? (raw[idxMap.className] || "VII-A") : "VII-A";
+        birthDate = idxMap.birthDate >= 0 ? (raw[idxMap.birthDate] || "") : "";
+        parentPhone = idxMap.parentPhone >= 0 ? (raw[idxMap.parentPhone] || "") : "";
+        status = idxMap.status >= 0 ? (raw[idxMap.status] || "Aktif") : "Aktif";
+      } else {
+        // Smart headerless detection (prevents NIS / Nama / Kelas shifting!)
+        var cols = raw.slice();
+        if (cols.length > 3 && /^\d{1,3}$/.test(cols[0]) && /^\d{4,}$/.test(cols[1])) cols.shift();
+        cols.forEach(function (val) {
+          if (!val) return;
+          if (/^(aktif|ppdb|pindah|lulus)/i.test(val)) { status = val; return; }
+          if (/^(l|p|laki.*|perempuan)$/i.test(val)) { gender = val.toUpperCase().indexOf("P") === 0 ? "P" : "L"; return; }
+          if (/^(\+?62|0)8\d{6,}$/.test(val.replace(/[\s-]/g, ""))) { parentPhone = val; return; }
+          if (/^\d{2,4}[-/]\d{1,2}[-/]\d{2,4}$/.test(val)) { birthDate = val; return; }
+          if (looksLikeClassCode(val) && className === "VII-A") { className = val; return; }
+          if (/^\d{10,}$/.test(val)) { if (!nisn) nisn = val; else if (!nis) nis = val; return; }
+          if (/^\d{3,9}$/.test(val)) { if (!nis) nis = val; else if (!nisn) nisn = val; return; }
+          if (/[a-zA-Z]{2,}/.test(val) && !name) { name = val; return; }
+        });
+        if (!name) name = cols.find(function (c) { return /[a-zA-Z]{2,}/.test(c); }) || cols[0] || "";
+        if (!nis) nis = String(Date.now() + r).slice(-6);
+      }
+      if (!name || !/[a-zA-Z]/.test(name)) { skipped++; continue; }
+      students.push({
+        id: uid("stu_" + r),
+        nis: nis || String(Date.now() + r).slice(-6),
+        nisn: /[a-zA-Z]{3,}/.test(nisn) ? "" : nisn,
+        name: name,
+        gender: gender === "P" ? "P" : "L",
+        className: className || "VII-A",
+        birthDate: birthDate,
+        parentPhone: parentPhone,
+        status: status || "Aktif"
+      });
+    }
+    return { students: students, skipped: skipped };
+  }
+
+  function parseStudentsCsv(text) {
+    return parseStudentRows(parseDelimitedText(text));
+  }
+
+  function sampleStudentCsvTemplate() {
+    return "NIS;NISN;Nama;LP;Kelas;TglLahir;WAOrtu;Status\n" +
+      "10007;0091200007;ANANDA LOVEY ANGGREINI;P;IX-D;15-08-2011;081234500007;Aktif\n" +
+      "10008;0091200008;BAGAS PRATAMA;L;VII-A;21-03-2013;081234500008;Aktif\n";
+  }
+
+  function isMalformedStudent(stu) {
+    if (!stu) return false;
+    var nisnHasWords = stu.nisn && /[a-zA-Z]{3,}/.test(stu.nisn);
+    var nameIsClass = looksLikeClassCode(stu.name);
+    var badGender = stu.gender && stu.gender !== "L" && stu.gender !== "P";
+    return Boolean(nisnHasWords || nameIsClass || badGender);
+  }
+
+  function countMalformedStudents() {
+    return (state.students || []).filter(isMalformedStudent).length;
+  }
+
+  function fixMalformedStudentsCascade() {
+    var fixed = 0;
+    state.students.forEach(function (stu) {
+      if (!isMalformedStudent(stu)) return;
+      var changed = false;
+      if (stu.nisn && /[a-zA-Z]{3,}/.test(stu.nisn) && looksLikeClassCode(stu.name)) {
+        var realName = stu.nisn.trim();
+        var realCls = stu.name.trim();
+        stu.name = realName;
+        stu.className = realCls;
+        stu.nisn = "";
+        changed = true;
+      } else if (stu.nisn && /[a-zA-Z]{3,}/.test(stu.nisn) && (!stu.name || stu.name === stu.nis)) {
+        stu.name = stu.nisn.trim();
+        stu.nisn = "";
+        changed = true;
+      }
+      if (stu.gender && stu.gender !== "L" && stu.gender !== "P") {
+        var g = String(stu.gender).trim().toUpperCase();
+        stu.gender = g.indexOf("P") === 0 ? "P" : "L";
+        changed = true;
+      }
+      if (changed) {
+        updateStudentCascade(stu.id, stu);
+        fixed++;
+      }
+    });
+    return fixed;
+  }
+
+  function parseStaffRows(rows) {
+    if (!Array.isArray(rows) || !rows.length) return { staff: [], skipped: 0 };
+    var first = rows[0].map(function (c) { return String(c || "").trim().toLowerCase(); });
+    var hasHeader = first.some(function (h) { return /nama|name|nip|nuptk|peran|jabatan|role|mapel|wali/.test(h); });
+    var m = { name: 0, nip: 1, role: 2, subject: 3, classWali: 4, phone: 5 };
+    if (hasHeader) {
+      var found = { name: -1, nip: -1, role: -1, subject: -1, classWali: -1, phone: -1 };
+      first.forEach(function (h, i) {
+        if (found.name < 0 && /(nama|name)/.test(h)) found.name = i;
+        else if (found.nip < 0 && /(nip|nuptk|nik)/.test(h)) found.nip = i;
+        else if (found.role < 0 && /(peran|jabatan|role|tugas)/.test(h)) found.role = i;
+        else if (found.subject < 0 && /(mapel|unit|bidang)/.test(h)) found.subject = i;
+        else if (found.classWali < 0 && /(wali|kelas)/.test(h)) found.classWali = i;
+        else if (found.phone < 0 && /(wa|hp|telp|phone)/.test(h)) found.phone = i;
+      });
+      if (found.name >= 0) m = found;
+    }
+    var list = [], skipped = 0;
+    for (var r = hasHeader ? 1 : 0; r < rows.length; r++) {
+      var row = rows[r] || [];
+      var g = function (idx) { return idx >= 0 && row[idx] != null ? String(row[idx]).replace(/^"|"$/g, "").trim() : ""; };
+      var nm = g(m.name);
+      if (!nm || !/[a-zA-Z]/.test(nm)) { skipped++; continue; }
+      list.push({
+        id: uid("gtk_" + r),
+        name: nm,
+        nip: g(m.nip),
+        role: g(m.role) || "Guru Mapel",
+        subject: g(m.subject),
+        classWali: g(m.classWali) || "-",
+        phone: g(m.phone)
+      });
+    }
+    return { staff: list, skipped: skipped };
+  }
+
+  function parseStaffCsv(text) {
+    return parseStaffRows(parseDelimitedText(text));
+  }
+
+  function sampleStaffCsvTemplate() {
+    return "Nama;NIP;Peran;Mapel;WaliKelas;WA\n" +
+      "Ilyas, S.Pd.;196908052007011026;Guru Mapel;IPA;VII-A;08315882350\n" +
+      "Hendra Wijaya, S.E.;198807192015021002;TAS / Tendik;Tata Usaha;-;081300000004\n";
   }
 
   // =========================================================================
@@ -1411,6 +1625,15 @@
     computeWeightedFinal: computeWeightedFinal,
     syncStudentsToModules: syncStudentsToModules,
     updateStudentCascade: updateStudentCascade,
+    updateStaffCascade: updateStaffCascade,
+    parseStudentRows: parseStudentRows,
+    parseStudentsCsv: parseStudentsCsv,
+    sampleStudentCsvTemplate: sampleStudentCsvTemplate,
+    countMalformedStudents: countMalformedStudents,
+    fixMalformedStudentsCascade: fixMalformedStudentsCascade,
+    parseStaffRows: parseStaffRows,
+    parseStaffCsv: parseStaffCsv,
+    sampleStaffCsvTemplate: sampleStaffCsvTemplate,
     activeWakaDays: activeWakaDays,
     bellSlotsForPreset: bellSlotsForPreset,
     bellSlotsForDay: bellSlotsForDay,

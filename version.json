@@ -1,9 +1,15 @@
 {
-  "version": "2.11.0",
-  "build": 27,
+  "version": "2.12.0",
+  "build": 28,
   "releasedAt": "2026-12-25",
-  "notes": "SIM Sekolah v2.11.0: Aksi Edit & Hapus penuh di seluruh tabel Siswa, GTK/TU, Surat, Kas BOS, Sarpras, BK, Jurnal, Bank Soal, Nilai, LJK, Pengumuman & Agenda + Waka Akademik Pro Web (Auto-Solver 1-Klik, Preset Bel Sen-Kam/Jumat/Sabtu/Ramadan, Ekspor Excel .xlsx 4-Sheet, SK JTM PDF QR, Validasi JTM 24-40 JP, Impor aSc & Guru Pengganti WA).",
+  "notes": "SIM Sekolah v2.12.0: Perbaikan total tombol Edit & Hapus berbasis Modal Dialog Instan + Toast + Konfirmasi Aman (bebas popup blocker/scroll lost) pada Data Siswa (dengan smart CSV/.xlsx parser & 1-klik Perbaiki Kolom CSV), GTK, Surat TU, Kas BOS, Sarpras, Jadwal Waka, Beban Solver, Pengganti, Bank Soal, BK, Jurnal, LJK, Nilai Harian, Pengumuman & Agenda + Service Worker Network-First.",
   "history": [
+    {
+      "version": "2.12.0",
+      "build": 28,
+      "date": "2026-12-25",
+      "notes": "Perbaikan UX CRUD Web menyeluruh: seluruh tombol Edit membuka Modal Editor mengambang + cascade sync lintas modul, seluruh tombol Hapus memakai modal konfirmasi kustom & toast notifikasi, Impor CSV/.xlsx Siswa cerdas anti-geser kolom + fitur 1-klik Perbaiki Baris CSV Salah Kolom + Search & Filter Kelas + Impor CSV/.xlsx GTK, serta pembaruan Service Worker Network-First."
+    },
     {
       "version": "2.11.0",
       "build": 27,

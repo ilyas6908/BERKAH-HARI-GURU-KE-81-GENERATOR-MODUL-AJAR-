@@ -3,6 +3,13 @@
 
   function getStore() { return global.SimStore; }
   function ico(n, s) { return global.SimIcons ? global.SimIcons.get(n, s || 16) : ""; }
+  function ui() {
+    return global.SimUI || {
+      toast: function (t, m) { if (typeof alert === "function") alert(t + (m ? "\n" + m : "")); },
+      confirm: function (t, m, cb) { if (typeof confirm !== "function" || confirm(m || t)) cb(); },
+      openEditModal: null
+    };
+  }
 
   var SEVEN_HABITS = [
     "Bangun Pagi",
@@ -239,14 +246,47 @@
     });
 
     root.querySelectorAll("[data-edit-bk]").forEach(function (b) {
-      b.addEventListener("click", function () { ctx.editBkId = b.getAttribute("data-edit-bk"); ctx.render(); });
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-edit-bk");
+        var p = st.bkPoints.find(function (x) { return x.id === id; });
+        var u = ui();
+        if (p && typeof u.openEditModal === "function") {
+          u.openEditModal({
+            title: "Edit E-Poin BK — " + p.studentName,
+            fields: [
+              { id: "type", label: "Jenis Poin", type: "select", value: p.type, options: [["PRESTASI", "Prestasi (+)"], ["PELANGGARAN", "Pelanggaran (-)"]] },
+              { id: "points", label: "Jumlah Poin", type: "number", min: 1, max: 100, value: p.points },
+              { id: "category", label: "Kategori", value: p.category, full: true },
+              { id: "desc", label: "Keterangan", value: p.desc, required: true, full: true }
+            ],
+            onSave: function (vals, setErr) {
+              if (!vals.desc) { setErr("Keterangan poin BK wajib diisi."); return false; }
+              S.mutate(function (s) {
+                var target = s.bkPoints.find(function (x) { return x.id === id; });
+                if (!target) return;
+                target.type = vals.type === "PELANGGARAN" ? "PELANGGARAN" : "PRESTASI";
+                target.points = Math.max(1, Number(vals.points) || 10);
+                target.category = vals.category || "Kedisiplinan / Akademik";
+                target.desc = vals.desc;
+              }, "Edit E-Poin BK", p.studentName);
+              u.toast("Poin BK Diperbarui", p.studentName + " (" + (vals.type === "PELANGGARAN" ? "-" : "+") + vals.points + ")", "TERSIMPAN");
+            }
+          });
+        } else {
+          ctx.editBkId = id;
+          ctx.render();
+        }
+      });
     });
 
     root.querySelectorAll("[data-del-bk]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-bk");
-        if (typeof confirm === "function" && !confirm("Hapus catatan poin BK ini?")) return;
-        S.mutate(function (s) { s.bkPoints = s.bkPoints.filter(function (x) { return x.id !== id; }); if (ctx.editBkId === id) ctx.editBkId = null; }, "Hapus Poin BK", id);
+        var p = st.bkPoints.find(function (x) { return x.id === id; });
+        ui().confirm("Hapus Catatan E-Poin BK", "Hapus catatan poin BK milik \"" + (p ? p.studentName : id) + "\"?", function () {
+          S.mutate(function (s) { s.bkPoints = s.bkPoints.filter(function (x) { return x.id !== id; }); if (ctx.editBkId === id) ctx.editBkId = null; }, "Hapus Poin BK", id);
+          ui().toast("Poin BK Dihapus", p ? p.studentName : id, "HAPUS");
+        }, "Hapus");
       });
     });
 
@@ -282,14 +322,49 @@
     });
 
     root.querySelectorAll("[data-edit-jrn]").forEach(function (b) {
-      b.addEventListener("click", function () { ctx.editJrnId = b.getAttribute("data-edit-jrn"); ctx.render(); });
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-edit-jrn");
+        var j = st.journals.find(function (x) { return x.id === id; });
+        var u = ui();
+        if (j && typeof u.openEditModal === "function") {
+          u.openEditModal({
+            title: "Edit Jurnal Mengajar — " + j.date,
+            fields: [
+              { id: "date", label: "Tanggal", type: "date", value: j.date },
+              { id: "className", label: "Kelas & Jam Ke-", value: j.className, required: true },
+              { id: "subject", label: "Mata Pelajaran", value: j.subject, required: true, full: true },
+              { id: "topic", label: "Materi & TP yang Diajarkan", value: j.topic, required: true, full: true },
+              { id: "note", label: "Catatan Kendala & Refleksi", type: "textarea", value: j.note || "", full: true }
+            ],
+            onSave: function (vals, setErr) {
+              if (!vals.topic || !vals.className) { setErr("Kelas dan Materi wajib diisi."); return false; }
+              S.mutate(function (s) {
+                var target = s.journals.find(function (x) { return x.id === id; });
+                if (!target) return;
+                target.date = vals.date || target.date;
+                target.className = vals.className;
+                target.subject = vals.subject || target.subject;
+                target.topic = vals.topic;
+                target.note = vals.note || "";
+              }, "Edit Jurnal Mengajar", vals.topic);
+              u.toast("Jurnal Mengajar Diperbarui", vals.className + " • " + vals.topic, "TERSIMPAN");
+            }
+          });
+        } else {
+          ctx.editJrnId = id;
+          ctx.render();
+        }
+      });
     });
 
     root.querySelectorAll("[data-del-jrn]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-jrn");
-        if (typeof confirm === "function" && !confirm("Hapus catatan jurnal mengajar ini?")) return;
-        S.mutate(function (s) { s.journals = s.journals.filter(function (x) { return x.id !== id; }); if (ctx.editJrnId === id) ctx.editJrnId = null; });
+        var j = st.journals.find(function (x) { return x.id === id; });
+        ui().confirm("Hapus Jurnal Mengajar", "Hapus catatan jurnal \"" + (j ? j.topic : id) + "\"?", function () {
+          S.mutate(function (s) { s.journals = s.journals.filter(function (x) { return x.id !== id; }); if (ctx.editJrnId === id) ctx.editJrnId = null; }, "Hapus Jurnal Mengajar", id);
+          ui().toast("Jurnal Dihapus", j ? j.topic : id, "HAPUS");
+        }, "Hapus");
       });
     });
 
@@ -583,7 +658,7 @@
           mode: root.querySelector("#wbRamadan").checked ? "Mode Ramadan" : "Normal"
         };
       }, "Simpan Preset Bel Per Hari");
-      alert("Preset Bel Senin–Kamis, Jumat, Sabtu" + (root.querySelector("#wbRamadan").checked ? " & Mode Ramadan" : "") + " disimpan!");
+      ui().toast("Preset Bel Disimpan", "Struktur waktu Senin–Kamis, Jumat, Sabtu" + (root.querySelector("#wbRamadan").checked ? " & Mode Ramadan" : "") + " aktif.", "BEL PER HARI");
     });
 
     var btnCancelWk = root.querySelector("#btnCancelEditWk");
@@ -606,7 +681,7 @@
       };
       var clashes = S.conflictsForCandidate(item, st.wakaSchedule);
       if (clashes.length) {
-        alert("BENTROK 3-ARAH TERDETEKSI:\n" + clashes.join("\n") + "\nSilakan pilih hari/JP/ruang lain.");
+        ui().toast("Bentrok 3-Arah Terdeteksi", clashes.join(" | "), "BENTROK");
         return;
       }
       ctx.editWakaId = null;
@@ -617,10 +692,62 @@
           s.wakaBell.classesList.push(item.className);
         }
       }, editId ? "Edit Jadwal Waka" : "Tambah Jadwal Waka", item.day + " JP " + item.period + " - " + item.teacher);
+      ui().toast("Slot Jadwal Disimpan", item.day + " JP " + item.period + " (" + item.className + " • " + item.subject + ")", "JADWAL");
     });
 
     root.querySelectorAll("[data-edit-wk]").forEach(function (b) {
-      b.addEventListener("click", function () { ctx.editWakaId = b.getAttribute("data-edit-wk"); ctx.render(); });
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-edit-wk");
+        var w = st.wakaSchedule.find(function (x) { return x.id === id; });
+        var u = ui();
+        if (w && typeof u.openEditModal === "function") {
+          u.openEditModal({
+            title: "Edit Slot Jadwal — " + w.day + " JP " + w.period,
+            fields: [
+              { id: "day", label: "Hari", type: "select", value: w.day, options: ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"] },
+              { id: "period", label: "JP Ke-", type: "number", min: 1, max: 12, value: w.period },
+              { id: "jp", label: "Jumlah JP", type: "number", min: 1, max: 6, value: w.jp || 1 },
+              { id: "room", label: "Ruang / Lab", value: w.room || "" },
+              { id: "teacher", label: "Guru Pengajar", value: w.teacher, required: true, full: true },
+              { id: "subject", label: "Mata Pelajaran", value: w.subject, required: true },
+              { id: "className", label: "Kelas / Rombel", value: w.className, required: true },
+              { id: "locked", label: "Kunci Slot Auto-Solver", type: "checkbox", value: !!w.locked, checkLabel: "Kunci slot ini agar tidak dipindah oleh Auto-Solver", full: true }
+            ],
+            onSave: function (vals, setErr) {
+              if (!vals.teacher || !vals.subject || !vals.className) {
+                setErr("Guru, Mata Pelajaran, dan Kelas wajib diisi.");
+                return false;
+              }
+              var cand = {
+                id: w.id,
+                day: vals.day || w.day,
+                period: Math.min(12, Math.max(1, Number(vals.period) || 1)),
+                jp: Math.min(6, Math.max(1, Number(vals.jp) || 1)),
+                teacher: vals.teacher,
+                subject: vals.subject,
+                className: vals.className,
+                room: vals.room || "",
+                locked: !!vals.locked
+              };
+              var clashes = S.conflictsForCandidate(cand, S.getState().wakaSchedule);
+              if (clashes.length) {
+                setErr("BENTROK 3-ARAH: " + clashes.join("; "));
+                return false;
+              }
+              S.mutate(function (s) {
+                s.wakaSchedule = s.wakaSchedule.map(function (x) { return x.id === w.id ? cand : x; });
+                if (s.wakaBell && Array.isArray(s.wakaBell.classesList) && s.wakaBell.classesList.indexOf(cand.className) < 0) {
+                  s.wakaBell.classesList.push(cand.className);
+                }
+              }, "Edit Jadwal Waka", cand.day + " JP " + cand.period + " - " + cand.teacher);
+              u.toast("Jadwal Diperbarui", cand.day + " JP " + cand.period + " • " + cand.className + " (" + cand.subject + ")", "TERSIMPAN");
+            }
+          });
+        } else {
+          ctx.editWakaId = id;
+          ctx.render();
+        }
+      });
     });
     root.querySelectorAll("[data-lock-wk]").forEach(function (b) {
       b.addEventListener("click", function () {
@@ -634,8 +761,11 @@
     root.querySelectorAll("[data-del-wk]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-wk");
-        if (typeof confirm === "function" && !confirm("Hapus slot jadwal ini?")) return;
-        S.mutate(function (s) { s.wakaSchedule = s.wakaSchedule.filter(function (x) { return x.id !== id; }); if (ctx.editWakaId === id) ctx.editWakaId = null; }, "Hapus Slot Jadwal", id);
+        var w = st.wakaSchedule.find(function (x) { return x.id === id; });
+        ui().confirm("Hapus Slot Jadwal", "Hapus slot " + (w ? (w.day + " JP " + w.period + " (" + w.subject + " • " + w.className + ")") : id) + "?", function () {
+          S.mutate(function (s) { s.wakaSchedule = s.wakaSchedule.filter(function (x) { return x.id !== id; }); if (ctx.editWakaId === id) ctx.editWakaId = null; }, "Hapus Slot Jadwal", id);
+          ui().toast("Slot Jadwal Dihapus", w ? (w.day + " JP " + w.period) : id, "HAPUS");
+        }, "Hapus");
       });
     });
 
@@ -649,6 +779,7 @@
     var btnTpl = root.querySelector("#btnDlWkTpl");
     if (btnTpl) btnTpl.addEventListener("click", function () {
       S.downloadBlob("Template_Jadwal_aSc_SIM_Sekolah.csv", S.sampleWakaCsvTemplate(), "text/csv;charset=utf-8");
+      ui().toast("Template Diunduh", "Template_Jadwal_aSc_SIM_Sekolah.csv siap diisi atau diimpor ulang.", "CSV");
     });
 
     var impInp = root.querySelector("#wkImportFile");
@@ -662,7 +793,7 @@
           var res = isXlsx
             ? S.parseWakaScheduleRows(await S.readXlsxRowsFromArrayBuffer(r.result))
             : S.parseWakaScheduleCsv(String(r.result || ""));
-          if (!res.entries.length) { alert("Tidak ada baris jadwal yang terbaca. Pastikan kolom Hari, Jam, Kelas, Mapel, Guru sesuai."); return; }
+          if (!res.entries.length) { ui().toast("Impor Jadwal Kosong", "Tidak ada baris jadwal yang terbaca. Pastikan kolom Hari, Jam, Kelas, Mapel, Guru sesuai.", "INFO"); return; }
           S.mutate(function (s) {
             s.wakaSchedule = s.wakaSchedule.concat(res.entries);
             res.entries.forEach(function (it) {
@@ -671,8 +802,8 @@
               }
             });
           }, "Impor Jadwal aSc/CSV", res.entries.length + " sesi diimpor (dilewati: " + res.skipped + ")");
-          alert("Berhasil impor " + res.entries.length + " sesi jadwal! Dilewati: " + res.skipped);
-        } catch (err) { alert("Gagal impor jadwal: " + err.message); }
+          ui().toast("Impor Jadwal Berhasil", res.entries.length + " sesi jadwal masuk" + (res.skipped ? " (" + res.skipped + " dilewati)" : "") + ".", "IMPOR");
+        } catch (err) { ui().toast("Gagal Impor Jadwal", err.message, "ERROR"); }
       };
       if (isXlsx) r.readAsArrayBuffer(f); else r.readAsText(f);
     });
@@ -703,18 +834,55 @@
     });
 
     root.querySelectorAll("[data-edit-load]").forEach(function (b) {
-      b.addEventListener("click", function () { ctx.editLoadId = b.getAttribute("data-edit-load"); ctx.render(); });
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-edit-load");
+        var ld = (st.wakaLoads || []).find(function (x) { return x.id === id; });
+        var u = ui();
+        if (ld && typeof u.openEditModal === "function") {
+          u.openEditModal({
+            title: "Edit Beban Ajar — " + ld.teacher,
+            fields: [
+              { id: "teacher", label: "Nama Guru", value: ld.teacher, required: true },
+              { id: "subject", label: "Mata Pelajaran", value: ld.subject, required: true },
+              { id: "className", label: "Kelas / Rombel", value: ld.className, required: true },
+              { id: "room", label: "Ruang / Lab", value: ld.room || "" },
+              { id: "totalJp", label: "Total JP / Minggu", type: "number", min: 1, max: 20, value: ld.totalJp || 4 },
+              { id: "blockSize", label: "Ukuran Blok JP", type: "select", value: String(ld.blockSize || 2), options: [["1", "1 JP"], ["2", "2 JP"], ["3", "3 JP"], ["4", "4 JP"]] }
+            ],
+            onSave: function (vals, setErr) {
+              if (!vals.teacher || !vals.subject || !vals.className) { setErr("Guru, Mapel, dan Kelas wajib diisi."); return false; }
+              S.mutate(function (s) {
+                s.wakaLoads = (s.wakaLoads || []).map(function (x) {
+                  return x.id === id ? {
+                    id: id, teacher: vals.teacher, subject: vals.subject, className: vals.className,
+                    room: vals.room || "", totalJp: Math.min(20, Math.max(1, Number(vals.totalJp) || 2)),
+                    blockSize: Math.min(4, Math.max(1, Number(vals.blockSize) || 2))
+                  } : x;
+                });
+              }, "Edit Beban Ajar", vals.teacher);
+              u.toast("Beban Ajar Diperbarui", vals.teacher + " • " + vals.subject + " (" + vals.totalJp + " JP)", "TERSIMPAN");
+            }
+          });
+        } else {
+          ctx.editLoadId = id;
+          ctx.render();
+        }
+      });
     });
     root.querySelectorAll("[data-del-load]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-load");
-        S.mutate(function (s) { s.wakaLoads = (s.wakaLoads || []).filter(function (x) { return x.id !== id; }); if (ctx.editLoadId === id) ctx.editLoadId = null; });
+        var ld = (st.wakaLoads || []).find(function (x) { return x.id === id; });
+        ui().confirm("Hapus Beban Mengajar", "Hapus beban ajar \"" + (ld ? ld.teacher + " — " + ld.subject + " (" + ld.className + ")" : id) + "\"?", function () {
+          S.mutate(function (s) { s.wakaLoads = (s.wakaLoads || []).filter(function (x) { return x.id !== id; }); if (ctx.editLoadId === id) ctx.editLoadId = null; });
+          ui().toast("Beban Dihapus", ld ? ld.teacher : id, "HAPUS");
+        }, "Hapus");
       });
     });
 
     var btnPullLoads = root.querySelector("#btnPullLoads");
     if (btnPullLoads) btnPullLoads.addEventListener("click", function () {
-      if (!st.wakaSchedule.length) { alert("Belum ada jadwal untuk ditarik."); return; }
+      if (!st.wakaSchedule.length) { ui().toast("Jadwal Kosong", "Belum ada jadwal untuk ditarik menjadi daftar beban.", "INFO"); return; }
       var grp = {};
       st.wakaSchedule.forEach(function (w) {
         var k = w.teacher.toLowerCase() + "|" + w.subject.toLowerCase() + "|" + w.className.toLowerCase();
@@ -723,6 +891,7 @@
       });
       var list = Object.keys(grp).map(function (k) { return grp[k]; });
       S.mutate(function (s) { s.wakaLoads = list; }, "Tarik Beban dari Jadwal", list.length + " paket");
+      ui().toast("Beban Ajar Ditarik", list.length + " paket beban berhasil ditarik dari jadwal eksisting.", "SINKRON");
     });
 
     var uaForm = root.querySelector("#uaForm");
@@ -738,14 +907,16 @@
     root.querySelectorAll("[data-del-ua]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-ua");
-        S.mutate(function (s) { s.wakaUnavailabilities = (s.wakaUnavailabilities || []).filter(function (x) { return x.id !== id; }); });
+        ui().confirm("Hapus Batasan Guru", "Hapus aturan jam tidak tersedia ini?", function () {
+          S.mutate(function (s) { s.wakaUnavailabilities = (s.wakaUnavailabilities || []).filter(function (x) { return x.id !== id; }); });
+        }, "Hapus");
       });
     });
 
     var btnRunSolver = root.querySelector("#btnRunAutoSolver");
     if (btnRunSolver) btnRunSolver.addEventListener("click", function () {
       var loads = st.wakaLoads || [];
-      if (!loads.length) { alert("Tambahkan beban mengajar terlebih dahulu."); return; }
+      if (!loads.length) { ui().toast("Daftar Beban Kosong", "Tambahkan beban mengajar atau klik Tarik Beban dari Jadwal terlebih dahulu.", "INFO"); return; }
       var keepLocked = !!root.querySelector("#chkKeepLocked").checked;
       var res = S.solveWakaTimetable(loads, keepLocked);
       ctx.solverReport = { summary: res.placedBlocks + "/" + res.totalBlocks + " blok berhasil disusun (0 bentrok).", unplaced: res.unplacedLoads };
@@ -755,6 +926,7 @@
           if (s.wakaBell && Array.isArray(s.wakaBell.classesList) && s.wakaBell.classesList.indexOf(it.className) < 0) s.wakaBell.classesList.push(it.className);
         });
       }, "Jalankan Auto-Solver", ctx.solverReport.summary);
+      ui().toast("Auto-Solver Selesai", ctx.solverReport.summary, "AUTO-SOLVER");
     });
 
     // Subtab Validasi JTM & Guru Pengganti
@@ -821,13 +993,47 @@
       }, "Edit Catatan Pengganti", id);
     });
     root.querySelectorAll("[data-edit-sub]").forEach(function (b) {
-      b.addEventListener("click", function () { ctx.editSubId = b.getAttribute("data-edit-sub"); ctx.render(); });
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-edit-sub");
+        var sb = (st.substitutes || []).find(function (x) { return x.id === id; });
+        var u = ui();
+        if (sb && typeof u.openEditModal === "function") {
+          u.openEditModal({
+            title: "Edit Penugasan Guru Pengganti — " + sb.absentTeacher,
+            fields: [
+              { id: "substituteTeacher", label: "Nama Guru Pengganti", value: sb.substituteTeacher, required: true, full: true },
+              { id: "reason", label: "Alasan Izin / Cuti", value: sb.reason || "", full: true },
+              { id: "subject", label: "Mata Pelajaran", value: sb.subject },
+              { id: "className", label: "Kelas", value: sb.className }
+            ],
+            onSave: function (vals, setErr) {
+              if (!vals.substituteTeacher) { setErr("Nama guru pengganti wajib diisi."); return false; }
+              S.mutate(function (s) {
+                s.substitutes = (s.substitutes || []).map(function (x) {
+                  return x.id === id ? Object.assign({}, x, {
+                    substituteTeacher: vals.substituteTeacher,
+                    reason: vals.reason || "",
+                    subject: vals.subject || x.subject,
+                    className: vals.className || x.className
+                  }) : x;
+                });
+              }, "Edit Catatan Pengganti", vals.substituteTeacher);
+              u.toast("Penugasan Pengganti Diperbarui", sb.absentTeacher + " -> " + vals.substituteTeacher, "TERSIMPAN");
+            }
+          });
+        } else {
+          ctx.editSubId = id;
+          ctx.render();
+        }
+      });
     });
     root.querySelectorAll("[data-del-sub]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-sub");
-        if (typeof confirm === "function" && !confirm("Hapus catatan guru pengganti ini?")) return;
-        S.mutate(function (s) { s.substitutes = (s.substitutes || []).filter(function (x) { return x.id !== id; }); });
+        ui().confirm("Hapus Guru Pengganti", "Hapus catatan penugasan guru pengganti ini?", function () {
+          S.mutate(function (s) { s.substitutes = (s.substitutes || []).filter(function (x) { return x.id !== id; }); });
+          ui().toast("Catatan Pengganti Dihapus", "Data penugasan dihapus.", "HAPUS");
+        }, "Hapus");
       });
     });
 
@@ -894,6 +1100,7 @@
         '<button type="button" class="btn-outline btn-sm" data-tpl-surat="SK Tugas Kepanitiaan">Cetak SK Tugas PDF</button>' +
         '<button type="button" class="btn-outline btn-sm" data-tpl-surat="Surat Izin Kegiatan Siswa">Surat Izin Kegiatan PDF</button>' +
         '<button type="button" class="btn-outline btn-sm" data-tpl-surat="Surat Keterangan Siswa Aktif">Ket. Aktif PDF</button>' +
+        '<button type="button" class="btn-outline btn-sm" data-tpl-surat="Surat Tugas Dinas Guru">Surat Tugas Dinas PDF</button>' +
         '</div></div>' +
         '<form id="dispForm" class="panel-card ' + (editDisp ? "edit-form-active" : "") + '">' +
         (editDisp ? '<div class="edit-banner"><span>Mengedit Surat: ' + S.esc(editDisp.mailNumber) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditDisp">Batal</button></div>' : "") +
@@ -933,6 +1140,7 @@
         '</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
         '<button type="submit" class="btn-primary btn-sm">' + ico(editFin ? "checkCircle" : "plus", 14) + (editFin ? " Simpan Perubahan Transaksi" : " Simpan Transaksi") + '</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintBku">' + ico("printer", 14) + ' Cetak Laporan BKU PDF</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnExportBkuCsv">Ekspor CSV BKU</button>' +
         '</div></form>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Uraian &amp; Pihak</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>' +
         st.financeEntries.map(function (f) {
@@ -977,6 +1185,9 @@
         '<input id="gPhone" class="input" value="' + S.esc(editGtk ? editGtk.phone : "") + '" placeholder="No. WhatsApp" />' +
         '</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
         '<button type="submit" class="btn-primary btn-sm">' + ico(editGtk ? "checkCircle" : "plus", 14) + (editGtk ? " Simpan Perubahan GTK" : " Simpan GTK") + '</button>' +
+        '<select id="gtkImportMode" class="select" style="width:155px;" title="Mode impor GTK"><option value="append">Impor: Tambah Baru</option><option value="replace">Impor: Ganti Semua</option></select>' +
+        '<label class="btn-outline btn-sm" style="cursor:pointer;">' + ico("upload", 14) + ' Impor GTK CSV/XLSX<input type="file" id="gtkCsvInput" accept=".csv,.tsv,.txt,.xlsx" style="display:none;" /></label>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnDlGtkTpl">Template CSV</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnExportGtkCsv">Ekspor CSV GTK</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintGtkCards">' + ico("idCard", 14) + ' Cetak Kartu Pegawai QR PDF</button>' +
         '</div></form>' +
@@ -1005,20 +1216,92 @@
     if (gtkForm) gtkForm.addEventListener("submit", function (e) {
       e.preventDefault();
       var gId = ctx.editGtkId;
+      var oldRec = gId ? st.staff.find(function (x) { return x.id === gId; }) : null;
       ctx.editGtkId = null;
+      var rec = {
+        id: gId || S.uid("gtk"), name: root.querySelector("#gName").value.trim(), nip: root.querySelector("#gNip").value.trim(),
+        role: root.querySelector("#gRole").value, subject: root.querySelector("#gSubj").value.trim(),
+        classWali: root.querySelector("#gWali").value.trim(), phone: root.querySelector("#gPhone").value.trim()
+      };
       S.mutate(function (s) {
-        var rec = {
-          id: gId || S.uid("gtk"), name: root.querySelector("#gName").value.trim(), nip: root.querySelector("#gNip").value.trim(),
-          role: root.querySelector("#gRole").value, subject: root.querySelector("#gSubj").value.trim(),
-          classWali: root.querySelector("#gWali").value.trim(), phone: root.querySelector("#gPhone").value.trim()
-        };
-        if (gId) s.staff = s.staff.map(function (x) { return x.id === gId ? rec : x; });
-        else s.staff.push(rec);
-      }, gId ? "Edit Data GTK" : "Tambah Data GTK");
+        if (gId) {
+          s.staff = s.staff.map(function (x) { return x.id === gId ? rec : x; });
+          if (oldRec && typeof S.updateStaffCascade === "function") S.updateStaffCascade(oldRec.name, rec);
+        } else {
+          s.staff.push(rec);
+        }
+      }, gId ? "Edit Data GTK" : "Tambah Data GTK", rec.name);
+      ui().toast(gId ? "Data GTK Diperbarui" : "GTK Ditambahkan", rec.name, "GTK");
+    });
+
+    var btnDlGtkTpl = root.querySelector("#btnDlGtkTpl");
+    if (btnDlGtkTpl) btnDlGtkTpl.addEventListener("click", function () {
+      S.downloadBlob("template_impor_gtk.csv", S.sampleStaffCsvTemplate(), "text/csv;charset=utf-8");
+      ui().toast("Template GTK Diunduh", "Gunakan file template_impor_gtk.csv untuk impor Guru & Tendik.", "CSV");
+    });
+
+    var gtkCsvInp = root.querySelector("#gtkCsvInput");
+    if (gtkCsvInp) gtkCsvInp.addEventListener("change", function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var mode = (root.querySelector("#gtkImportMode") && root.querySelector("#gtkImportMode").value) || "append";
+      function applyStaff(parsed) {
+        if (!parsed || !parsed.staff.length) {
+          ui().toast("Impor GTK Kosong", "Tidak ada baris GTK valid ditemukan.", "INFO");
+          return;
+        }
+        S.mutate(function (s) {
+          if (mode === "replace") s.staff = parsed.staff.slice();
+          else parsed.staff.forEach(function (g) { s.staff.push(g); });
+        }, "Impor Data GTK", parsed.staff.length + " GTK");
+        ui().toast("Impor GTK Berhasil", parsed.staff.length + " GTK berhasil diimpor (" + mode + ").", "IMPOR");
+      }
+      if (/\.xlsx$/i.test(file.name)) {
+        file.arrayBuffer().then(function (buf) { return S.readXlsxRowsFromArrayBuffer(buf); }).then(function (rows) {
+          applyStaff(S.parseStaffRows(rows));
+        }).catch(function (err) { ui().toast("Gagal Baca Excel GTK", err.message, "ERROR"); });
+      } else {
+        var r = new FileReader();
+        r.onload = function () { applyStaff(S.parseStaffCsv(String(r.result || ""))); };
+        r.readAsText(file);
+      }
     });
 
     root.querySelectorAll("[data-edit-gtk]").forEach(function (b) {
-      b.addEventListener("click", function () { ctx.editGtkId = b.getAttribute("data-edit-gtk"); ctx.render(); });
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-edit-gtk");
+        var g = st.staff.find(function (x) { return x.id === id; });
+        var u = ui();
+        if (g && typeof u.openEditModal === "function") {
+          u.openEditModal({
+            title: "Edit Data GTK — " + g.name,
+            fields: [
+              { id: "name", label: "Nama & Gelar", value: g.name, required: true, full: true },
+              { id: "nip", label: "NIP / NUPTK", value: g.nip || "" },
+              { id: "role", label: "Peran / Jabatan", type: "select", value: g.role, options: ["Guru Mapel", "Wali Kelas", "Kepala Sekolah", "TAS / Tendik"] },
+              { id: "subject", label: "Mata Pelajaran / Unit", value: g.subject || "" },
+              { id: "classWali", label: "Wali Kelas", value: g.classWali || "", placeholder: "VII-A" },
+              { id: "phone", label: "No. WhatsApp", value: g.phone || "", full: true }
+            ],
+            onSave: function (vals, setErr) {
+              if (!vals.name) { setErr("Nama GTK wajib diisi."); return false; }
+              var rec = {
+                id: g.id, name: vals.name, nip: vals.nip || "", role: vals.role || "Guru Mapel",
+                subject: vals.subject || "", classWali: vals.classWali || "", phone: vals.phone || ""
+              };
+              S.mutate(function (s) {
+                s.staff = s.staff.map(function (x) { return x.id === g.id ? rec : x; });
+                if (typeof S.updateStaffCascade === "function") S.updateStaffCascade(g.name, rec);
+              }, "Edit Data GTK", rec.name);
+              if (global.SimAppRefreshIdentity) global.SimAppRefreshIdentity();
+              u.toast("Data GTK Diperbarui", rec.name + " disinkronkan ke jadwal & profil kop sekolah.", "TERSIMPAN");
+            }
+          });
+        } else {
+          ctx.editGtkId = id;
+          ctx.render();
+        }
+      });
     });
 
     root.querySelectorAll("[data-activate-gtk]").forEach(function (b) {
@@ -1030,15 +1313,18 @@
           else { s.school.teacherName = g.name; s.school.teacherNip = g.nip || s.school.teacherNip; }
         }, "Aktifkan Profil GTK", g.name);
         if (global.SimAppRefreshIdentity) global.SimAppRefreshIdentity();
-        alert(g.name + " ditetapkan sebagai " + (g.role === "Kepala Sekolah" ? "Kepala Sekolah" : "Guru") + " aktif di Kop Surat!");
+        ui().toast("Profil Aktif Diperbarui", g.name + " ditetapkan sebagai " + (g.role === "Kepala Sekolah" ? "Kepala Sekolah" : "Guru") + " aktif di Kop Surat.", "AKTIF");
       });
     });
 
     root.querySelectorAll("[data-del-gtk]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-gtk");
-        if (typeof confirm === "function" && !confirm("Hapus data GTK ini?")) return;
-        S.mutate(function (s) { s.staff = s.staff.filter(function (x) { return x.id !== id; }); if (ctx.editGtkId === id) ctx.editGtkId = null; });
+        var g = st.staff.find(function (x) { return x.id === id; });
+        ui().confirm("Hapus Data GTK", "Hapus \"" + (g ? g.name : id) + "\" dari direktori GTK?", function () {
+          S.mutate(function (s) { s.staff = s.staff.filter(function (x) { return x.id !== id; }); if (ctx.editGtkId === id) ctx.editGtkId = null; }, "Hapus Data GTK", g ? g.name : id);
+          ui().toast("GTK Dihapus", g ? g.name : id, "HAPUS");
+        }, "Hapus");
       });
     });
 
@@ -1094,13 +1380,44 @@
     });
 
     root.querySelectorAll("[data-edit-disp]").forEach(function (b) {
-      b.addEventListener("click", function () { ctx.editDispId = b.getAttribute("data-edit-disp"); ctx.render(); });
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-edit-disp");
+        var d = st.dispositions.find(function (x) { return x.id === id; });
+        var u = ui();
+        if (d && typeof u.openEditModal === "function") {
+          u.openEditModal({
+            title: "Edit Disposisi Surat",
+            fields: [
+              { id: "mailNumber", label: "No. Surat Masuk", value: d.mailNumber },
+              { id: "sender", label: "Pengirim / Dinas", value: d.sender },
+              { id: "subject", label: "Perihal Surat", value: d.subject, required: true, full: true },
+              { id: "target", label: "Tujuan Disposisi", value: d.target },
+              { id: "status", label: "Status", type: "select", value: d.status, options: ["Baru", "Didisposisi", "Ditindaklanjuti", "Selesai"] }
+            ],
+            onSave: function (vals, setErr) {
+              if (!vals.subject) { setErr("Perihal surat wajib diisi."); return false; }
+              S.mutate(function (s) {
+                s.dispositions = s.dispositions.map(function (x) {
+                  return x.id === id ? { id: id, mailNumber: vals.mailNumber || "-", sender: vals.sender || "Eksternal", subject: vals.subject, target: vals.target || "Waka", status: vals.status || x.status } : x;
+                });
+              }, "Edit Disposisi Surat", vals.subject);
+              u.toast("Disposisi Diperbarui", vals.subject, "TERSIMPAN");
+            }
+          });
+        } else {
+          ctx.editDispId = id;
+          ctx.render();
+        }
+      });
     });
     root.querySelectorAll("[data-del-disp]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-disp");
-        if (typeof confirm === "function" && !confirm("Hapus agenda surat disposisi ini?")) return;
-        S.mutate(function (s) { s.dispositions = s.dispositions.filter(function (x) { return x.id !== id; }); if (ctx.editDispId === id) ctx.editDispId = null; });
+        var d = st.dispositions.find(function (x) { return x.id === id; });
+        ui().confirm("Hapus Disposisi Surat", "Hapus agenda surat \"" + (d ? d.subject : id) + "\"?", function () {
+          S.mutate(function (s) { s.dispositions = s.dispositions.filter(function (x) { return x.id !== id; }); if (ctx.editDispId === id) ctx.editDispId = null; });
+          ui().toast("Surat Dihapus", d ? d.subject : id, "HAPUS");
+        }, "Hapus");
       });
     });
 
@@ -1135,13 +1452,44 @@
     });
 
     root.querySelectorAll("[data-edit-fin]").forEach(function (b) {
-      b.addEventListener("click", function () { ctx.editFinId = b.getAttribute("data-edit-fin"); ctx.render(); });
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-edit-fin");
+        var f = st.financeEntries.find(function (x) { return x.id === id; });
+        var u = ui();
+        if (f && typeof u.openEditModal === "function") {
+          u.openEditModal({
+            title: "Edit Transaksi Kas BOS — " + f.desc,
+            fields: [
+              { id: "type", label: "Jenis Transaksi", type: "select", value: f.type, options: [["MASUK", "Pemasukan (+)"], ["KELUAR", "Pengeluaran (-)"]] },
+              { id: "category", label: "Kategori", value: f.category },
+              { id: "amount", label: "Nominal (Rp)", type: "number", min: 1, value: f.amount, required: true },
+              { id: "party", label: "Penyetor / Penerima", value: f.party || "" },
+              { id: "desc", label: "Uraian Transaksi", value: f.desc, required: true, full: true }
+            ],
+            onSave: function (vals, setErr) {
+              if (!vals.desc || Number(vals.amount) <= 0) { setErr("Uraian dan nominal > 0 wajib diisi."); return false; }
+              S.mutate(function (s) {
+                s.financeEntries = s.financeEntries.map(function (x) {
+                  return x.id === id ? Object.assign({}, x, { type: vals.type, category: vals.category, amount: Number(vals.amount), party: vals.party, desc: vals.desc }) : x;
+                });
+              }, "Edit Transaksi Kas BOS", vals.desc);
+              u.toast("Transaksi BKU Diperbarui", vals.desc + " (" + S.formatRupiah(vals.amount) + ")", "TERSIMPAN");
+            }
+          });
+        } else {
+          ctx.editFinId = id;
+          ctx.render();
+        }
+      });
     });
     root.querySelectorAll("[data-del-fin]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-fin");
-        if (typeof confirm === "function" && !confirm("Hapus transaksi Kas BOS ini?")) return;
-        S.mutate(function (s) { s.financeEntries = s.financeEntries.filter(function (x) { return x.id !== id; }); if (ctx.editFinId === id) ctx.editFinId = null; });
+        var f = st.financeEntries.find(function (x) { return x.id === id; });
+        ui().confirm("Hapus Transaksi BKU", "Hapus transaksi \"" + (f ? f.desc : id) + "\"?", function () {
+          S.mutate(function (s) { s.financeEntries = s.financeEntries.filter(function (x) { return x.id !== id; }); if (ctx.editFinId === id) ctx.editFinId = null; });
+          ui().toast("Transaksi Dihapus", f ? f.desc : id, "HAPUS");
+        }, "Hapus");
       });
     });
 
@@ -1164,6 +1512,13 @@
       S.openPrintReport({ title: "Buku Kas Umum (BKU) Sekolah", docType: "KEUANGAN BOS", bodyHtml: tbl });
     });
 
+    var btnBkuCsv = root.querySelector("#btnExportBkuCsv");
+    if (btnBkuCsv) btnBkuCsv.addEventListener("click", function () {
+      S.exportCsv("bku_kas_bos.csv", ["Tanggal", "Jenis", "Kategori", "Uraian", "Pihak", "Nominal"], st.financeEntries.map(function (f) {
+        return [f.date, f.type, f.category, f.desc, f.party, f.amount];
+      }));
+    });
+
     var btnCancelSr = root.querySelector("#btnCancelEditSr");
     if (btnCancelSr) btnCancelSr.addEventListener("click", function () { ctx.editSrId = null; ctx.render(); });
 
@@ -1180,14 +1535,43 @@
     });
 
     root.querySelectorAll("[data-edit-sr]").forEach(function (b) {
-      b.addEventListener("click", function () { ctx.editSrId = b.getAttribute("data-edit-sr"); ctx.render(); });
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-edit-sr");
+        var sr = st.sarpras.find(function (x) { return x.id === id; });
+        var u = ui();
+        if (sr && typeof u.openEditModal === "function") {
+          u.openEditModal({
+            title: "Edit Inventaris Sarpras — " + sr.name,
+            fields: [
+              { id: "name", label: "Nama Barang / Ruang", value: sr.name, required: true, full: true },
+              { id: "qty", label: "Jumlah", type: "number", min: 1, value: sr.qty },
+              { id: "cond", label: "Kondisi", type: "select", value: sr.cond, options: ["Baik", "Rusak Ringan", "Rusak Berat"] }
+            ],
+            onSave: function (vals, setErr) {
+              if (!vals.name) { setErr("Nama barang/ruang wajib diisi."); return false; }
+              S.mutate(function (s) {
+                s.sarpras = s.sarpras.map(function (x) {
+                  return x.id === id ? { id: id, name: vals.name, qty: Math.max(1, Number(vals.qty) || 1), cond: vals.cond || "Baik" } : x;
+                });
+              }, "Edit Sarpras", vals.name);
+              u.toast("Sarpras Diperbarui", vals.name + " (" + vals.qty + ")", "TERSIMPAN");
+            }
+          });
+        } else {
+          ctx.editSrId = id;
+          ctx.render();
+        }
+      });
     });
 
     root.querySelectorAll("[data-del-sr]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-sr");
-        if (typeof confirm === "function" && !confirm("Hapus item inventaris sarpras ini?")) return;
-        S.mutate(function (s) { s.sarpras = s.sarpras.filter(function (x) { return x.id !== id; }); if (ctx.editSrId === id) ctx.editSrId = null; });
+        var sr = st.sarpras.find(function (x) { return x.id === id; });
+        ui().confirm("Hapus Sarpras", "Hapus item \"" + (sr ? sr.name : id) + "\" dari inventaris?", function () {
+          S.mutate(function (s) { s.sarpras = s.sarpras.filter(function (x) { return x.id !== id; }); if (ctx.editSrId === id) ctx.editSrId = null; });
+          ui().toast("Sarpras Dihapus", sr ? sr.name : id, "HAPUS");
+        }, "Hapus");
       });
     });
 
@@ -1542,7 +1926,7 @@
           reason: root.querySelector("#lvReason").value.trim(), status: "PENDING"
         });
       }, "Ajukan Izin/Sakit Ortu", root.querySelector("#lvName").value.trim());
-      alert("Pengajuan izin/sakit berhasil dikirim ke Guru & Wali Kelas!");
+      ui().toast("Pengajuan Terkirim", "Pengajuan izin/sakit berhasil dikirim ke Guru & Wali Kelas.", "TERKIRIM");
     });
 
     var btnCancelAnn = root.querySelector("#btnCancelEditAnn");
@@ -1561,14 +1945,40 @@
     });
 
     root.querySelectorAll("[data-edit-ann]").forEach(function (b) {
-      b.addEventListener("click", function () { ctx.editAnnId = b.getAttribute("data-edit-ann"); ctx.render(); });
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-edit-ann");
+        var a = st.announcements.find(function (x) { return x.id === id; });
+        var u = ui();
+        if (a && typeof u.openEditModal === "function") {
+          u.openEditModal({
+            title: "Edit Pengumuman Sekolah",
+            fields: [
+              { id: "title", label: "Judul Pengumuman", value: a.title, required: true, full: true },
+              { id: "body", label: "Isi Pengumuman", type: "textarea", value: a.body, required: true, full: true }
+            ],
+            onSave: function (vals, setErr) {
+              if (!vals.title || !vals.body) { setErr("Judul dan isi pengumuman wajib diisi."); return false; }
+              S.mutate(function (s) {
+                s.announcements = s.announcements.map(function (x) { return x.id === id ? Object.assign({}, x, { title: vals.title, body: vals.body }) : x; });
+              }, "Edit Pengumuman", vals.title);
+              u.toast("Pengumuman Diperbarui", vals.title, "TERSIMPAN");
+            }
+          });
+        } else {
+          ctx.editAnnId = id;
+          ctx.render();
+        }
+      });
     });
 
     root.querySelectorAll("[data-del-ann]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-ann");
-        if (typeof confirm === "function" && !confirm("Hapus pengumuman ini?")) return;
-        S.mutate(function (s) { s.announcements = s.announcements.filter(function (x) { return x.id !== id; }); if (ctx.editAnnId === id) ctx.editAnnId = null; });
+        var a = st.announcements.find(function (x) { return x.id === id; });
+        ui().confirm("Hapus Pengumuman", "Hapus pengumuman \"" + (a ? a.title : id) + "\"?", function () {
+          S.mutate(function (s) { s.announcements = s.announcements.filter(function (x) { return x.id !== id; }); if (ctx.editAnnId === id) ctx.editAnnId = null; });
+          ui().toast("Pengumuman Dihapus", a ? a.title : id, "HAPUS");
+        }, "Hapus");
       });
     });
 
@@ -1583,8 +1993,8 @@
       if (!f) return;
       var r = new FileReader();
       r.onload = function () {
-        try { S.importAllJson(String(r.result || "")); alert("Data cadangan berhasil dipulihkan!"); }
-        catch (err) { alert(err.message); }
+        try { S.importAllJson(String(r.result || "")); ui().toast("Restore Berhasil", "Data cadangan JSON berhasil dipulihkan.", "RESTORE"); }
+        catch (err) { ui().toast("Restore Gagal", err.message, "ERROR"); }
       };
       r.readAsText(f);
     });
@@ -1592,9 +2002,10 @@
     var btnDlAes = root.querySelector("#btnDlAes");
     if (btnDlAes) btnDlAes.addEventListener("click", async function () {
       var pass = (root.querySelector("#aesPass").value || "").trim();
-      if (pass.length < 6) { alert("Masukkan sandi enkripsi minimal 6 karakter."); return; }
+      if (pass.length < 6) { ui().toast("Kata Sandi Terlalu Pendek", "Masukkan sandi enkripsi minimal 6 karakter.", "INFO"); return; }
       var cipher = await S.encryptTextAesGcm(S.exportAllJson(), pass);
       S.downloadBlob("SIM_Sekolah_Terenkripsi_" + S.todayIso() + ".simbackup", cipher, "application/json");
+      ui().toast("Cadangan Terenkripsi Diunduh", "File .simbackup AES-256-GCM siap disimpan.", "AES-256");
     });
 
     var inpRAes = root.querySelector("#inpRestoreAes");
@@ -1602,14 +2013,14 @@
       var f = e.target.files && e.target.files[0];
       if (!f) return;
       var pass = (root.querySelector("#aesPass").value || "").trim();
-      if (!pass) { alert("Isi kata sandi dekripsi terlebih dahulu."); return; }
+      if (!pass) { ui().toast("Sandi Kosong", "Isi kata sandi dekripsi terlebih dahulu.", "INFO"); return; }
       var r = new FileReader();
       r.onload = async function () {
         try {
           var plain = await S.decryptTextAesGcm(String(r.result || ""), pass);
           S.importAllJson(plain);
-          alert("Cadangan terenkripsi AES-256 berhasil dibuka & dipulihkan!");
-        } catch (err) { alert("Kata sandi salah atau file rusak."); }
+          ui().toast("Cadangan Dibuka", "Cadangan terenkripsi AES-256 berhasil dipulihkan.", "RESTORE");
+        } catch (err) { ui().toast("Dekripsi Gagal", "Kata sandi salah atau file rusak.", "ERROR"); }
       };
       r.readAsText(f);
     });
@@ -1633,7 +2044,7 @@
   // 44 COMPLETE CATALOG MENUS (100% WIRED TO LIVE WORKSPACES)
   // =========================================================================
   var ALL_MENUS = [
-    { ico: "globe", name: "Multi-Bahasa & Kesehatan Data v2.11", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Audit duplikat NIS/NISN/NIP, kontak kosong, bentrok jadwal, serta cetak laporan kesehatan data PDF.", ws: "governance", sub: "exec" },
+    { ico: "globe", name: "Multi-Bahasa & Kesehatan Data v2.12", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Audit duplikat NIS/NISN/NIP, kontak kosong, bentrok jadwal, serta cetak laporan kesehatan data PDF.", ws: "governance", sub: "exec" },
     { ico: "palette", name: "Tema Sekolah & Eksekutif KPI", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "6 pilihan tema warna aksen sekolah yang sinkron dengan tampilan aplikasi & dokumen cetak.", ws: "governance", sub: "exec" },
     { ico: "shield", name: "Laporan Pimpinan & Audit Log", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Rekap KPI lembaga, riwayat aktivitas Audit Log & tutup tahun pelajaran berkode verifikasi QR.", ws: "governance", sub: "pengumuman" },
     { ico: "clock", name: "Preset Bel Per Hari (Sen-Kam / Jumat / Sabtu)", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Pisahkan tabel jam Senin–Kamis, Jumat pendek, Sabtu, Mode Ramadan & sekolah 5/6 hari.", ws: "waka", sub: "bel" },
