@@ -15,8 +15,9 @@ enum class BellPeriodType(val label: String) {
 }
 
 enum class BellPresetMode(val label: String) {
-    NORMAL("Senin–Kamis / Sabtu"),
+    NORMAL("Senin–Kamis"),
     JUMAT("Khusus Jumat"),
+    SABTU("Khusus Sabtu"),
     RAMADAN("Mode Ramadan")
 }
 
@@ -129,6 +130,11 @@ data class WakaAcademicSnapshot(
     val fridayTotalPeriods: Int = 5,
     val fridayBreakAfter: Int = 2,
     val fridayBreakMinutes: Int = 15,
+    val saturdayStartHm: String = "07:00",
+    val saturdayLessonMinutes: Int = 35,
+    val saturdayTotalPeriods: Int = 6,
+    val saturdayBreakAfter: Int = 3,
+    val saturdayBreakMinutes: Int = 15,
     val ramadanModeEnabled: Boolean = false,
     val ramadanStartHm: String = "07:30",
     val ramadanLessonMinutes: Int = 30,
@@ -279,6 +285,17 @@ object WakaAcademicEngine {
                 includeMondayCeremony = false,
                 ceremonyLabel = "Pembiasaan Jumat"
             )
+            BellPresetMode.SABTU -> generateBellPeriods(
+                startHm = snapshot.saturdayStartHm,
+                lessonMinutes = if (snapshot.ramadanModeEnabled) snapshot.ramadanLessonMinutes.coerceAtMost(snapshot.saturdayLessonMinutes) else snapshot.saturdayLessonMinutes,
+                totalPeriods = snapshot.saturdayTotalPeriods,
+                break1After = snapshot.saturdayBreakAfter,
+                break1Minutes = if (snapshot.ramadanModeEnabled) snapshot.ramadanBreakMinutes else snapshot.saturdayBreakMinutes,
+                break2After = 0,
+                break2Minutes = 0,
+                includeMondayCeremony = false,
+                ceremonyLabel = "Pembiasaan Sabtu"
+            )
             BellPresetMode.RAMADAN -> generateBellPeriods(
                 startHm = snapshot.ramadanStartHm,
                 lessonMinutes = snapshot.ramadanLessonMinutes,
@@ -294,13 +311,16 @@ object WakaAcademicEngine {
 
     fun bellPeriodsForDay(day: DayOfWeekId, snapshot: WakaAcademicSnapshot): List<BellPeriodConfig> {
         if (day == DayOfWeekId.JUMAT) return bellPeriodsForPreset(snapshot, BellPresetMode.JUMAT)
+        if (day == DayOfWeekId.SABTU) return bellPeriodsForPreset(snapshot, BellPresetMode.SABTU)
         if (snapshot.ramadanModeEnabled) return bellPeriodsForPreset(snapshot, BellPresetMode.RAMADAN)
         return bellPeriodsForPreset(snapshot, BellPresetMode.NORMAL)
     }
 
-    fun maxPeriodsForDay(day: DayOfWeekId, snapshot: WakaAcademicSnapshot): Int =
-        if (day == DayOfWeekId.JUMAT) snapshot.fridayTotalPeriods.coerceIn(3, 12)
-        else snapshot.totalPeriods.coerceIn(4, 12)
+    fun maxPeriodsForDay(day: DayOfWeekId, snapshot: WakaAcademicSnapshot): Int = when (day) {
+        DayOfWeekId.JUMAT -> snapshot.fridayTotalPeriods.coerceIn(3, 12)
+        DayOfWeekId.SABTU -> snapshot.saturdayTotalPeriods.coerceIn(3, 12)
+        else -> snapshot.totalPeriods.coerceIn(4, 12)
+    }
 
     fun timeRangeForPeriod(bellPeriods: List<BellPeriodConfig>, periodNumber: Int): String =
         bellPeriods.firstOrNull { it.type == BellPeriodType.PELAJARAN && it.periodNumber == periodNumber }?.timeRange

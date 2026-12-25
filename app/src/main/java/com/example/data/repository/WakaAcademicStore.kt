@@ -119,6 +119,11 @@ class WakaAcademicStore(private val filesDir: File) {
                 fridayTotalPeriods = root.optInt("fridayTotalPeriods", 5).coerceIn(3, 12),
                 fridayBreakAfter = root.optInt("fridayBreakAfter", 2),
                 fridayBreakMinutes = root.optInt("fridayBreakMinutes", 15),
+                saturdayStartHm = root.optString("saturdayStartHm", "07:00"),
+                saturdayLessonMinutes = root.optInt("saturdayLessonMinutes", 35).coerceIn(20, 60),
+                saturdayTotalPeriods = root.optInt("saturdayTotalPeriods", 6).coerceIn(3, 12),
+                saturdayBreakAfter = root.optInt("saturdayBreakAfter", 3),
+                saturdayBreakMinutes = root.optInt("saturdayBreakMinutes", 15),
                 ramadanModeEnabled = root.optBoolean("ramadanModeEnabled", false),
                 ramadanStartHm = root.optString("ramadanStartHm", "07:30"),
                 ramadanLessonMinutes = root.optInt("ramadanLessonMinutes", 30).coerceIn(20, 45),
@@ -158,6 +163,11 @@ class WakaAcademicStore(private val filesDir: File) {
                 put("fridayTotalPeriods", snapshot.fridayTotalPeriods)
                 put("fridayBreakAfter", snapshot.fridayBreakAfter)
                 put("fridayBreakMinutes", snapshot.fridayBreakMinutes)
+                put("saturdayStartHm", snapshot.saturdayStartHm)
+                put("saturdayLessonMinutes", snapshot.saturdayLessonMinutes)
+                put("saturdayTotalPeriods", snapshot.saturdayTotalPeriods)
+                put("saturdayBreakAfter", snapshot.saturdayBreakAfter)
+                put("saturdayBreakMinutes", snapshot.saturdayBreakMinutes)
                 put("ramadanModeEnabled", snapshot.ramadanModeEnabled)
                 put("ramadanStartHm", snapshot.ramadanStartHm)
                 put("ramadanLessonMinutes", snapshot.ramadanLessonMinutes)

@@ -68,6 +68,12 @@ object AppVersionTracker {
 
     val releaseHistory: List<AppReleaseEntry> = listOf(
         AppReleaseEntry(
+            versionName = "2.11.0",
+            buildNumber = 27,
+            date = "2026-12-25",
+            summary = "Aksi Edit & Hapus Menyeluruh + Waka Akademik Pro Web: Tombol Edit kini hadir di seluruh tabel Web & layar Android (Siswa, GTK, Surat TU/Disposisi, Kas BOS, Sarpras, Jadwal, Beban Auto-Solver, Bank Soal, BK, Jurnal, Tugas/Piket, LJK, Pengumuman, Agenda), Preset Bel Sabtu terpisah di Android & Web, serta Waka Akademik Pro Web lengkap (Auto-Solver 1-klik, Ekspor .xlsx 4-sheet offline, SK JTM PDF ber-QR, Validasi JTM 24-40 JP, Impor aSc & Guru Pengganti WA)."
+        ),
+        AppReleaseEntry(
             versionName = "2.10.0",
             buildNumber = 26,
             date = "2026-12-25",

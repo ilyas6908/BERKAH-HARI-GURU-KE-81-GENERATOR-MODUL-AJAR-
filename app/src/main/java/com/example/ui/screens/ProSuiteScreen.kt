@@ -25,6 +25,7 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -96,8 +97,11 @@ fun ProSuiteScreen(
     val context = LocalContext.current
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
     var showBkDialog by remember { mutableStateOf(false) }
+    var editingBk by remember { mutableStateOf<StudentPointEntry?>(null) }
     var showDispDialog by remember { mutableStateOf(false) }
+    var editingDisp by remember { mutableStateOf<MailDispositionEntry?>(null) }
     var showSubDialog by remember { mutableStateOf(false) }
+    var editingSub by remember { mutableStateOf<SubstituteTeacherRecord?>(null) }
 
     val bkSummaries = remember(snapshot.bkPoints) { ProSuiteHelpers.summarizeBkByStudent(snapshot.bkPoints) }
     val accreditation = remember(
@@ -118,17 +122,18 @@ fun ProSuiteScreen(
         )
     }
 
-    if (showBkDialog) {
-        var studentName by remember { mutableStateOf("") }
-        var nis by remember { mutableStateOf("") }
-        var className by remember { mutableStateOf("VII-A") }
-        var type by remember { mutableStateOf(StudentPointType.PRESTASI) }
-        var category by remember { mutableStateOf("Akademik") }
-        var pointsStr by remember { mutableStateOf("15") }
-        var desc by remember { mutableStateOf("") }
+    if (showBkDialog || editingBk != null) {
+        val target = editingBk
+        var studentName by remember(target) { mutableStateOf(target?.studentName ?: "") }
+        var nis by remember(target) { mutableStateOf(target?.nis ?: "") }
+        var className by remember(target) { mutableStateOf(target?.className ?: "VII-A") }
+        var type by remember(target) { mutableStateOf(target?.type ?: StudentPointType.PRESTASI) }
+        var category by remember(target) { mutableStateOf(target?.category ?: "Akademik") }
+        var pointsStr by remember(target) { mutableStateOf(target?.points?.toString() ?: "15") }
+        var desc by remember(target) { mutableStateOf(target?.description ?: "") }
         AlertDialog(
-            onDismissRequest = { showBkDialog = false },
-            title = { Text("Catat E-Poin BK / Prestasi") },
+            onDismissRequest = { showBkDialog = false; editingBk = null },
+            title = { Text(if (target == null) "Catat E-Poin BK / Prestasi" else "Edit Catatan E-Poin BK") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -164,39 +169,43 @@ fun ProSuiteScreen(
                         return@Button
                     }
                     val entry = StudentPointEntry(
-                        id = "bk_${System.currentTimeMillis()}",
+                        id = target?.id ?: "bk_${System.currentTimeMillis()}",
                         studentName = studentName.trim(),
                         nis = nis.trim(),
                         className = className.trim(),
-                        dateIso = CalendarDateUtils.todayIso(),
+                        dateIso = target?.dateIso ?: CalendarDateUtils.todayIso(),
                         type = type,
                         category = category.trim().ifBlank { "Umum" },
                         points = (pointsStr.toIntOrNull() ?: 10).coerceIn(1, 100),
                         description = desc.trim()
                     )
-                    onUpdateSnapshot(snapshot.copy(bkPoints = listOf(entry) + snapshot.bkPoints))
+                    val updated = if (target == null) listOf(entry) + snapshot.bkPoints
+                    else snapshot.bkPoints.map { if (it.id == target.id) entry else it }
+                    onUpdateSnapshot(snapshot.copy(bkPoints = updated))
                     showBkDialog = false
+                    editingBk = null
                 }) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showBkDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showBkDialog = false; editingBk = null }) { Text("Batal") } }
         )
     }
 
-    if (showDispDialog) {
-        var mailNo by remember { mutableStateOf("") }
-        var sender by remember { mutableStateOf("") }
-        var subject by remember { mutableStateOf("") }
-        var target by remember { mutableStateOf("Waka Kurikulum") }
-        var instr by remember { mutableStateOf("") }
+    if (showDispDialog || editingDisp != null) {
+        val target = editingDisp
+        var mailNo by remember(target) { mutableStateOf(target?.mailNumber ?: "") }
+        var sender by remember(target) { mutableStateOf(target?.sender ?: "") }
+        var subject by remember(target) { mutableStateOf(target?.subject ?: "") }
+        var targetRole by remember(target) { mutableStateOf(target?.targetRole ?: "Waka Kurikulum") }
+        var instr by remember(target) { mutableStateOf(target?.instruction ?: "") }
         AlertDialog(
-            onDismissRequest = { showDispDialog = false },
-            title = { Text("Input Surat Masuk & Disposisi") },
+            onDismissRequest = { showDispDialog = false; editingDisp = null },
+            title = { Text(if (target == null) "Input Surat Masuk & Disposisi" else "Edit Disposisi Surat") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(mailNo, { mailNo = it }, label = { Text("Nomor Surat") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(sender, { sender = it }, label = { Text("Pengirim / Instansi") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(subject, { subject = it }, label = { Text("Perihal Surat") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(target, { target = it }, label = { Text("Tujuan Disposisi (Waka/Guru/TU)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    OutlinedTextField(targetRole, { targetRole = it }, label = { Text("Tujuan Disposisi (Waka/Guru/TU)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(instr, { instr = it }, label = { Text("Instruksi Pimpinan") }, minLines = 2, modifier = Modifier.fillMaxWidth())
                 }
             },
@@ -207,33 +216,37 @@ fun ProSuiteScreen(
                         return@Button
                     }
                     val entry = MailDispositionEntry(
-                        id = "dsp_${System.currentTimeMillis()}",
+                        id = target?.id ?: "dsp_${System.currentTimeMillis()}",
                         mailNumber = mailNo.trim().ifBlank { "-" },
                         sender = sender.trim().ifBlank { "Eksternal" },
                         subject = subject.trim(),
-                        targetRole = target.trim().ifBlank { "Tata Usaha" },
+                        targetRole = targetRole.trim().ifBlank { "Tata Usaha" },
                         instruction = instr.trim(),
-                        status = DispositionStatus.BARU
+                        status = target?.status ?: DispositionStatus.BARU
                     )
-                    onUpdateSnapshot(snapshot.copy(dispositions = listOf(entry) + snapshot.dispositions))
+                    val updated = if (target == null) listOf(entry) + snapshot.dispositions
+                    else snapshot.dispositions.map { if (it.id == target.id) entry else it }
+                    onUpdateSnapshot(snapshot.copy(dispositions = updated))
                     showDispDialog = false
+                    editingDisp = null
                 }) { Text("Simpan Disposisi") }
             },
-            dismissButton = { TextButton(onClick = { showDispDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showDispDialog = false; editingDisp = null }) { Text("Batal") } }
         )
     }
 
-    if (showSubDialog) {
-        var absent by remember { mutableStateOf("") }
-        var reason by remember { mutableStateOf("Izin / Sakit") }
-        var period by remember { mutableStateOf("Jam 1–2") }
-        var subj by remember { mutableStateOf("") }
-        var cls by remember { mutableStateOf("VII-A") }
-        var subTeacher by remember { mutableStateOf("") }
-        var jpStr by remember { mutableStateOf("2") }
+    if (showSubDialog || editingSub != null) {
+        val target = editingSub
+        var absent by remember(target) { mutableStateOf(target?.absentTeacher ?: "") }
+        var reason by remember(target) { mutableStateOf(target?.reason ?: "Izin / Sakit") }
+        var period by remember(target) { mutableStateOf(target?.periodLabel ?: "Jam 1–2") }
+        var subj by remember(target) { mutableStateOf(target?.subject ?: "") }
+        var cls by remember(target) { mutableStateOf(target?.className ?: "VII-A") }
+        var subTeacher by remember(target) { mutableStateOf(target?.substituteTeacher ?: "") }
+        var jpStr by remember(target) { mutableStateOf(target?.jpCount?.toString() ?: "2") }
         AlertDialog(
-            onDismissRequest = { showSubDialog = false },
-            title = { Text("Tugaskan Guru Pengganti") },
+            onDismissRequest = { showSubDialog = false; editingSub = null },
+            title = { Text(if (target == null) "Tugaskan Guru Pengganti" else "Edit Guru Pengganti") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(absent, { absent = it }, label = { Text("Guru Berhalangan") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -256,20 +269,26 @@ fun ProSuiteScreen(
                         return@Button
                     }
                     val rec = SubstituteTeacherRecord(
-                        id = "sub_${System.currentTimeMillis()}",
+                        id = target?.id ?: "sub_${System.currentTimeMillis()}",
+                        dateIso = target?.dateIso ?: CalendarDateUtils.todayIso(),
                         absentTeacher = absent.trim(),
                         reason = reason.trim(),
+                        dayLabel = target?.dayLabel ?: "Senin",
                         periodLabel = period.trim(),
                         subject = subj.trim().ifBlank { "Pelajaran" },
                         className = cls.trim(),
                         substituteTeacher = subTeacher.trim(),
-                        jpCount = (jpStr.toIntOrNull() ?: 2).coerceIn(1, 10)
+                        jpCount = (jpStr.toIntOrNull() ?: 2).coerceIn(1, 10),
+                        notifiedWa = target?.notifiedWa ?: false
                     )
-                    onUpdateSnapshot(snapshot.copy(substitutes = listOf(rec) + snapshot.substitutes))
+                    val updated = if (target == null) listOf(rec) + snapshot.substitutes
+                    else snapshot.substitutes.map { if (it.id == target.id) rec else it }
+                    onUpdateSnapshot(snapshot.copy(substitutes = updated))
                     showSubDialog = false
+                    editingSub = null
                 }) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showSubDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showSubDialog = false; editingSub = null }) { Text("Batal") } }
         )
     }
 
@@ -370,6 +389,9 @@ fun ProSuiteScreen(
                                     Text("${e.studentName} • ${if (e.type.isPositive) "+${e.points}" else "-${e.points}"} (${e.category})", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
                                     Text("${e.dateIso} • ${e.description.ifBlank { e.type.label }}", style = MaterialTheme.typography.bodySmall)
                                 }
+                                IconButton(onClick = { editingBk = e }) {
+                                    Icon(Icons.Filled.Edit, contentDescription = "Edit catatan BK")
+                                }
                                 IconButton(onClick = { onUpdateSnapshot(snapshot.copy(bkPoints = snapshot.bkPoints.filterNot { it.id == e.id })) }) {
                                     Icon(Icons.Filled.Delete, contentDescription = "Hapus catatan")
                                 }
@@ -443,6 +465,9 @@ fun ProSuiteScreen(
                                         Spacer(Modifier.width(4.dp))
                                         Text("WA")
                                     }
+                                    IconButton(onClick = { editingDisp = d }) {
+                                        Icon(Icons.Filled.Edit, contentDescription = "Edit disposisi")
+                                    }
                                     IconButton(onClick = { onUpdateSnapshot(snapshot.copy(dispositions = snapshot.dispositions.filterNot { it.id == d.id })) }) {
                                         Icon(Icons.Filled.Delete, contentDescription = "Hapus disposisi")
                                     }
@@ -484,6 +509,9 @@ fun ProSuiteScreen(
                                         Icon(Icons.AutoMirrored.Filled.Chat, contentDescription = null)
                                         Spacer(Modifier.width(4.dp))
                                         Text("Kirim Tugas WA")
+                                    }
+                                    IconButton(onClick = { editingSub = sub }) {
+                                        Icon(Icons.Filled.Edit, contentDescription = "Edit pengganti")
                                     }
                                     IconButton(onClick = { onUpdateSnapshot(snapshot.copy(substitutes = snapshot.substitutes.filterNot { it.id == sub.id })) }) {
                                         Icon(Icons.Filled.Delete, contentDescription = "Hapus pengganti")

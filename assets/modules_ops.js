@@ -60,6 +60,8 @@
         }).join("") : '<tr><td colspan="7" style="text-align:center;padding:16px;">Belum ada siswa.</td></tr>') +
         '</tbody></table></div>';
     } else if (sub === "bk") {
+      var editBk = ctx.editBkId ? st.bkPoints.find(function (x) { return x.id === ctx.editBkId; }) : null;
+      if (ctx.editBkId && !editBk) ctx.editBkId = null;
       var bkByStu = {};
       st.bkPoints.forEach(function (p) {
         var k = p.studentName + "|" + p.className;
@@ -68,45 +70,60 @@
         else bkByStu[k].neg += Number(p.points || 0);
       });
       html += '<div class="grid-2" style="margin-bottom:14px;">' +
-        '<form id="bkForm" class="panel-card"><h4>Catat E-Poin BK (Prestasi &amp; Pelanggaran)</h4>' +
+        '<form id="bkForm" class="panel-card ' + (editBk ? "edit-form-active" : "") + '">' +
+        (editBk ? '<div class="edit-banner"><span>Mengedit Poin BK: ' + S.esc(editBk.studentName) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditBk">Batal</button></div>' : "") +
+        '<h4>' + (editBk ? "Edit Poin BK" : "Catat E-Poin BK (Prestasi &amp; Pelanggaran)") + '</h4>' +
         '<div class="grid-2">' +
         '<div class="field-group"><label class="field-label">Siswa</label><select id="bkStu" class="select">' +
-        st.students.map(function (stu) { return '<option value="' + S.esc(stu.id) + '">' + S.esc(stu.name + " (" + stu.className + ")") + '</option>'; }).join("") +
+        st.students.map(function (stu) { return '<option value="' + S.esc(stu.id) + '" ' + (editBk && editBk.studentId === stu.id ? "selected" : "") + '>' + S.esc(stu.name + " (" + stu.className + ")") + '</option>'; }).join("") +
         '</select></div>' +
-        '<div class="field-group"><label class="field-label">Jenis</label><select id="bkType" class="select"><option value="PRESTASI">Prestasi (+)</option><option value="PELANGGARAN">Pelanggaran (-)</option></select></div>' +
-        '<div class="field-group"><label class="field-label">Poin</label><input id="bkPts" type="number" class="input" value="15" min="1" max="100" /></div>' +
-        '<div class="field-group"><label class="field-label">Kategori</label><input id="bkCat" class="input" value="Kedisiplinan / Akademik" /></div>' +
+        '<div class="field-group"><label class="field-label">Jenis</label><select id="bkType" class="select"><option value="PRESTASI" ' + (editBk && editBk.type === "PRESTASI" ? "selected" : "") + '>Prestasi (+)</option><option value="PELANGGARAN" ' + (editBk && editBk.type === "PELANGGARAN" ? "selected" : "") + '>Pelanggaran (-)</option></select></div>' +
+        '<div class="field-group"><label class="field-label">Poin</label><input id="bkPts" type="number" class="input" value="' + (editBk ? editBk.points : 15) + '" min="1" max="100" /></div>' +
+        '<div class="field-group"><label class="field-label">Kategori</label><input id="bkCat" class="input" value="' + S.esc(editBk ? editBk.category : "Kedisiplinan / Akademik") + '" /></div>' +
         '</div>' +
-        '<div class="field-group"><label class="field-label">Keterangan</label><input id="bkDesc" class="input" required placeholder="Uraian prestasi atau kejadian..." /></div>' +
-        '<button type="submit" class="btn-primary btn-sm">' + ico("plus", 14) + ' Simpan Poin BK</button></form>' +
+        '<div class="field-group"><label class="field-label">Keterangan</label><input id="bkDesc" class="input" required value="' + S.esc(editBk ? editBk.desc : "") + '" placeholder="Uraian prestasi atau kejadian..." /></div>' +
+        '<button type="submit" class="btn-primary btn-sm">' + ico(editBk ? "checkCircle" : "plus", 14) + (editBk ? " Simpan Perubahan Poin" : " Simpan Poin BK") + '</button></form>' +
         '<div class="panel-card"><h4>Rekap Ambang Peringatan</h4>' +
         (Object.keys(bkByStu).length ? Object.keys(bkByStu).map(function (k) {
           var v = bkByStu[k];
           var lvl = v.neg >= 75 ? "Panggilan Ortu" : v.neg >= 50 ? "Peringatan SP-1" : v.neg >= 25 ? "Pembinaan Wali" : "Baik / Aman";
-          return '<div class="sub-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
+          return '<div class="sub-card" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
             '<div><strong>' + S.esc(v.name) + '</strong> (' + S.esc(v.cls) + ')<br><small>+' + v.pos + ' / -' + v.neg + ' • <b>' + lvl + '</b></small></div>' +
             (v.neg >= 25 ? '<button type="button" class="btn-outline btn-sm" data-print-sp="' + S.esc(v.name) + '">Surat Panggilan PDF</button>' : "") +
             '</div>';
         }).join("") : '<div class="sub-card">Belum ada catatan poin BK.</div>') +
-        '</div></div>';
+        '</div></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Siswa</th><th>Jenis / Poin</th><th>Kategori &amp; Keterangan</th><th>Aksi</th></tr></thead><tbody>' +
+        (st.bkPoints.length ? st.bkPoints.map(function (p) {
+          return '<tr><td>' + S.esc(p.date) + '</td><td><strong>' + S.esc(p.studentName) + '</strong><br><small>' + S.esc(p.className) + '</small></td>' +
+            '<td><span class="badge ' + (p.type === "PRESTASI" ? "badge-ok" : "badge-danger") + '">' + (p.type === "PRESTASI" ? "+" : "-") + p.points + '</span></td>' +
+            '<td><strong>' + S.esc(p.category) + '</strong><br>' + S.esc(p.desc) + '</td>' +
+            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-bk="' + S.esc(p.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-bk="' + S.esc(p.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
+        }).join("") : '<tr><td colspan="5" style="text-align:center;padding:16px;">Belum ada riwayat catatan BK.</td></tr>') +
+        '</tbody></table></div>';
     } else if (sub === "jurnal") {
-      html += '<form id="jurnalForm" class="sub-card" style="margin-bottom:12px;">' +
-        '<h4>Jurnal Mengajar Harian Guru (Terhubung ke SKP &amp; Supervisi)</h4>' +
+      var editJrn = ctx.editJrnId ? st.journals.find(function (x) { return x.id === ctx.editJrnId; }) : null;
+      if (ctx.editJrnId && !editJrn) ctx.editJrnId = null;
+      html += '<form id="jurnalForm" class="sub-card ' + (editJrn ? "edit-form-active" : "") + '" style="margin-bottom:12px;">' +
+        (editJrn ? '<div class="edit-banner"><span>Mengedit Jurnal Mengajar (' + S.esc(editJrn.date) + ')</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditJrn">Batal Edit</button></div>' : "") +
+        '<h4>' + (editJrn ? "Edit Jurnal Mengajar Guru" : "Jurnal Mengajar Harian Guru (Terhubung ke SKP &amp; Supervisi)") + '</h4>' +
         '<div class="grid-3">' +
-        '<div class="field-group"><label class="field-label">Tanggal</label><input id="jDate" type="date" class="input" value="' + S.todayIso() + '" /></div>' +
-        '<div class="field-group"><label class="field-label">Kelas &amp; Jam Ke-</label><input id="jCls" class="input" value="VII-A (Jam 1-2)" /></div>' +
-        '<div class="field-group"><label class="field-label">Mata Pelajaran</label><input id="jSubj" class="input" value="' + S.esc(st.school.defaultSubject || "IPA") + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Tanggal</label><input id="jDate" type="date" class="input" value="' + S.esc(editJrn ? editJrn.date : S.todayIso()) + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Kelas &amp; Jam Ke-</label><input id="jCls" class="input" value="' + S.esc(editJrn ? editJrn.className : "VII-A (Jam 1-2)") + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Mata Pelajaran</label><input id="jSubj" class="input" value="' + S.esc(editJrn ? editJrn.subject : (st.school.defaultSubject || "IPA")) + '" /></div>' +
         '</div>' +
-        '<div class="field-group"><label class="field-label">Materi &amp; TP yang Diajarkan</label><input id="jTopic" class="input" required placeholder="Contoh: Ekosistem & Interaksi Makhluk Hidup" /></div>' +
-        '<div class="field-group"><label class="field-label">Catatan Kendala &amp; Refleksi Kelas</label><textarea id="jNote" class="textarea" rows="2"></textarea></div>' +
+        '<div class="field-group"><label class="field-label">Materi &amp; TP yang Diajarkan</label><input id="jTopic" class="input" required value="' + S.esc(editJrn ? editJrn.topic : "") + '" placeholder="Contoh: Ekosistem & Interaksi Makhluk Hidup" /></div>' +
+        '<div class="field-group"><label class="field-label">Catatan Kendala &amp; Refleksi Kelas</label><textarea id="jNote" class="textarea" rows="2">' + S.esc(editJrn ? editJrn.note : "") + '</textarea></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-        '<button type="submit" class="btn-primary btn-sm">' + ico("plus", 14) + ' Simpan Jurnal</button>' +
+        '<button type="submit" class="btn-primary btn-sm">' + ico(editJrn ? "checkCircle" : "plus", 14) + (editJrn ? " Simpan Perubahan Jurnal" : " Simpan Jurnal") + '</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintJurnal">' + ico("printer", 14) + ' Cetak Laporan Kinerja Jurnal PDF</button>' +
         '</div></form>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Kelas</th><th>Mapel &amp; Materi</th><th>Refleksi</th><th>Aksi</th></tr></thead><tbody>' +
         (st.journals.length ? st.journals.map(function (j) {
           return '<tr><td>' + S.esc(j.date) + '</td><td>' + S.esc(j.className) + '</td><td><strong>' + S.esc(j.subject) + '</strong><br>' + S.esc(j.topic) + '</td><td>' + S.esc(j.note || "-") + '</td>' +
-            '<td><button type="button" class="btn-danger btn-sm" data-del-jrn="' + S.esc(j.id) + '">Hapus</button></td></tr>';
+            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-jrn="' + S.esc(j.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-jrn="' + S.esc(j.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
         }).join("") : '<tr><td colspan="5" style="text-align:center;padding:16px;">Belum ada jurnal mengajar.</td></tr>') +
         '</tbody></table></div>';
     } else {
@@ -200,18 +217,37 @@
       }));
     });
 
+    var btnCancelBk = root.querySelector("#btnCancelEditBk");
+    if (btnCancelBk) btnCancelBk.addEventListener("click", function () { ctx.editBkId = null; ctx.render(); });
+
     var bkForm = root.querySelector("#bkForm");
     if (bkForm) bkForm.addEventListener("submit", function (e) {
       e.preventDefault();
       var stu = st.students.find(function (x) { return x.id === root.querySelector("#bkStu").value; });
       if (!stu) return;
+      var eId = ctx.editBkId;
+      ctx.editBkId = null;
       S.mutate(function (s) {
-        s.bkPoints.unshift({
-          id: S.uid("bk"), studentId: stu.id, studentName: stu.name, className: stu.className,
+        var rec = {
+          id: eId || S.uid("bk"), studentId: stu.id, studentName: stu.name, className: stu.className,
           type: root.querySelector("#bkType").value, points: Number(root.querySelector("#bkPts").value) || 10,
           category: root.querySelector("#bkCat").value.trim(), desc: root.querySelector("#bkDesc").value.trim(), date: S.todayIso()
-        });
-      }, "Catat E-Poin BK", stu.name);
+        };
+        if (eId) s.bkPoints = s.bkPoints.map(function (x) { return x.id === eId ? rec : x; });
+        else s.bkPoints.unshift(rec);
+      }, eId ? "Edit E-Poin BK" : "Catat E-Poin BK", stu.name);
+    });
+
+    root.querySelectorAll("[data-edit-bk]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editBkId = b.getAttribute("data-edit-bk"); ctx.render(); });
+    });
+
+    root.querySelectorAll("[data-del-bk]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-del-bk");
+        if (typeof confirm === "function" && !confirm("Hapus catatan poin BK ini?")) return;
+        S.mutate(function (s) { s.bkPoints = s.bkPoints.filter(function (x) { return x.id !== id; }); if (ctx.editBkId === id) ctx.editBkId = null; }, "Hapus Poin BK", id);
+      });
     });
 
     root.querySelectorAll("[data-print-sp]").forEach(function (b) {
@@ -226,22 +262,34 @@
       });
     });
 
+    var btnCancelJrn = root.querySelector("#btnCancelEditJrn");
+    if (btnCancelJrn) btnCancelJrn.addEventListener("click", function () { ctx.editJrnId = null; ctx.render(); });
+
     var jForm = root.querySelector("#jurnalForm");
     if (jForm) jForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      var eId = ctx.editJrnId;
+      ctx.editJrnId = null;
       S.mutate(function (s) {
-        s.journals.unshift({
-          id: S.uid("jrn"), date: root.querySelector("#jDate").value,
+        var rec = {
+          id: eId || S.uid("jrn"), date: root.querySelector("#jDate").value,
           className: root.querySelector("#jCls").value.trim(), subject: root.querySelector("#jSubj").value.trim(),
           topic: root.querySelector("#jTopic").value.trim(), note: root.querySelector("#jNote").value.trim()
-        });
-      }, "Tambah Jurnal Mengajar");
+        };
+        if (eId) s.journals = s.journals.map(function (x) { return x.id === eId ? rec : x; });
+        else s.journals.unshift(rec);
+      }, eId ? "Edit Jurnal Mengajar" : "Tambah Jurnal Mengajar");
+    });
+
+    root.querySelectorAll("[data-edit-jrn]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editJrnId = b.getAttribute("data-edit-jrn"); ctx.render(); });
     });
 
     root.querySelectorAll("[data-del-jrn]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-jrn");
-        S.mutate(function (s) { s.journals = s.journals.filter(function (x) { return x.id !== id; }); });
+        if (typeof confirm === "function" && !confirm("Hapus catatan jurnal mengajar ini?")) return;
+        S.mutate(function (s) { s.journals = s.journals.filter(function (x) { return x.id !== id; }); if (ctx.editJrnId === id) ctx.editJrnId = null; });
       });
     });
 
@@ -254,105 +302,566 @@
   };
 
   // =========================================================================
-  // 7. WAKA AKADEMIK: BEL SEKOLAH, JADWAL ANTI-BENTROK 3-ARAH, AUTO-SOLVER & JTM
+  // 7. WAKA AKADEMIK PRO: BEL PER HARI (SEN-KAM / JUMAT / SABTU / RAMADAN),
+  // JADWAL ANTI-BENTROK 3-ARAH, AUTO-SOLVER, VALIDASI JTM, PENGGANTI, ASC & XLSX
   // =========================================================================
   OpsModules.waka = function (root, ctx) {
     var S = getStore();
     var st = S.getState();
+    var sub = ctx.subTab || "jadwal";
+    if (["bel", "jadwal", "solver", "jtm", "ekspor"].indexOf(sub) < 0) sub = "jadwal";
+    var wb = st.wakaBell || {};
+    var cfg = st.wakaConfig || { minJtm: 24, maxJtm: 40, skNumber: "" };
+    var activeDays = S.activeWakaDays(wb);
     var conflicts = S.detectScheduleConflicts(st.wakaSchedule);
-    var jtmByTeacher = {};
-    st.wakaSchedule.forEach(function (w) { jtmByTeacher[w.teacher] = (jtmByTeacher[w.teacher] || 0) + Number(w.jp || 2); });
+    var jtmSummaries = S.buildJtmSummaries();
 
-    var html = '<div class="grid-2" style="margin-bottom:14px;">' +
-      '<form id="wakaBellForm" class="panel-card"><h4>Pengaturan Bel Sekolah (Normal / Jumat / Ramadan)</h4>' +
-      '<div class="grid-3">' +
-      '<div class="field-group"><label class="field-label">Preset Mode</label><select id="wbMode" class="select">' +
-      ["Normal", "Khusus Jumat", "Mode Ramadan"].map(function (m) { return '<option ' + (st.wakaBell.mode === m ? "selected" : "") + '>' + m + '</option>'; }).join("") +
-      '</select></div>' +
-      '<div class="field-group"><label class="field-label">Jam Mulai</label><input id="wbStart" class="input" value="' + S.esc(st.wakaBell.startHm) + '" /></div>' +
-      '<div class="field-group"><label class="field-label">Menit / JP</label><input id="wbJp" type="number" class="input" value="' + st.wakaBell.jpMinutes + '" /></div>' +
-      '</div><button type="submit" class="btn-outline btn-sm">Simpan Pengaturan Bel</button></form>' +
-      '<form id="wakaForm" class="panel-card"><h4>Tambah Slot Jadwal Anti-Bentrok 3-Arah (Guru • Kelas • Ruang)</h4>' +
-      '<div class="grid-3">' +
-      '<div class="field-group"><label class="field-label">Hari</label><select id="wkDay" class="select"><option>Senin</option><option>Selasa</option><option>Rabu</option><option>Kamis</option><option>Jumat</option><option>Sabtu</option></select></div>' +
-      '<div class="field-group"><label class="field-label">JP Ke-</label><input id="wkPeriod" type="number" class="input" value="1" min="1" max="10" /></div>' +
-      '<div class="field-group"><label class="field-label">Jumlah JP</label><input id="wkJp" type="number" class="input" value="2" min="1" max="4" /></div>' +
-      '<div class="field-group"><label class="field-label">Guru</label><input id="wkTeacher" class="input" value="' + S.esc(st.school.teacherName || "Ilyas, S.Pd.") + '" required /></div>' +
-      '<div class="field-group"><label class="field-label">Mapel</label><input id="wkSubj" class="input" value="' + S.esc(st.school.defaultSubject || "IPA") + '" required /></div>' +
-      '<div class="field-group"><label class="field-label">Kelas &amp; Ruang</label><input id="wkClass" class="input" value="VII-A" required /></div>' +
-      '</div>' +
-      '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
-      '<input id="wkRoom" class="input" style="width:140px;" value="R. VII-A" placeholder="Ruang / Lab" />' +
-      '<button type="submit" class="btn-primary btn-sm">' + ico("plus", 14) + ' Cek Bentrok &amp; Tambah</button>' +
-      '<button type="button" class="btn-outline btn-sm" id="btnPrintSkJtm">' + ico("printer", 14) + ' Cetak SK JTM PDF</button>' +
-      '<button type="button" class="btn-outline btn-sm" id="btnSubFinder">Cari Guru Pengganti Kosong</button>' +
-      '</div></form></div>' +
-      (conflicts.length ? '<div class="sub-card" style="border-color:var(--danger);margin-bottom:12px;"><strong>Peringatan Bentrok Jadwal (' + conflicts.length + '):</strong><br>' + conflicts.map(function (c) { return "• " + S.esc(c); }).join("<br>") + '</div>' : '<div class="sub-card" style="margin-bottom:12px;color:var(--ok);font-weight:700;">Status Jadwal: 0 Bentrok (Guru, Kelas &amp; Ruang Aman).</div>') +
-      '<div class="grid-2">' +
-      '<div class="table-wrap"><table class="data-table"><thead><tr><th>Hari / JP</th><th>Guru</th><th>Mapel &amp; Kelas</th><th>Ruang</th><th>Aksi</th></tr></thead><tbody>' +
-      st.wakaSchedule.map(function (w) {
-        return '<tr><td><strong>' + S.esc(w.day) + '</strong> JP ' + w.period + ' (' + w.jp + ' JP)</td><td>' + S.esc(w.teacher) + '</td><td>' + S.esc(w.subject + " • " + w.className) + '</td><td>' + S.esc(w.room) + '</td>' +
-          '<td><button type="button" class="btn-danger btn-sm" data-del-wk="' + S.esc(w.id) + '">Hapus</button></td></tr>';
-      }).join("") + '</tbody></table></div>' +
-      '<div class="panel-card"><h4>Validasi Beban JTM Guru (Target 24–40 JP)</h4>' +
-      Object.keys(jtmByTeacher).map(function (t) {
-        var jp = jtmByTeacher[t];
-        var cls = jp >= 24 && jp <= 40 ? "badge-ok" : jp > 40 ? "badge-danger" : "badge-warn";
-        return '<div class="sub-card" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;"><span><strong>' + S.esc(t) + '</strong></span><span class="badge ' + cls + '">' + jp + ' JP/minggu</span></div>';
-      }).join("") +
-      '</div></div>';
+    var html = '<div class="ws-subtabs">' +
+      '<button type="button" class="ws-subtab ' + (sub === "bel" ? "is-active" : "") + '" data-sub="bel">1. Preset Bel (Sen-Kam / Jumat / Sabtu / Ramadan)</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "jadwal" ? "is-active" : "") + '" data-sub="jadwal">2. Jadwal Anti-Bentrok &amp; Impor aSc (' + st.wakaSchedule.length + ')</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "solver" ? "is-active" : "") + '" data-sub="solver">3. Auto-Solver Otomatis (' + (st.wakaLoads || []).length + ')</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "jtm" ? "is-active" : "") + '" data-sub="jtm">4. Validasi JTM &amp; Guru Izin</button>' +
+      '<button type="button" class="ws-subtab ' + (sub === "ekspor" ? "is-active" : "") + '" data-sub="ekspor">5. Excel .xlsx &amp; SK JTM PDF</button>' +
+      '</div>';
+
+    if (sub === "bel") {
+      var previewPreset = ctx.wakaBellPreview || "normal";
+      var previewSlots = S.bellSlotsForPreset(wb, previewPreset);
+      html += '<form id="wakaBellForm" class="panel-card" style="margin-bottom:14px;">' +
+        '<h4>Pengaturan Tabel Jam / Bel Terpisah per Hari &amp; Mode Ramadan</h4>' +
+        '<div class="grid-3" style="margin-top:10px;">' +
+        '<div class="sub-card"><h5>A. Normal (Senin – Kamis)</h5>' +
+        '<div class="field-group"><label class="field-label">Jam Mulai</label><input id="wbStart" class="input" value="' + S.esc(wb.startHm || "07:00") + '" /></div>' +
+        '<div class="grid-2"><div class="field-group"><label class="field-label">Mnt / JP</label><input id="wbJp" type="number" class="input" value="' + (wb.jpMinutes || 40) + '" min="20" max="60" /></div>' +
+        '<div class="field-group"><label class="field-label">Total JP</label><input id="wbTot" type="number" class="input" value="' + (wb.totalPeriods || 8) + '" min="4" max="12" /></div></div>' +
+        '<div class="grid-2"><div class="field-group"><label class="field-label">Ist.1 stlh JP</label><input id="wbB1A" type="number" class="input" value="' + (wb.break1After || 4) + '" min="0" max="10" /></div>' +
+        '<div class="field-group"><label class="field-label">Mnt Ist.1</label><input id="wbB1M" type="number" class="input" value="' + (wb.break1Min || 15) + '" min="0" max="45" /></div></div>' +
+        '<div class="grid-2"><div class="field-group"><label class="field-label">Ist.2 stlh JP</label><input id="wbB2A" type="number" class="input" value="' + (wb.break2After || 6) + '" min="0" max="10" /></div>' +
+        '<div class="field-group"><label class="field-label">Mnt Ist.2</label><input id="wbB2M" type="number" class="input" value="' + (wb.break2Min || 15) + '" min="0" max="45" /></div></div>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;margin-top:4px;"><input type="checkbox" id="wbCer" ' + (wb.includeCeremony ? "checked" : "") + ' /> Upacara / Pembiasaan Pagi (30 mnt)</label></div>' +
+
+        '<div class="sub-card"><h5>B. Khusus Hari Jumat (Durasi Pendek)</h5>' +
+        '<div class="field-group"><label class="field-label">Mulai Jumat</label><input id="wbFStart" class="input" value="' + S.esc(wb.fridayStartHm || "07:00") + '" /></div>' +
+        '<div class="grid-2"><div class="field-group"><label class="field-label">Mnt / JP Jumat</label><input id="wbFJp" type="number" class="input" value="' + (wb.fridayJpMin || 35) + '" min="20" max="60" /></div>' +
+        '<div class="field-group"><label class="field-label">Total JP Jumat</label><input id="wbFTot" type="number" class="input" value="' + (wb.fridayTotalPeriods || 5) + '" min="3" max="10" /></div></div>' +
+        '<div class="grid-2"><div class="field-group"><label class="field-label">Istirahat stlh JP</label><input id="wbFBA" type="number" class="input" value="' + (wb.fridayBreakAfter || 2) + '" min="0" max="8" /></div>' +
+        '<div class="field-group"><label class="field-label">Durasi Istirahat</label><input id="wbFBM" type="number" class="input" value="' + (wb.fridayBreakMin || 15) + '" min="0" max="45" /></div></div></div>' +
+
+        '<div class="sub-card"><h5>C. Khusus Sabtu &amp; Mode Ramadan</h5>' +
+        '<div class="field-group"><label class="field-label">Mulai Sabtu</label><input id="wbSStart" class="input" value="' + S.esc(wb.saturdayStartHm || "07:00") + '" /></div>' +
+        '<div class="grid-2"><div class="field-group"><label class="field-label">Mnt / JP Sabtu</label><input id="wbSJp" type="number" class="input" value="' + (wb.saturdayJpMin || 35) + '" min="20" max="60" /></div>' +
+        '<div class="field-group"><label class="field-label">Total JP Sabtu</label><input id="wbSTot" type="number" class="input" value="' + (wb.saturdayTotalPeriods || 6) + '" min="3" max="10" /></div></div>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;margin:6px 0;"><input type="checkbox" id="wbRamadan" ' + (wb.ramadanEnabled ? "checked" : "") + ' /> <strong>Aktifkan Mode Ramadan</strong></label>' +
+        '<div class="grid-3"><input id="wbRStart" class="input" value="' + S.esc(wb.ramadanStartHm || "07:30") + '" title="Jam Mulai Ramadan" />' +
+        '<input id="wbRJp" type="number" class="input" value="' + (wb.ramadanJpMin || 30) + '" title="Menit/JP Ramadan" />' +
+        '<input id="wbRBrk" type="number" class="input" value="' + (wb.ramadanBreakMin || 15) + '" title="Istirahat Ramadan" /></div>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.8rem;margin-top:8px;"><input type="checkbox" id="wbFiveDay" ' + (wb.fiveDayWeek ? "checked" : "") + ' /> Sekolah 5 Hari (Senin–Jumat saja)</label></div>' +
+        '</div>' +
+        '<div class="grid-2" style="margin-top:10px;align-items:end;">' +
+        '<div class="field-group" style="margin-bottom:0;"><label class="field-label">Daftar Kelas Resmi (pisahkan koma)</label><input id="wbClasses" class="input" value="' + S.esc((wb.classesList || ["VII-A", "VII-B", "VIII-A"]).join(", ")) + '" /></div>' +
+        '<button type="submit" class="btn-primary">' + ico("checkCircle", 15) + ' Simpan &amp; Terapkan Preset Bel</button>' +
+        '</div></form>' +
+        '<div class="panel-card"><h4>Pratinjau Struktur Waktu per Hari</h4>' +
+        '<div class="ws-subtabs" style="margin-top:8px;">' +
+        [["normal", "Senin–Kamis"], ["jumat", "Khusus Jumat"], ["sabtu", "Khusus Sabtu"], ["ramadan", "Mode Ramadan"]].map(function (p) {
+          return '<button type="button" class="ws-subtab ' + (previewPreset === p[0] ? "is-active" : "") + '" data-bell-prev="' + p[0] + '">' + p[1] + '</button>';
+        }).join("") +
+        '</div><div class="table-wrap"><table class="data-table"><thead><tr><th>Rentang Waktu</th><th>Periode / Kegiatan</th><th>Jenis</th></tr></thead><tbody>' +
+        previewSlots.map(function (sl) {
+          return '<tr><td><strong>' + S.esc(sl.timeRange) + '</strong></td><td>' + S.esc(sl.label) + '</td><td><span class="badge ' + (sl.type === "PELAJARAN" ? "badge-ok" : "badge-warn") + '">' + S.esc(sl.type) + '</span></td></tr>';
+        }).join("") +
+        '</tbody></table></div></div>';
+    } else if (sub === "solver") {
+      var loads = st.wakaLoads || [];
+      var unav = st.wakaUnavailabilities || [];
+      var editLoad = ctx.editLoadId ? loads.find(function (x) { return x.id === ctx.editLoadId; }) : null;
+      if (ctx.editLoadId && !editLoad) ctx.editLoadId = null;
+
+      html += '<div class="grid-2" style="margin-bottom:14px;">' +
+        '<form id="loadForm" class="panel-card ' + (editLoad ? "edit-form-active" : "") + '">' +
+        (editLoad ? '<div class="edit-banner"><span>Edit Beban Ajar: ' + S.esc(editLoad.teacher) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditLoad">Batal</button></div>' : "") +
+        '<h4>' + (editLoad ? "Edit Beban Mengajar Auto-Solver" : "1. Input Beban Mengajar Guru – Kelas – Mapel") + '</h4>' +
+        '<div class="grid-2">' +
+        '<div class="field-group"><label class="field-label">Nama Guru</label><input id="ldTeacher" class="input" required value="' + S.esc(editLoad ? editLoad.teacher : (st.school.teacherName || "Ilyas, S.Pd.")) + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Mata Pelajaran</label><input id="ldSubj" class="input" required value="' + S.esc(editLoad ? editLoad.subject : (st.school.defaultSubject || "IPA")) + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Kelas</label><input id="ldCls" class="input" required value="' + S.esc(editLoad ? editLoad.className : "VII-A") + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Ruang / Lab (Opsional)</label><input id="ldRoom" class="input" value="' + S.esc(editLoad ? editLoad.room : "R. VII-A") + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Total JP / Minggu</label><input id="ldTot" type="number" class="input" min="1" max="20" value="' + (editLoad ? editLoad.totalJp : 4) + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Ukuran Blok JP</label><select id="ldBlk" class="select">' +
+        [1, 2, 3].map(function (b) { return '<option value="' + b + '" ' + ((editLoad ? editLoad.blockSize : 2) === b ? "selected" : "") + '>' + b + ' JP per temu</option>'; }).join("") +
+        '</select></div></div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<button type="submit" class="btn-primary btn-sm">' + ico(editLoad ? "checkCircle" : "plus", 14) + (editLoad ? " Simpan Beban" : " Tambah Beban Ajar") + '</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnPullLoads">Tarik Beban dari Jadwal Eksisting</button>' +
+        '</div></form>' +
+        '<div class="panel-card"><h4>2. Jalankan Auto-Solver Bebas Bentrok</h4>' +
+        '<p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0 10px;">Total paket: <strong>' + loads.length + '</strong> • Total beban: <strong>' + loads.reduce(function (a, b) { return a + (Number(b.totalJp) || 2); }, 0) + ' JP</strong>. Mematuhi hari aktif (' + activeDays.length + ' hari) &amp; jadwal tidak tersedia guru.</p>' +
+        '<label style="display:flex;align-items:center;gap:8px;font-size:0.82rem;margin-bottom:10px;"><input type="checkbox" id="chkKeepLocked" checked /> Pertahankan slot jadwal yang dikunci (Lock)</label>' +
+        '<button type="button" class="btn-primary" id="btnRunAutoSolver" style="width:100%;">' + ico("sparkles", 16) + ' Generate Jadwal Otomatis Sekali Klik</button>' +
+        (ctx.solverReport ? '<div class="sub-card" style="margin-top:10px;font-size:0.8rem;"><strong>' + S.esc(ctx.solverReport.summary) + '</strong>' + (ctx.solverReport.unplaced.length ? '<br><span style="color:var(--danger)">Belum muat: ' + S.esc(ctx.solverReport.unplaced.join(", ")) + '</span>' : "") + '</div>' : "") +
+        '<hr style="border:none;border-top:1px solid var(--border);margin:12px 0;">' +
+        '<h5>Hari / Jam Tidak Tersedia Guru</h5>' +
+        '<form id="uaForm" style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;">' +
+        '<input id="uaTeacher" class="input" style="flex:1 1 130px;" placeholder="Nama Guru" value="' + S.esc(st.staff[0] ? st.staff[0].name : "") + '" />' +
+        '<select id="uaDay" class="select" style="width:100px;">' + activeDays.map(function (d) { return '<option>' + d + '</option>'; }).join("") + '</select>' +
+        '<input id="uaPer" type="number" class="input" style="width:74px;" value="0" min="0" max="10" title="0 = seharian" />' +
+        '<button type="submit" class="btn-outline btn-sm">Tambah</button></form>' +
+        '<div style="margin-top:8px;">' + unav.map(function (u) {
+          return '<div class="sub-card" style="padding:6px 10px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;">' +
+            '<span>' + S.esc(u.teacher) + ' • ' + S.esc(u.day) + ' (' + (Number(u.period) === 0 ? "Seharian" : "JP " + u.period) + ')</span>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-ua="' + S.esc(u.id) + '">Hapus</button></div>';
+        }).join("") + '</div></div></div>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Guru</th><th>Mapel &amp; Kelas</th><th>Beban / Blok</th><th>Ruang</th><th>Aksi</th></tr></thead><tbody>' +
+        (loads.length ? loads.map(function (l) {
+          return '<tr><td><strong>' + S.esc(l.teacher) + '</strong></td><td>' + S.esc(l.subject + " • " + l.className) + '</td><td>' + l.totalJp + ' JP (Blok ' + l.blockSize + ' JP)</td><td>' + S.esc(l.room || "-") + '</td>' +
+            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-load="' + S.esc(l.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-load="' + S.esc(l.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
+        }).join("") : '<tr><td colspan="5" style="text-align:center;padding:16px;">Belum ada daftar beban mengajar. Tambah beban atau klik "Tarik Beban dari Jadwal Eksisting".</td></tr>') +
+        '</tbody></table></div>';
+    } else if (sub === "jtm") {
+      var minJtm = Number(cfg.minJtm) || 24, maxJtm = Number(cfg.maxJtm) || 40;
+      var absDay = ctx.subAbsDay || activeDays[0];
+      var absTeacher = ctx.subAbsTeacher || (jtmSummaries[0] ? jtmSummaries[0].teacher : "");
+      var affectedSlots = absTeacher ? st.wakaSchedule.filter(function (w) { return w.day === absDay && w.teacher.toLowerCase() === absTeacher.toLowerCase(); }).sort(function (a, b) { return a.period - b.period; }) : [];
+      var subs = st.substitutes || [];
+      var editSub = ctx.editSubId ? subs.find(function (x) { return x.id === ctx.editSubId; }) : null;
+      if (ctx.editSubId && !editSub) ctx.editSubId = null;
+
+      html += '<div class="grid-2" style="margin-bottom:14px;">' +
+        '<div class="panel-card"><h4>Validasi Beban JTM Guru (' + minJtm + '–' + maxJtm + ' JP)</h4>' +
+        '<form id="jtmLimitForm" style="display:flex;gap:8px;align-items:end;margin:8px 0 12px;flex-wrap:wrap;">' +
+        '<div class="field-group" style="margin:0;width:90px;"><label class="field-label">Min JP</label><input id="jtmMinInp" type="number" class="input" value="' + minJtm + '" min="1" max="48" /></div>' +
+        '<div class="field-group" style="margin:0;width:90px;"><label class="field-label">Max JP</label><input id="jtmMaxInp" type="number" class="input" value="' + maxJtm + '" min="12" max="60" /></div>' +
+        '<button type="submit" class="btn-outline btn-sm">Set Ambang JTM</button></form>' +
+        (jtmSummaries.length ? jtmSummaries.map(function (t) {
+          var cls = t.totalJp >= minJtm && t.totalJp <= maxJtm ? "badge-ok" : t.totalJp > maxJtm ? "badge-danger" : "badge-warn";
+          var statusTxt = t.totalJp >= minJtm && t.totalJp <= maxJtm ? "Ideal (" + minJtm + "-" + maxJtm + " JP)" : t.totalJp > maxJtm ? "Kelebihan > " + maxJtm + " JP" : "Kurang < " + minJtm + " JP";
+          return '<div class="sub-card" style="margin-bottom:8px;">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<strong>' + S.esc(t.teacher) + '</strong><span class="badge ' + cls + '">' + t.totalJp + ' JP • ' + statusTxt + '</span></div>' +
+            '<div style="font-size:0.78rem;color:var(--text-muted);margin:4px 0 8px;">Mapel: ' + S.esc(t.subjects.join(", ")) + ' • Kelas: ' + S.esc(t.classes.join(", ")) + '</div>' +
+            '<button type="button" class="btn-outline btn-sm" data-wa-teacher="' + S.esc(t.teacher) + '">' + ico("message", 13) + ' Kirim Jadwal Lengkap ke WA</button></div>';
+        }).join("") : '<div class="sub-card">Belum ada jadwal guru tersimpan.</div>') +
+        '</div>' +
+        '<div class="panel-card"><h4>Deteksi Guru Izin &amp; Penugasan Pengganti</h4>' +
+        '<div class="grid-2" style="margin-top:8px;">' +
+        '<div class="field-group"><label class="field-label">Hari Guru Izin</label><select id="subAbsDaySel" class="select">' + activeDays.map(function (d) { return '<option ' + (d === absDay ? "selected" : "") + '>' + d + '</option>'; }).join("") + '</select></div>' +
+        '<div class="field-group"><label class="field-label">Guru Berhalangan</label><select id="subAbsTeacherSel" class="select">' +
+        (jtmSummaries.length ? jtmSummaries.map(function (t) { return '<option ' + (t.teacher === absTeacher ? "selected" : "") + '>' + S.esc(t.teacher) + '</option>'; }).join("") : '<option value="">Belum ada guru terjadwal</option>') +
+        '</select></div></div>' +
+        '<div class="field-group"><label class="field-label">Alasan Izin / Cuti</label><input id="subReasonInp" class="input" value="' + S.esc(ctx.subReason || "Izin / Dinas Luar") + '" /></div>' +
+        (affectedSlots.length ? affectedSlots.map(function (sl) {
+          var tRange = S.timeRangeForWakaEntry(sl, wb);
+          var frees = S.findFreeTeachersForSlot(sl.day, sl.period, sl.jp, sl.teacher, sl.subject);
+          return '<div class="sub-card" style="margin-bottom:8px;">' +
+            '<strong>' + S.esc(sl.className) + ' • ' + S.esc(sl.subject) + ' (JP ' + sl.period + ', ' + S.esc(tRange) + ')</strong>' +
+            '<div style="font-size:0.75rem;color:var(--text-muted);margin:4px 0 6px;">Guru kosong di jam ini (★ = mapel sama):</div>' +
+            (frees.length ? '<div class="action-row">' + frees.slice(0, 5).map(function (f) {
+              return '<button type="button" class="btn-outline btn-sm" data-assign-sub-slot="' + S.esc(sl.id) + '" data-sub-teacher="' + S.esc(f.teacher) + '">' + (f.sameSubject ? "★ " : "") + S.esc(f.teacher.split(",")[0]) + ' + WA</button>';
+            }).join("") + '</div>' : '<span style="font-size:0.76rem;color:var(--danger);">Semua guru sedang mengajar di jam ini.</span>') +
+            '</div>';
+        }).join("") : '<div class="sub-card">' + (absTeacher ? S.esc(absTeacher) + ' tidak memiliki jadwal pada hari ' + S.esc(absDay) + '.' : "Tambahkan jadwal terlebih dahulu.") + '</div>') +
+        '</div></div>' +
+        (editSub ? '<form id="editSubForm" class="sub-card edit-form-active" style="margin-bottom:12px;"><div class="edit-banner"><span>Edit Catatan Pengganti</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditSub">Batal</button></div><div class="grid-3"><input id="esSubT" class="input" value="' + S.esc(editSub.substituteTeacher) + '" required /><input id="esReason" class="input" value="' + S.esc(editSub.reason) + '" /><button type="submit" class="btn-primary btn-sm">Simpan Pengganti</button></div></form>' : "") +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal &amp; Jam</th><th>Guru Izin</th><th>Pengganti</th><th>Kelas &amp; Mapel</th><th>Aksi</th></tr></thead><tbody>' +
+        (subs.length ? subs.map(function (sb) {
+          return '<tr><td>' + S.esc(sb.date) + '<br><small>' + S.esc(sb.day + " • " + sb.periodLabel + " (" + sb.timeRange + ")") + '</small></td><td><strong>' + S.esc(sb.absentTeacher) + '</strong><br><small>' + S.esc(sb.reason) + '</small></td><td><strong>' + S.esc(sb.substituteTeacher) + '</strong></td><td>' + S.esc(sb.className + " • " + sb.subject + " (" + sb.jp + " JP)") + '</td>' +
+            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-sub="' + S.esc(sb.id) + '">' + ico("edit", 13) + ' Edit</button><button type="button" class="btn-danger btn-sm" data-del-sub="' + S.esc(sb.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
+        }).join("") : '<tr><td colspan="5" style="text-align:center;padding:14px;">Belum ada penugasan guru pengganti.</td></tr>') +
+        '</tbody></table></div>';
+    } else if (sub === "ekspor") {
+      html += '<div class="grid-2">' +
+        '<div class="panel-card"><h4>Ekspor Matriks Jadwal Excel (.xlsx) 4-Sheet</h4>' +
+        '<p style="font-size:0.8rem;color:var(--text-muted);margin:8px 0 12px;">Menghasilkan file Excel <strong>.xlsx</strong> asli offline berisi 4 sheet: <em>Matriks Per Kelas</em>, <em>Matriks Per Guru</em>, <em>Rekap JTM Guru</em>, dan <em>Preset Bel Senin–Kamis/Jumat/Sabtu</em>.</p>' +
+        '<div style="display:flex;flex-wrap:wrap;gap:8px;">' +
+        '<button type="button" class="btn-primary" id="btnExportWakaXlsx">' + ico("table", 15) + ' Unduh Matriks Excel (.xlsx)</button>' +
+        '<button type="button" class="btn-outline" id="btnPrintMasterPdf">' + ico("printer", 15) + ' Cetak PDF Jadwal Induk &amp; Bel</button>' +
+        '</div></div>' +
+        '<form id="skJtmForm" class="panel-card"><h4>Cetak SK Pembagian Tugas Mengajar PDF Resmi</h4>' +
+        '<div class="grid-2" style="margin-top:8px;">' +
+        '<div class="field-group"><label class="field-label">Nomor SK Resmi</label><input id="skNumInp" class="input" value="' + S.esc(cfg.skNumber || ("421.3/001/SK-JTM/" + (st.school.academicYear || "2026-2027"))) + '" /></div>' +
+        '<div class="field-group"><label class="field-label">Tanggal Penetapan SK</label><input id="skDateInp" type="date" class="input" value="' + S.todayIso() + '" /></div>' +
+        '</div>' +
+        '<p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:10px;">Otomatis menarik ' + jtmSummaries.length + ' guru (Nama, NIP, Mapel, Rombel, Total JTM) beserta Menimbang/Mengingat/Memutuskan, tanda tangan Kepala Sekolah, watermark &amp; QR verifikasi.</p>' +
+        '<button type="submit" class="btn-primary">' + ico("printer", 15) + ' Cetak SK Pembagian Tugas PDF</button>' +
+        '</form></div>';
+    } else {
+      var editWk = ctx.editWakaId ? st.wakaSchedule.find(function (x) { return x.id === ctx.editWakaId; }) : null;
+      if (ctx.editWakaId && !editWk) ctx.editWakaId = null;
+      var dayFilter = ctx.wakaDayFilter || "Semua";
+      var clsFilter = ctx.wakaClassFilter || "Semua";
+      var allClasses = Array.from(new Set((wb.classesList || []).concat(st.wakaSchedule.map(function (w) { return w.className; })).filter(Boolean))).sort();
+      var dayOrd = { Senin: 1, Selasa: 2, Rabu: 3, Kamis: 4, Jumat: 5, Sabtu: 6 };
+      var visibleSched = st.wakaSchedule.filter(function (w) {
+        return (dayFilter === "Semua" || w.day === dayFilter) && (clsFilter === "Semua" || w.className === clsFilter);
+      }).slice().sort(function (a, b) {
+        return (dayOrd[a.day] || 9) - (dayOrd[b.day] || 9) || Number(a.period) - Number(b.period) || String(a.className).localeCompare(String(b.className));
+      });
+
+      html += '<div class="grid-2" style="margin-bottom:14px;">' +
+        '<form id="wakaForm" class="panel-card ' + (editWk ? "edit-form-active" : "") + '">' +
+        (editWk ? '<div class="edit-banner"><span>Mengedit Jadwal: ' + S.esc(editWk.day + " JP " + editWk.period + " — " + editWk.teacher) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditWk">Batal Edit</button></div>' : "") +
+        '<h4>' + (editWk ? "Edit Slot Jadwal Mengajar" : "Tambah Slot Jadwal Anti-Bentrok 3-Arah (Guru • Kelas • Ruang)") + '</h4>' +
+        '<div class="grid-3">' +
+        '<div class="field-group"><label class="field-label">Hari</label><select id="wkDay" class="select">' +
+        ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"].map(function (d) { return '<option ' + ((editWk ? editWk.day : "Senin") === d ? "selected" : "") + '>' + d + '</option>'; }).join("") +
+        '</select></div>' +
+        '<div class="field-group"><label class="field-label">JP Ke-</label><input id="wkPeriod" type="number" class="input" value="' + (editWk ? editWk.period : 1) + '" min="1" max="12" /></div>' +
+        '<div class="field-group"><label class="field-label">Jumlah JP</label><input id="wkJp" type="number" class="input" value="' + (editWk ? editWk.jp : 2) + '" min="1" max="6" /></div>' +
+        '<div class="field-group"><label class="field-label">Guru</label><input id="wkTeacher" class="input" value="' + S.esc(editWk ? editWk.teacher : (st.school.teacherName || "Ilyas, S.Pd.")) + '" required /></div>' +
+        '<div class="field-group"><label class="field-label">Mapel</label><input id="wkSubj" class="input" value="' + S.esc(editWk ? editWk.subject : (st.school.defaultSubject || "IPA")) + '" required /></div>' +
+        '<div class="field-group"><label class="field-label">Kelas</label><input id="wkClass" class="input" value="' + S.esc(editWk ? editWk.className : "VII-A") + '" required /></div>' +
+        '</div>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">' +
+        '<input id="wkRoom" class="input" style="width:130px;" value="' + S.esc(editWk ? editWk.room : "R. VII-A") + '" placeholder="Ruang / Lab" />' +
+        '<label style="display:flex;align-items:center;gap:5px;font-size:0.78rem;"><input type="checkbox" id="wkLock" ' + (editWk && editWk.locked ? "checked" : "") + ' /> Kunci Slot</label>' +
+        '<button type="submit" class="btn-primary btn-sm">' + ico(editWk ? "checkCircle" : "plus", 14) + (editWk ? " Simpan Perubahan" : " Cek Bentrok &amp; Tambah") + '</button>' +
+        '</div></form>' +
+        '<div class="panel-card"><h4>Impor Jadwal dari aSc Timetables / CSV / Excel (.xlsx)</h4>' +
+        '<p style="font-size:0.8rem;color:var(--text-muted);margin:6px 0 10px;">Impor file <code>.csv</code>, <code>.tsv</code>, atau <code>.xlsx</code> (kolom Hari/Day, Jam/Period, JP, Kelas, Mapel, Guru, Ruang) tanpa input ulang.</p>' +
+        '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
+        '<label class="btn-primary btn-sm" style="cursor:pointer;">' + ico("upload", 14) + ' Impor aSc CSV / .xlsx<input type="file" id="wkImportFile" accept=".csv,.tsv,.txt,.xlsx" style="display:none;" /></label>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnDlWkTpl">' + ico("download", 14) + ' Unduh Template CSV</button>' +
+        '<button type="button" class="btn-outline btn-sm" id="btnGoEx">' + ico("table", 14) + ' Ekspor Excel / SK PDF</button>' +
+        '</div>' +
+        '<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap;">' +
+        '<select id="wkFilterDay" class="select" style="width:130px;"><option value="Semua">Semua Hari</option>' + ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"].map(function (d) { return '<option ' + (dayFilter === d ? "selected" : "") + '>' + d + '</option>'; }).join("") + '</select>' +
+        '<select id="wkFilterCls" class="select" style="width:130px;"><option value="Semua">Semua Kelas</option>' + allClasses.map(function (c) { return '<option ' + (clsFilter === c ? "selected" : "") + '>' + S.esc(c) + '</option>'; }).join("") + '</select>' +
+        '</div></div></div>' +
+        (conflicts.length ? '<div class="sub-card" style="border-color:var(--danger);margin-bottom:12px;"><strong>Peringatan Bentrok Jadwal (' + conflicts.length + '):</strong><br>' + conflicts.map(function (c) { return "• " + S.esc(c); }).join("<br>") + '</div>' : '<div class="sub-card" style="margin-bottom:12px;color:var(--ok);font-weight:700;">Status Jadwal: 0 Bentrok (Guru, Kelas &amp; Ruang Aman).</div>') +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Hari / JP &amp; Waktu</th><th>Guru</th><th>Mapel &amp; Kelas</th><th>Ruang</th><th>Aksi</th></tr></thead><tbody>' +
+        (visibleSched.length ? visibleSched.map(function (w) {
+          var tRange = S.timeRangeForWakaEntry(w, wb);
+          return '<tr><td><strong>' + S.esc(w.day) + '</strong> JP ' + w.period + (w.jp > 1 ? '–' + (Number(w.period) + Number(w.jp) - 1) : '') + ' (' + w.jp + ' JP)<br><small style="color:var(--text-muted)">' + S.esc(tRange) + '</small></td>' +
+            '<td>' + S.esc(w.teacher) + '</td><td>' + S.esc(w.subject + " • " + w.className) + (w.locked ? ' <span class="badge">Locked</span>' : '') + '</td><td>' + S.esc(w.room || "-") + '</td>' +
+            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-wk="' + S.esc(w.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-outline btn-sm" data-lock-wk="' + S.esc(w.id) + '">' + ico("lock", 13) + (w.locked ? " Buka" : " Kunci") + '</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-wk="' + S.esc(w.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
+        }).join("") : '<tr><td colspan="5" style="text-align:center;padding:16px;">Belum ada jadwal sesuai filter.</td></tr>') +
+        '</tbody></table></div>';
+    }
 
     root.innerHTML = html;
 
-    root.querySelector("#wakaBellForm").addEventListener("submit", function (e) {
-      e.preventDefault();
-      S.mutate(function (s) {
-        s.wakaBell.mode = root.querySelector("#wbMode").value;
-        s.wakaBell.startHm = root.querySelector("#wbStart").value.trim();
-        s.wakaBell.jpMinutes = Number(root.querySelector("#wbJp").value) || 40;
-      }, "Atur Bel Sekolah", root.querySelector("#wbMode").value);
+    root.querySelectorAll("[data-sub]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
+    });
+    root.querySelectorAll("[data-bell-prev]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.wakaBellPreview = b.getAttribute("data-bell-prev"); ctx.render(); });
     });
 
-    root.querySelector("#wakaForm").addEventListener("submit", function (e) {
+    var bellForm = root.querySelector("#wakaBellForm");
+    if (bellForm) bellForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      var classes = root.querySelector("#wbClasses").value.split(",").map(function (c) { return c.trim(); }).filter(Boolean);
+      S.mutate(function (s) {
+        s.wakaBell = {
+          startHm: root.querySelector("#wbStart").value.trim() || "07:00",
+          jpMinutes: Math.min(60, Math.max(20, Number(root.querySelector("#wbJp").value) || 40)),
+          totalPeriods: Math.min(12, Math.max(4, Number(root.querySelector("#wbTot").value) || 8)),
+          break1After: Number(root.querySelector("#wbB1A").value) || 0,
+          break1Min: Number(root.querySelector("#wbB1M").value) || 0,
+          break2After: Number(root.querySelector("#wbB2A").value) || 0,
+          break2Min: Number(root.querySelector("#wbB2M").value) || 0,
+          includeCeremony: !!root.querySelector("#wbCer").checked,
+          fridayStartHm: root.querySelector("#wbFStart").value.trim() || "07:00",
+          fridayJpMin: Math.min(60, Math.max(20, Number(root.querySelector("#wbFJp").value) || 35)),
+          fridayTotalPeriods: Math.min(10, Math.max(3, Number(root.querySelector("#wbFTot").value) || 5)),
+          fridayBreakAfter: Number(root.querySelector("#wbFBA").value) || 0,
+          fridayBreakMin: Number(root.querySelector("#wbFBM").value) || 0,
+          saturdayStartHm: root.querySelector("#wbSStart").value.trim() || "07:00",
+          saturdayJpMin: Math.min(60, Math.max(20, Number(root.querySelector("#wbSJp").value) || 35)),
+          saturdayTotalPeriods: Math.min(10, Math.max(3, Number(root.querySelector("#wbSTot").value) || 6)),
+          saturdayBreakAfter: 3,
+          saturdayBreakMin: 15,
+          ramadanEnabled: !!root.querySelector("#wbRamadan").checked,
+          ramadanStartHm: root.querySelector("#wbRStart").value.trim() || "07:30",
+          ramadanJpMin: Math.min(45, Math.max(20, Number(root.querySelector("#wbRJp").value) || 30)),
+          ramadanBreakMin: Number(root.querySelector("#wbRBrk").value) || 15,
+          fiveDayWeek: !!root.querySelector("#wbFiveDay").checked,
+          classesList: classes.length ? Array.from(new Set(classes)) : ["VII-A"],
+          mode: root.querySelector("#wbRamadan").checked ? "Mode Ramadan" : "Normal"
+        };
+      }, "Simpan Preset Bel Per Hari");
+      alert("Preset Bel Senin–Kamis, Jumat, Sabtu" + (root.querySelector("#wbRamadan").checked ? " & Mode Ramadan" : "") + " disimpan!");
+    });
+
+    var btnCancelWk = root.querySelector("#btnCancelEditWk");
+    if (btnCancelWk) btnCancelWk.addEventListener("click", function () { ctx.editWakaId = null; ctx.render(); });
+
+    var wkForm = root.querySelector("#wakaForm");
+    if (wkForm) wkForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var editId = ctx.editWakaId;
       var item = {
-        id: S.uid("wk"),
+        id: editId || S.uid("wk"),
         day: root.querySelector("#wkDay").value,
-        period: Number(root.querySelector("#wkPeriod").value) || 1,
-        jp: Number(root.querySelector("#wkJp").value) || 2,
+        period: Math.min(12, Math.max(1, Number(root.querySelector("#wkPeriod").value) || 1)),
+        jp: Math.min(6, Math.max(1, Number(root.querySelector("#wkJp").value) || 1)),
         teacher: root.querySelector("#wkTeacher").value.trim(),
         subject: root.querySelector("#wkSubj").value.trim(),
         className: root.querySelector("#wkClass").value.trim(),
-        room: root.querySelector("#wkRoom").value.trim()
+        room: root.querySelector("#wkRoom").value.trim(),
+        locked: !!root.querySelector("#wkLock").checked
       };
-      var testList = st.wakaSchedule.concat([item]);
-      var testConf = S.detectScheduleConflicts(testList);
-      if (testConf.length > conflicts.length) {
-        alert("BENTROK TERDETEKSI:\n" + testConf[testConf.length - 1] + "\nPilih slot jam/ruang lain.");
+      var clashes = S.conflictsForCandidate(item, st.wakaSchedule);
+      if (clashes.length) {
+        alert("BENTROK 3-ARAH TERDETEKSI:\n" + clashes.join("\n") + "\nSilakan pilih hari/JP/ruang lain.");
         return;
       }
-      S.mutate(function (s) { s.wakaSchedule.push(item); }, "Tambah Jadwal Waka", item.day + " JP " + item.period + " - " + item.teacher);
+      ctx.editWakaId = null;
+      S.mutate(function (s) {
+        if (editId) s.wakaSchedule = s.wakaSchedule.map(function (x) { return x.id === editId ? item : x; });
+        else s.wakaSchedule.push(item);
+        if (s.wakaBell && Array.isArray(s.wakaBell.classesList) && s.wakaBell.classesList.indexOf(item.className) < 0) {
+          s.wakaBell.classesList.push(item.className);
+        }
+      }, editId ? "Edit Jadwal Waka" : "Tambah Jadwal Waka", item.day + " JP " + item.period + " - " + item.teacher);
     });
 
+    root.querySelectorAll("[data-edit-wk]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editWakaId = b.getAttribute("data-edit-wk"); ctx.render(); });
+    });
+    root.querySelectorAll("[data-lock-wk]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-lock-wk");
+        S.mutate(function (s) {
+          var it = s.wakaSchedule.find(function (x) { return x.id === id; });
+          if (it) it.locked = !it.locked;
+        }, "Toggle Kunci Slot Jadwal", id);
+      });
+    });
     root.querySelectorAll("[data-del-wk]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-wk");
-        S.mutate(function (s) { s.wakaSchedule = s.wakaSchedule.filter(function (x) { return x.id !== id; }); });
+        if (typeof confirm === "function" && !confirm("Hapus slot jadwal ini?")) return;
+        S.mutate(function (s) { s.wakaSchedule = s.wakaSchedule.filter(function (x) { return x.id !== id; }); if (ctx.editWakaId === id) ctx.editWakaId = null; }, "Hapus Slot Jadwal", id);
       });
     });
 
-    root.querySelector("#btnSubFinder").addEventListener("click", function () {
-      var day = root.querySelector("#wkDay").value;
-      var per = Number(root.querySelector("#wkPeriod").value) || 1;
-      var busy = st.wakaSchedule.filter(function (w) { return w.day === day && Number(w.period) === per; }).map(function (w) { return w.teacher.toLowerCase(); });
-      var free = st.staff.filter(function (x) { return busy.indexOf(x.name.toLowerCase()) < 0; });
-      alert("Guru kosong pada " + day + " JP " + per + ":\n" + (free.length ? free.map(function (f) { return "• " + f.name + " (" + f.role + ")"; }).join("\n") : "Tidak ada guru tercatat kosong di Direktori GTK."));
+    var fDaySel = root.querySelector("#wkFilterDay");
+    if (fDaySel) fDaySel.addEventListener("change", function () { ctx.wakaDayFilter = fDaySel.value; ctx.render(); });
+    var fClsSel = root.querySelector("#wkFilterCls");
+    if (fClsSel) fClsSel.addEventListener("change", function () { ctx.wakaClassFilter = fClsSel.value; ctx.render(); });
+    var btnGoEx = root.querySelector("#btnGoEx");
+    if (btnGoEx) btnGoEx.addEventListener("click", function () { ctx.setSubTab("ekspor"); });
+
+    var btnTpl = root.querySelector("#btnDlWkTpl");
+    if (btnTpl) btnTpl.addEventListener("click", function () {
+      S.downloadBlob("Template_Jadwal_aSc_SIM_Sekolah.csv", S.sampleWakaCsvTemplate(), "text/csv;charset=utf-8");
     });
 
-    root.querySelector("#btnPrintSkJtm").addEventListener("click", function () {
-      var tbl = '<table class="rpt"><thead><tr><th>Hari</th><th>JP</th><th>Guru</th><th>Mapel</th><th>Kelas</th><th>Ruang</th></tr></thead><tbody>' +
-        st.wakaSchedule.map(function (w) { return '<tr><td>' + S.esc(w.day) + '</td><td>' + w.period + ' (' + w.jp + ' JP)</td><td>' + S.esc(w.teacher) + '</td><td>' + S.esc(w.subject) + '</td><td>' + S.esc(w.className) + '</td><td>' + S.esc(w.room) + '</td></tr>'; }).join("") + '</tbody></table>';
-      S.openPrintReport({ title: "SK Pembagian Tugas Mengajar & Jadwal Induk", docType: "WAKA AKADEMIK", bodyHtml: tbl });
+    var impInp = root.querySelector("#wkImportFile");
+    if (impInp) impInp.addEventListener("change", function (e) {
+      var f = e.target.files && e.target.files[0];
+      if (!f) return;
+      var isXlsx = /\.xlsx$/i.test(f.name);
+      var r = new FileReader();
+      r.onload = async function () {
+        try {
+          var res = isXlsx
+            ? S.parseWakaScheduleRows(await S.readXlsxRowsFromArrayBuffer(r.result))
+            : S.parseWakaScheduleCsv(String(r.result || ""));
+          if (!res.entries.length) { alert("Tidak ada baris jadwal yang terbaca. Pastikan kolom Hari, Jam, Kelas, Mapel, Guru sesuai."); return; }
+          S.mutate(function (s) {
+            s.wakaSchedule = s.wakaSchedule.concat(res.entries);
+            res.entries.forEach(function (it) {
+              if (s.wakaBell && Array.isArray(s.wakaBell.classesList) && s.wakaBell.classesList.indexOf(it.className) < 0) {
+                s.wakaBell.classesList.push(it.className);
+              }
+            });
+          }, "Impor Jadwal aSc/CSV", res.entries.length + " sesi diimpor (dilewati: " + res.skipped + ")");
+          alert("Berhasil impor " + res.entries.length + " sesi jadwal! Dilewati: " + res.skipped);
+        } catch (err) { alert("Gagal impor jadwal: " + err.message); }
+      };
+      if (isXlsx) r.readAsArrayBuffer(f); else r.readAsText(f);
+    });
+
+    // Subtab Auto-Solver handlers
+    var btnCancelLoad = root.querySelector("#btnCancelEditLoad");
+    if (btnCancelLoad) btnCancelLoad.addEventListener("click", function () { ctx.editLoadId = null; ctx.render(); });
+
+    var loadForm = root.querySelector("#loadForm");
+    if (loadForm) loadForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var editId = ctx.editLoadId;
+      ctx.editLoadId = null;
+      S.mutate(function (s) {
+        if (!Array.isArray(s.wakaLoads)) s.wakaLoads = [];
+        var rec = {
+          id: editId || S.uid("ld"),
+          teacher: root.querySelector("#ldTeacher").value.trim(),
+          subject: root.querySelector("#ldSubj").value.trim(),
+          className: root.querySelector("#ldCls").value.trim(),
+          room: root.querySelector("#ldRoom").value.trim(),
+          totalJp: Math.min(20, Math.max(1, Number(root.querySelector("#ldTot").value) || 2)),
+          blockSize: Math.min(4, Math.max(1, Number(root.querySelector("#ldBlk").value) || 2))
+        };
+        if (editId) s.wakaLoads = s.wakaLoads.map(function (x) { return x.id === editId ? rec : x; });
+        else s.wakaLoads.push(rec);
+      }, editId ? "Edit Beban Ajar" : "Tambah Beban Ajar");
+    });
+
+    root.querySelectorAll("[data-edit-load]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editLoadId = b.getAttribute("data-edit-load"); ctx.render(); });
+    });
+    root.querySelectorAll("[data-del-load]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-del-load");
+        S.mutate(function (s) { s.wakaLoads = (s.wakaLoads || []).filter(function (x) { return x.id !== id; }); if (ctx.editLoadId === id) ctx.editLoadId = null; });
+      });
+    });
+
+    var btnPullLoads = root.querySelector("#btnPullLoads");
+    if (btnPullLoads) btnPullLoads.addEventListener("click", function () {
+      if (!st.wakaSchedule.length) { alert("Belum ada jadwal untuk ditarik."); return; }
+      var grp = {};
+      st.wakaSchedule.forEach(function (w) {
+        var k = w.teacher.toLowerCase() + "|" + w.subject.toLowerCase() + "|" + w.className.toLowerCase();
+        if (!grp[k]) grp[k] = { id: S.uid("ld"), teacher: w.teacher, subject: w.subject, className: w.className, totalJp: 0, blockSize: Math.min(3, Math.max(1, Number(w.jp) || 2)), room: w.room || "" };
+        grp[k].totalJp += Number(w.jp) || 1;
+      });
+      var list = Object.keys(grp).map(function (k) { return grp[k]; });
+      S.mutate(function (s) { s.wakaLoads = list; }, "Tarik Beban dari Jadwal", list.length + " paket");
+    });
+
+    var uaForm = root.querySelector("#uaForm");
+    if (uaForm) uaForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var tc = root.querySelector("#uaTeacher").value.trim();
+      if (!tc) return;
+      S.mutate(function (s) {
+        if (!Array.isArray(s.wakaUnavailabilities)) s.wakaUnavailabilities = [];
+        s.wakaUnavailabilities.push({ id: S.uid("ua"), teacher: tc, day: root.querySelector("#uaDay").value, period: Number(root.querySelector("#uaPer").value) || 0 });
+      });
+    });
+    root.querySelectorAll("[data-del-ua]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-del-ua");
+        S.mutate(function (s) { s.wakaUnavailabilities = (s.wakaUnavailabilities || []).filter(function (x) { return x.id !== id; }); });
+      });
+    });
+
+    var btnRunSolver = root.querySelector("#btnRunAutoSolver");
+    if (btnRunSolver) btnRunSolver.addEventListener("click", function () {
+      var loads = st.wakaLoads || [];
+      if (!loads.length) { alert("Tambahkan beban mengajar terlebih dahulu."); return; }
+      var keepLocked = !!root.querySelector("#chkKeepLocked").checked;
+      var res = S.solveWakaTimetable(loads, keepLocked);
+      ctx.solverReport = { summary: res.placedBlocks + "/" + res.totalBlocks + " blok berhasil disusun (0 bentrok).", unplaced: res.unplacedLoads };
+      S.mutate(function (s) {
+        s.wakaSchedule = res.generatedEntries;
+        res.generatedEntries.forEach(function (it) {
+          if (s.wakaBell && Array.isArray(s.wakaBell.classesList) && s.wakaBell.classesList.indexOf(it.className) < 0) s.wakaBell.classesList.push(it.className);
+        });
+      }, "Jalankan Auto-Solver", ctx.solverReport.summary);
+    });
+
+    // Subtab Validasi JTM & Guru Pengganti
+    var jtmLimitForm = root.querySelector("#jtmLimitForm");
+    if (jtmLimitForm) jtmLimitForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var minV = Math.min(48, Math.max(1, Number(root.querySelector("#jtmMinInp").value) || 24));
+      var maxV = Math.max(minV, Number(root.querySelector("#jtmMaxInp").value) || 40);
+      S.mutate(function (s) { s.wakaConfig = Object.assign({}, s.wakaConfig, { minJtm: minV, maxJtm: maxV }); }, "Ubah Ambang JTM", minV + "-" + maxV + " JP");
+    });
+
+    root.querySelectorAll("[data-wa-teacher]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var tName = b.getAttribute("data-wa-teacher");
+        var sum = jtmSummaries.find(function (x) { return x.teacher === tName; });
+        var rows = st.wakaSchedule.filter(function (w) { return w.teacher === tName; }).sort(function (a, b) { return a.period - b.period; });
+        var msg = "*JADWAL MENGAJAR — " + (st.school.schoolName || "SIM Sekolah") + "*\nGuru: " + tName + " (" + (sum ? sum.totalJp : 0) + " JP/mgg)\n" +
+          rows.map(function (r) { return "• " + r.day + " JP " + r.period + " (" + S.timeRangeForWakaEntry(r, wb) + "): " + r.subject + " - " + r.className + (r.room ? " [" + r.room + "]" : ""); }).join("\n");
+        var phone = (sum && sum.phone ? sum.phone : "").replace(/\D/g, "").replace(/^0/, "62");
+        window.open("https://wa.me/" + (phone || "628315882350") + "?text=" + encodeURIComponent(msg), "_blank");
+      });
+    });
+
+    var subAbsDaySel = root.querySelector("#subAbsDaySel");
+    if (subAbsDaySel) subAbsDaySel.addEventListener("change", function () { ctx.subAbsDay = subAbsDaySel.value; ctx.render(); });
+    var subAbsTeacherSel = root.querySelector("#subAbsTeacherSel");
+    if (subAbsTeacherSel) subAbsTeacherSel.addEventListener("change", function () { ctx.subAbsTeacher = subAbsTeacherSel.value; ctx.render(); });
+    var subReasonInp = root.querySelector("#subReasonInp");
+    if (subReasonInp) subReasonInp.addEventListener("input", function () { ctx.subReason = subReasonInp.value; });
+
+    root.querySelectorAll("[data-assign-sub-slot]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var sl = st.wakaSchedule.find(function (x) { return x.id === b.getAttribute("data-assign-sub-slot"); });
+        var subT = b.getAttribute("data-sub-teacher");
+        if (!sl || !subT) return;
+        var tRange = S.timeRangeForWakaEntry(sl, wb);
+        var reason = (root.querySelector("#subReasonInp") ? root.querySelector("#subReasonInp").value.trim() : "") || "Izin";
+        S.mutate(function (s) {
+          if (!Array.isArray(s.substitutes)) s.substitutes = [];
+          s.substitutes.unshift({
+            id: S.uid("sub"), date: S.todayIso(), day: sl.day, periodLabel: "JP " + sl.period,
+            timeRange: tRange, absentTeacher: sl.teacher, reason: reason,
+            substituteTeacher: subT, subject: sl.subject, className: sl.className, jp: sl.jp
+          });
+        }, "Tugaskan Guru Pengganti", sl.teacher + " -> " + subT + " (" + sl.className + ")");
+        var stMember = st.staff.find(function (x) { return x.name.toLowerCase() === subT.toLowerCase(); });
+        var phone = (stMember && stMember.phone ? stMember.phone : "").replace(/\D/g, "").replace(/^0/, "62");
+        var msg = "*PENUGASAN GURU PENGGANTI — " + (st.school.schoolName || "SIM Sekolah") + "*\nYth. " + subT + ", mohon menggantikan " + sl.teacher + " (" + reason + ").\nHari/Jam: " + sl.day + " JP " + sl.period + " (" + tRange + ")\nKelas/Mapel: " + sl.className + " - " + sl.subject + " (" + sl.jp + " JP).";
+        window.open("https://wa.me/" + (phone || "628315882350") + "?text=" + encodeURIComponent(msg), "_blank");
+      });
+    });
+
+    var btnCancelSub = root.querySelector("#btnCancelEditSub");
+    if (btnCancelSub) btnCancelSub.addEventListener("click", function () { ctx.editSubId = null; ctx.render(); });
+    var editSubForm = root.querySelector("#editSubForm");
+    if (editSubForm) editSubForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var id = ctx.editSubId;
+      ctx.editSubId = null;
+      S.mutate(function (s) {
+        s.substitutes = (s.substitutes || []).map(function (x) {
+          return x.id === id ? Object.assign({}, x, { substituteTeacher: root.querySelector("#esSubT").value.trim(), reason: root.querySelector("#esReason").value.trim() }) : x;
+        });
+      }, "Edit Catatan Pengganti", id);
+    });
+    root.querySelectorAll("[data-edit-sub]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editSubId = b.getAttribute("data-edit-sub"); ctx.render(); });
+    });
+    root.querySelectorAll("[data-del-sub]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-del-sub");
+        if (typeof confirm === "function" && !confirm("Hapus catatan guru pengganti ini?")) return;
+        S.mutate(function (s) { s.substitutes = (s.substitutes || []).filter(function (x) { return x.id !== id; }); });
+      });
+    });
+
+    // Subtab Ekspor Excel .xlsx & SK JTM PDF Resmi
+    var btnXlsx = root.querySelector("#btnExportWakaXlsx");
+    if (btnXlsx) btnXlsx.addEventListener("click", function () { S.exportWakaXlsx(); });
+
+    var btnMasterPdf = root.querySelector("#btnPrintMasterPdf");
+    if (btnMasterPdf) btnMasterPdf.addEventListener("click", function () {
+      var tbl = '<h4>1. Distribusi Jadwal Pelajaran Resmi</h4><table class="rpt"><thead><tr><th>Hari</th><th>JP &amp; Waktu</th><th>Kelas</th><th>Mapel</th><th>Guru</th><th>Ruang</th></tr></thead><tbody>' +
+        st.wakaSchedule.map(function (w) { return '<tr><td>' + S.esc(w.day) + '</td><td>JP ' + w.period + ' (' + S.esc(S.timeRangeForWakaEntry(w, wb)) + ')</td><td>' + S.esc(w.className) + '</td><td>' + S.esc(w.subject) + '</td><td>' + S.esc(w.teacher) + '</td><td>' + S.esc(w.room || "-") + '</td></tr>'; }).join("") +
+        '</tbody></table>';
+      S.openPrintReport({ title: "Jadwal Pelajaran Induk & Preset Bel Resmi", docType: "WAKA AKADEMIK", qrPayload: "SIMSEKOLAH|ARSIP:JADWAL|NPSN:" + (st.school.npsn || "-"), bodyHtml: tbl });
+    });
+
+    var skForm = root.querySelector("#skJtmForm");
+    if (skForm) skForm.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var skNo = root.querySelector("#skNumInp").value.trim() || "421.3/001/SK-JTM/2026";
+      var skDt = root.querySelector("#skDateInp").value || S.todayIso();
+      S.mutate(function (s) { s.wakaConfig = Object.assign({}, s.wakaConfig, { skNumber: skNo }); }, "Cetak SK JTM PDF", skNo);
+      var minJ = Number(cfg.minJtm) || 24, maxJ = Number(cfg.maxJtm) || 40;
+      var body = '<p style="text-align:center;"><strong>Nomor: ' + S.esc(skNo) + '</strong></p>' +
+        '<p><strong>MENIMBANG:</strong> Bahwa dalam rangka kelancaran proses pembelajaran di ' + S.esc(st.school.schoolName || "Satuan Pendidikan") + ' Tahun Pelajaran ' + S.esc(st.school.academicYear || "2026/2027") + ', perlu menetapkan Pembagian Tugas Mengajar Guru.<br>' +
+        '<strong>MENGINGAT:</strong> UU No. 20 Tahun 2003 dan Permendikdasmen Kurikulum &amp; Standar Proses Tahun 2025.<br>' +
+        '<strong>MEMUTUSKAN:</strong> Menugaskan guru di bawah ini melaksanakan pembelajaran sesuai beban JTM standar (' + minJ + '–' + maxJ + ' JP/minggu) terhitung tanggal ' + S.esc(skDt) + '.</p>' +
+        '<table class="rpt"><thead><tr><th>No</th><th>Nama Guru</th><th>NIP</th><th>Mapel Diampu</th><th>Kelas / Rombel</th><th>Total JTM</th><th>Status</th></tr></thead><tbody>' +
+        jtmSummaries.map(function (t, i) {
+          var stLbl = t.totalJp >= minJ && t.totalJp <= maxJ ? "Ideal" : t.totalJp > maxJ ? "Kelebihan" : "Kurang";
+          return '<tr><td>' + (i + 1) + '</td><td><strong>' + S.esc(t.teacher) + '</strong></td><td>' + S.esc(t.nip || "-") + '</td><td>' + S.esc(t.subjects.join(", ")) + '</td><td>' + S.esc(t.classes.join(", ")) + '</td><td><strong>' + t.totalJp + ' JP</strong></td><td>' + stLbl + '</td></tr>';
+        }).join("") +
+        '<tr><td colspan="5"><strong>TOTAL JTM KESELURUHAN</strong></td><td><strong>' + jtmSummaries.reduce(function (a, b) { return a + b.totalJp; }, 0) + ' JP</strong></td><td><strong>' + jtmSummaries.length + ' Guru</strong></td></tr>' +
+        '</tbody></table>';
+      S.openPrintReport({ title: "Surat Keputusan Pembagian Tugas Mengajar (SK JTM)", docType: "SK KEPALA SEKOLAH", qrPayload: "SIMSEKOLAH|ARSIP:SK_JTM|NO:" + skNo + "|NPSN:" + (st.school.npsn || "-"), bodyHtml: body });
     });
   };
 
@@ -372,6 +881,8 @@
       '</div>';
 
     if (sub === "surat") {
+      var editDisp = ctx.editDispId ? st.dispositions.find(function (x) { return x.id === ctx.editDispId; }) : null;
+      if (ctx.editDispId && !editDisp) ctx.editDispId = null;
       var romans = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"];
       var mIdx = new Date().getMonth();
       var nextNo = String(st.outgoingMailSeq || 1).padStart(3, "0") + "/421.3/" + (st.school.npsn || "SIM") + "/" + romans[mIdx] + "/" + new Date().getFullYear();
@@ -384,18 +895,24 @@
         '<button type="button" class="btn-outline btn-sm" data-tpl-surat="Surat Izin Kegiatan Siswa">Surat Izin Kegiatan PDF</button>' +
         '<button type="button" class="btn-outline btn-sm" data-tpl-surat="Surat Keterangan Siswa Aktif">Ket. Aktif PDF</button>' +
         '</div></div>' +
-        '<form id="dispForm" class="panel-card"><h4>Input Surat Masuk &amp; E-Disposisi</h4>' +
-        '<div class="grid-2"><input id="dMailNo" class="input" placeholder="No. Surat Masuk" /><input id="dSender" class="input" placeholder="Pengirim / Dinas" /></div>' +
-        '<div class="grid-2" style="margin-top:8px;"><input id="dSubj" class="input" required placeholder="Perihal Surat" /><input id="dTarget" class="input" value="Waka Kurikulum" placeholder="Tujuan Disposisi" /></div>' +
-        '<button type="submit" class="btn-primary btn-sm" style="margin-top:8px;">Simpan Disposisi</button></form></div>' +
+        '<form id="dispForm" class="panel-card ' + (editDisp ? "edit-form-active" : "") + '">' +
+        (editDisp ? '<div class="edit-banner"><span>Mengedit Surat: ' + S.esc(editDisp.mailNumber) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditDisp">Batal</button></div>' : "") +
+        '<h4>' + (editDisp ? "Edit Disposisi Surat" : "Input Surat Masuk &amp; E-Disposisi") + '</h4>' +
+        '<div class="grid-2"><input id="dMailNo" class="input" value="' + S.esc(editDisp ? editDisp.mailNumber : "") + '" placeholder="No. Surat Masuk" /><input id="dSender" class="input" value="' + S.esc(editDisp ? editDisp.sender : "") + '" placeholder="Pengirim / Dinas" /></div>' +
+        '<div class="grid-2" style="margin-top:8px;"><input id="dSubj" class="input" required value="' + S.esc(editDisp ? editDisp.subject : "") + '" placeholder="Perihal Surat" /><input id="dTarget" class="input" value="' + S.esc(editDisp ? editDisp.target : "Waka Kurikulum") + '" placeholder="Tujuan Disposisi" /></div>' +
+        '<button type="submit" class="btn-primary btn-sm" style="margin-top:8px;">' + ico(editDisp ? "checkCircle" : "plus", 14) + (editDisp ? " Simpan Perubahan Disposisi" : " Simpan Disposisi") + '</button></form></div>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>No. Surat</th><th>Perihal &amp; Pengirim</th><th>Tujuan</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
         (st.dispositions.length ? st.dispositions.map(function (d) {
           return '<tr><td>' + S.esc(d.mailNumber) + '</td><td><strong>' + S.esc(d.subject) + '</strong><br><small>' + S.esc(d.sender) + '</small></td><td>' + S.esc(d.target) + '</td>' +
             '<td><span class="badge">' + S.esc(d.status) + '</span></td>' +
-            '<td><button type="button" class="btn-outline btn-sm" data-adv-disp="' + S.esc(d.id) + '">Lanjut Status</button></td></tr>';
+            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-adv-disp="' + S.esc(d.id) + '">Lanjut Status</button>' +
+            '<button type="button" class="btn-outline btn-sm" data-edit-disp="' + S.esc(d.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-disp="' + S.esc(d.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
         }).join("") : '<tr><td colspan="5" style="text-align:center;padding:16px;">Belum ada agenda surat disposisi.</td></tr>') +
         '</tbody></table></div>';
     } else if (sub === "bos") {
+      var editFin = ctx.editFinId ? st.financeEntries.find(function (x) { return x.id === ctx.editFinId; }) : null;
+      if (ctx.editFinId && !editFin) ctx.editFinId = null;
       var masuk = st.financeEntries.filter(function (f) { return f.type === "MASUK"; }).reduce(function (a, b) { return a + Number(b.amount || 0); }, 0);
       var keluar = st.financeEntries.filter(function (f) { return f.type === "KELUAR"; }).reduce(function (a, b) { return a + Number(b.amount || 0); }, 0);
       html += '<div class="grid-kpi">' +
@@ -403,49 +920,63 @@
         '<div class="kpi-box"><div class="kpi-label">Total Pengeluaran</div><div class="kpi-val">' + S.formatRupiah(keluar) + '</div></div>' +
         '<div class="kpi-box"><div class="kpi-label">Saldo Kas BOS/Komite</div><div class="kpi-val">' + S.formatRupiah(masuk - keluar) + '</div></div>' +
         '</div>' +
-        '<form id="finForm" class="sub-card" style="margin-bottom:12px;"><h4>Catat Transaksi BKU &amp; Cetak Kuitansi Terbilang</h4>' +
+        '<form id="finForm" class="sub-card ' + (editFin ? "edit-form-active" : "") + '" style="margin-bottom:12px;">' +
+        (editFin ? '<div class="edit-banner"><span>Mengedit Transaksi Kas BOS: ' + S.esc(editFin.desc) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditFin">Batal Edit</button></div>' : "") +
+        '<h4>' + (editFin ? "Edit Transaksi BKU" : "Catat Transaksi BKU &amp; Cetak Kuitansi Terbilang") + '</h4>' +
         '<div class="grid-3">' +
-        '<select id="fType" class="select"><option value="MASUK">Pemasukan (+)</option><option value="KELUAR">Pengeluaran (-)</option></select>' +
-        '<input id="fCat" class="input" value="Dana BOS" placeholder="Kategori" />' +
-        '<input id="fAmt" type="number" class="input" required placeholder="Nominal (Rp)" min="1" />' +
+        '<select id="fType" class="select"><option value="MASUK" ' + (editFin && editFin.type === "MASUK" ? "selected" : "") + '>Pemasukan (+)</option><option value="KELUAR" ' + (editFin && editFin.type === "KELUAR" ? "selected" : "") + '>Pengeluaran (-)</option></select>' +
+        '<input id="fCat" class="input" value="' + S.esc(editFin ? editFin.category : "Dana BOS") + '" placeholder="Kategori" />' +
+        '<input id="fAmt" type="number" class="input" required value="' + (editFin ? editFin.amount : "") + '" placeholder="Nominal (Rp)" min="1" />' +
         '</div><div class="grid-2" style="margin-top:8px;">' +
-        '<input id="fDesc" class="input" required placeholder="Uraian transaksi..." />' +
-        '<input id="fParty" class="input" placeholder="Penyetor / Penerima" />' +
+        '<input id="fDesc" class="input" required value="' + S.esc(editFin ? editFin.desc : "") + '" placeholder="Uraian transaksi..." />' +
+        '<input id="fParty" class="input" value="' + S.esc(editFin ? editFin.party : "") + '" placeholder="Penyetor / Penerima" />' +
         '</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
-        '<button type="submit" class="btn-primary btn-sm">Simpan Transaksi</button>' +
+        '<button type="submit" class="btn-primary btn-sm">' + ico(editFin ? "checkCircle" : "plus", 14) + (editFin ? " Simpan Perubahan Transaksi" : " Simpan Transaksi") + '</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintBku">' + ico("printer", 14) + ' Cetak Laporan BKU PDF</button>' +
         '</div></form>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Tanggal</th><th>Uraian &amp; Pihak</th><th>Nominal</th><th>Aksi</th></tr></thead><tbody>' +
         st.financeEntries.map(function (f) {
           return '<tr><td>' + S.esc(f.date) + '</td><td><strong>' + S.esc(f.desc) + '</strong><br><small>' + S.esc(f.category + " • " + (f.party || "-")) + '</small></td>' +
             '<td style="font-weight:700;color:' + (f.type === "MASUK" ? "var(--ok)" : "var(--danger)") + '">' + (f.type === "MASUK" ? "+ " : "- ") + S.formatRupiah(f.amount) + '</td>' +
-            '<td><button type="button" class="btn-outline btn-sm" data-kuitansi="' + S.esc(f.id) + '">Kuitansi PDF</button></td></tr>';
+            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-kuitansi="' + S.esc(f.id) + '">Kuitansi PDF</button>' +
+            '<button type="button" class="btn-outline btn-sm" data-edit-fin="' + S.esc(f.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-fin="' + S.esc(f.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
         }).join("") + '</tbody></table></div>';
     } else if (sub === "sarpras") {
-      html += '<form id="sarForm" class="sub-card" style="margin-bottom:12px;"><h4>Inventaris Sarana &amp; Prasarana Sekolah</h4>' +
+      var editSr = ctx.editSrId ? st.sarpras.find(function (x) { return x.id === ctx.editSrId; }) : null;
+      if (ctx.editSrId && !editSr) ctx.editSrId = null;
+      html += '<form id="sarForm" class="sub-card ' + (editSr ? "edit-form-active" : "") + '" style="margin-bottom:12px;">' +
+        (editSr ? '<div class="edit-banner"><span>Mengedit Sarpras: ' + S.esc(editSr.name) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditSr">Batal Edit</button></div>' : "") +
+        '<h4>' + (editSr ? "Edit Inventaris Sarpras" : "Inventaris Sarana &amp; Prasarana Sekolah") + '</h4>' +
         '<div class="grid-3">' +
-        '<input id="srName" class="input" required placeholder="Nama Barang / Ruang" />' +
-        '<input id="srQty" type="number" class="input" value="1" min="1" />' +
-        '<select id="srCond" class="select"><option>Baik</option><option>Rusak Ringan</option><option>Rusak Berat</option></select>' +
+        '<input id="srName" class="input" required value="' + S.esc(editSr ? editSr.name : "") + '" placeholder="Nama Barang / Ruang" />' +
+        '<input id="srQty" type="number" class="input" value="' + (editSr ? editSr.qty : 1) + '" min="1" />' +
+        '<select id="srCond" class="select">' + ["Baik", "Rusak Ringan", "Rusak Berat"].map(function (c) { return '<option ' + (editSr && editSr.cond === c ? "selected" : "") + '>' + c + '</option>'; }).join("") + '</select>' +
         '</div><div style="display:flex;gap:8px;margin-top:8px;">' +
-        '<button type="submit" class="btn-primary btn-sm">Tambah Inventaris</button>' +
+        '<button type="submit" class="btn-primary btn-sm">' + ico(editSr ? "checkCircle" : "plus", 14) + (editSr ? " Simpan Perubahan" : " Tambah Inventaris") + '</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintSarpras">Cetak Laporan Sarpras PDF</button>' +
         '</div></form>' +
         '<div class="table-wrap"><table class="data-table"><thead><tr><th>Barang / Aset</th><th>Jumlah</th><th>Kondisi</th><th>Aksi</th></tr></thead><tbody>' +
         (st.sarpras.length ? st.sarpras.map(function (sr) {
-          return '<tr><td><strong>' + S.esc(sr.name) + '</strong></td><td>' + sr.qty + '</td><td>' + S.esc(sr.cond) + '</td><td><button type="button" class="btn-danger btn-sm" data-del-sr="' + S.esc(sr.id) + '">Hapus</button></td></tr>';
+          return '<tr><td><strong>' + S.esc(sr.name) + '</strong></td><td>' + sr.qty + '</td><td>' + S.esc(sr.cond) + '</td>' +
+            '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-sr="' + S.esc(sr.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-sr="' + S.esc(sr.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
         }).join("") : '<tr><td colspan="4" style="text-align:center;padding:16px;">Belum ada data sarpras.</td></tr>') + '</tbody></table></div>';
     } else {
-      html += '<form id="gtkForm" class="sub-card" style="margin-bottom:12px;"><h4>Direktori Guru, Wali Kelas &amp; Tendik (GTK)</h4>' +
+      var editGtk = ctx.editGtkId ? st.staff.find(function (x) { return x.id === ctx.editGtkId; }) : null;
+      if (ctx.editGtkId && !editGtk) ctx.editGtkId = null;
+      html += '<form id="gtkForm" class="sub-card ' + (editGtk ? "edit-form-active" : "") + '" style="margin-bottom:12px;">' +
+        (editGtk ? '<div class="edit-banner"><span>Mengedit Data GTK: ' + S.esc(editGtk.name) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditGtk">Batal Edit</button></div>' : "") +
+        '<h4>' + (editGtk ? "Edit Data Guru, Wali Kelas &amp; Tendik" : "Direktori Guru, Wali Kelas &amp; Tendik (GTK)") + '</h4>' +
         '<div class="grid-3">' +
-        '<input id="gName" class="input" required placeholder="Nama & Gelar" />' +
-        '<input id="gNip" class="input" placeholder="NIP / NUPTK" />' +
-        '<select id="gRole" class="select"><option>Guru Mapel</option><option>Wali Kelas</option><option>Kepala Sekolah</option><option>TAS / Tendik</option></select>' +
-        '<input id="gSubj" class="input" placeholder="Mapel / Unit" />' +
-        '<input id="gWali" class="input" placeholder="Wali Kelas (mis VII-A)" />' +
-        '<input id="gPhone" class="input" placeholder="No. WhatsApp" />' +
+        '<input id="gName" class="input" required value="' + S.esc(editGtk ? editGtk.name : "") + '" placeholder="Nama & Gelar" />' +
+        '<input id="gNip" class="input" value="' + S.esc(editGtk ? editGtk.nip : "") + '" placeholder="NIP / NUPTK" />' +
+        '<select id="gRole" class="select">' + ["Guru Mapel", "Wali Kelas", "Kepala Sekolah", "TAS / Tendik"].map(function (r) { return '<option ' + (editGtk && editGtk.role === r ? "selected" : "") + '>' + r + '</option>'; }).join("") + '</select>' +
+        '<input id="gSubj" class="input" value="' + S.esc(editGtk ? editGtk.subject : "") + '" placeholder="Mapel / Unit" />' +
+        '<input id="gWali" class="input" value="' + S.esc(editGtk ? editGtk.classWali : "") + '" placeholder="Wali Kelas (mis VII-A)" />' +
+        '<input id="gPhone" class="input" value="' + S.esc(editGtk ? editGtk.phone : "") + '" placeholder="No. WhatsApp" />' +
         '</div><div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">' +
-        '<button type="submit" class="btn-primary btn-sm">' + ico("plus", 14) + ' Simpan GTK</button>' +
+        '<button type="submit" class="btn-primary btn-sm">' + ico(editGtk ? "checkCircle" : "plus", 14) + (editGtk ? " Simpan Perubahan GTK" : " Simpan GTK") + '</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnExportGtkCsv">Ekspor CSV GTK</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintGtkCards">' + ico("idCard", 14) + ' Cetak Kartu Pegawai QR PDF</button>' +
         '</div></form>' +
@@ -453,9 +984,10 @@
         st.staff.map(function (g) {
           return '<tr><td><strong>' + S.esc(g.name) + '</strong><br><small>NIP: ' + S.esc(g.nip || "-") + '</small></td>' +
             '<td><span class="badge">' + S.esc(g.role) + '</span></td><td>' + S.esc(g.subject || "-") + ' • Wali: ' + S.esc(g.classWali || "-") + '</td>' +
-            '<td><div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+            '<td><div class="action-row">' +
             '<button type="button" class="btn-outline btn-sm" data-activate-gtk="' + S.esc(g.id) + '">Jadikan Aktif</button>' +
-            '<button type="button" class="btn-danger btn-sm" data-del-gtk="' + S.esc(g.id) + '">Hapus</button>' +
+            '<button type="button" class="btn-outline btn-sm" data-edit-gtk="' + S.esc(g.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-gtk="' + S.esc(g.id) + '">' + ico("trash", 13) + ' Hapus</button>' +
             '</div></td></tr>';
         }).join("") + '</tbody></table></div>';
     }
@@ -466,16 +998,27 @@
       b.addEventListener("click", function () { ctx.setSubTab(b.getAttribute("data-sub")); });
     });
 
+    var btnCancelGtk = root.querySelector("#btnCancelEditGtk");
+    if (btnCancelGtk) btnCancelGtk.addEventListener("click", function () { ctx.editGtkId = null; ctx.render(); });
+
     var gtkForm = root.querySelector("#gtkForm");
     if (gtkForm) gtkForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      var gId = ctx.editGtkId;
+      ctx.editGtkId = null;
       S.mutate(function (s) {
-        s.staff.push({
-          id: S.uid("gtk"), name: root.querySelector("#gName").value.trim(), nip: root.querySelector("#gNip").value.trim(),
+        var rec = {
+          id: gId || S.uid("gtk"), name: root.querySelector("#gName").value.trim(), nip: root.querySelector("#gNip").value.trim(),
           role: root.querySelector("#gRole").value, subject: root.querySelector("#gSubj").value.trim(),
           classWali: root.querySelector("#gWali").value.trim(), phone: root.querySelector("#gPhone").value.trim()
-        });
-      }, "Tambah Data GTK");
+        };
+        if (gId) s.staff = s.staff.map(function (x) { return x.id === gId ? rec : x; });
+        else s.staff.push(rec);
+      }, gId ? "Edit Data GTK" : "Tambah Data GTK");
+    });
+
+    root.querySelectorAll("[data-edit-gtk]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editGtkId = b.getAttribute("data-edit-gtk"); ctx.render(); });
     });
 
     root.querySelectorAll("[data-activate-gtk]").forEach(function (b) {
@@ -494,7 +1037,8 @@
     root.querySelectorAll("[data-del-gtk]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-gtk");
-        S.mutate(function (s) { s.staff = s.staff.filter(function (x) { return x.id !== id; }); });
+        if (typeof confirm === "function" && !confirm("Hapus data GTK ini?")) return;
+        S.mutate(function (s) { s.staff = s.staff.filter(function (x) { return x.id !== id; }); if (ctx.editGtkId === id) ctx.editGtkId = null; });
       });
     });
 
@@ -528,17 +1072,36 @@
       });
     });
 
+    var btnCancelDisp = root.querySelector("#btnCancelEditDisp");
+    if (btnCancelDisp) btnCancelDisp.addEventListener("click", function () { ctx.editDispId = null; ctx.render(); });
+
     var dForm = root.querySelector("#dispForm");
     if (dForm) dForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      var dId = ctx.editDispId;
+      ctx.editDispId = null;
       S.mutate(function (s) {
-        s.dispositions.unshift({
-          id: S.uid("dsp"), mailNumber: root.querySelector("#dMailNo").value.trim() || "-",
+        var old = dId ? s.dispositions.find(function (x) { return x.id === dId; }) : null;
+        var rec = {
+          id: dId || S.uid("dsp"), mailNumber: root.querySelector("#dMailNo").value.trim() || "-",
           sender: root.querySelector("#dSender").value.trim() || "Eksternal",
           subject: root.querySelector("#dSubj").value.trim(), target: root.querySelector("#dTarget").value.trim(),
-          status: "Baru"
-        });
-      }, "Catat Disposisi Surat");
+          status: old ? old.status : "Baru"
+        };
+        if (dId) s.dispositions = s.dispositions.map(function (x) { return x.id === dId ? rec : x; });
+        else s.dispositions.unshift(rec);
+      }, dId ? "Edit Disposisi Surat" : "Catat Disposisi Surat");
+    });
+
+    root.querySelectorAll("[data-edit-disp]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editDispId = b.getAttribute("data-edit-disp"); ctx.render(); });
+    });
+    root.querySelectorAll("[data-del-disp]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-del-disp");
+        if (typeof confirm === "function" && !confirm("Hapus agenda surat disposisi ini?")) return;
+        S.mutate(function (s) { s.dispositions = s.dispositions.filter(function (x) { return x.id !== id; }); if (ctx.editDispId === id) ctx.editDispId = null; });
+      });
     });
 
     root.querySelectorAll("[data-adv-disp]").forEach(function (b) {
@@ -551,16 +1114,35 @@
       });
     });
 
+    var btnCancelFin = root.querySelector("#btnCancelEditFin");
+    if (btnCancelFin) btnCancelFin.addEventListener("click", function () { ctx.editFinId = null; ctx.render(); });
+
     var fForm = root.querySelector("#finForm");
     if (fForm) fForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      var fId = ctx.editFinId;
+      ctx.editFinId = null;
       S.mutate(function (s) {
-        s.financeEntries.unshift({
-          id: S.uid("fin"), date: S.todayIso(), type: root.querySelector("#fType").value,
+        var old = fId ? s.financeEntries.find(function (x) { return x.id === fId; }) : null;
+        var rec = {
+          id: fId || S.uid("fin"), date: old ? old.date : S.todayIso(), type: root.querySelector("#fType").value,
           category: root.querySelector("#fCat").value.trim(), amount: Number(root.querySelector("#fAmt").value) || 0,
           desc: root.querySelector("#fDesc").value.trim(), party: root.querySelector("#fParty").value.trim()
-        });
-      }, "Catat Transaksi Kas BOS");
+        };
+        if (fId) s.financeEntries = s.financeEntries.map(function (x) { return x.id === fId ? rec : x; });
+        else s.financeEntries.unshift(rec);
+      }, fId ? "Edit Transaksi Kas BOS" : "Catat Transaksi Kas BOS");
+    });
+
+    root.querySelectorAll("[data-edit-fin]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editFinId = b.getAttribute("data-edit-fin"); ctx.render(); });
+    });
+    root.querySelectorAll("[data-del-fin]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-del-fin");
+        if (typeof confirm === "function" && !confirm("Hapus transaksi Kas BOS ini?")) return;
+        S.mutate(function (s) { s.financeEntries = s.financeEntries.filter(function (x) { return x.id !== id; }); if (ctx.editFinId === id) ctx.editFinId = null; });
+      });
     });
 
     root.querySelectorAll("[data-kuitansi]").forEach(function (b) {
@@ -582,18 +1164,30 @@
       S.openPrintReport({ title: "Buku Kas Umum (BKU) Sekolah", docType: "KEUANGAN BOS", bodyHtml: tbl });
     });
 
+    var btnCancelSr = root.querySelector("#btnCancelEditSr");
+    if (btnCancelSr) btnCancelSr.addEventListener("click", function () { ctx.editSrId = null; ctx.render(); });
+
     var srForm = root.querySelector("#sarForm");
     if (srForm) srForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      var srId = ctx.editSrId;
+      ctx.editSrId = null;
       S.mutate(function (s) {
-        s.sarpras.push({ id: S.uid("sr"), name: root.querySelector("#srName").value.trim(), qty: Number(root.querySelector("#srQty").value) || 1, cond: root.querySelector("#srCond").value });
-      }, "Tambah Sarpras");
+        var rec = { id: srId || S.uid("sr"), name: root.querySelector("#srName").value.trim(), qty: Number(root.querySelector("#srQty").value) || 1, cond: root.querySelector("#srCond").value };
+        if (srId) s.sarpras = s.sarpras.map(function (x) { return x.id === srId ? rec : x; });
+        else s.sarpras.push(rec);
+      }, srId ? "Edit Sarpras" : "Tambah Sarpras");
+    });
+
+    root.querySelectorAll("[data-edit-sr]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editSrId = b.getAttribute("data-edit-sr"); ctx.render(); });
     });
 
     root.querySelectorAll("[data-del-sr]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-sr");
-        S.mutate(function (s) { s.sarpras = s.sarpras.filter(function (x) { return x.id !== id; }); });
+        if (typeof confirm === "function" && !confirm("Hapus item inventaris sarpras ini?")) return;
+        S.mutate(function (s) { s.sarpras = s.sarpras.filter(function (x) { return x.id !== id; }); if (ctx.editSrId === id) ctx.editSrId = null; });
       });
     });
 
@@ -820,14 +1414,19 @@
         '<button type="submit" class="btn-outline btn-sm" style="margin-top:8px;">Kirim Pengajuan</button></form></div>' +
         '<div id="wpResultBox" style="margin-top:12px;"></div>';
     } else if (sub === "pengumuman") {
+      var editAnn = ctx.editAnnId ? st.announcements.find(function (x) { return x.id === ctx.editAnnId; }) : null;
+      if (ctx.editAnnId && !editAnn) ctx.editAnnId = null;
       html += '<div class="grid-2">' +
-        '<form id="annForm" class="panel-card"><h4>Terbitkan Pengumuman Sekolah</h4>' +
-        '<input id="anTitle" class="input" required placeholder="Judul Pengumuman" style="margin-bottom:8px;" />' +
-        '<textarea id="anBody" class="textarea" rows="2" required placeholder="Isi pengumuman..."></textarea>' +
-        '<button type="submit" class="btn-primary btn-sm" style="margin-top:8px;">Terbitkan Pengumuman</button>' +
+        '<form id="annForm" class="panel-card ' + (editAnn ? "edit-form-active" : "") + '">' +
+        (editAnn ? '<div class="edit-banner"><span>Mengedit Pengumuman</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditAnn">Batal</button></div>' : "") +
+        '<h4>' + (editAnn ? "Edit Pengumuman Sekolah" : "Terbitkan Pengumuman Sekolah") + '</h4>' +
+        '<input id="anTitle" class="input" required value="' + S.esc(editAnn ? editAnn.title : "") + '" placeholder="Judul Pengumuman" style="margin-bottom:8px;" />' +
+        '<textarea id="anBody" class="textarea" rows="2" required placeholder="Isi pengumuman...">' + S.esc(editAnn ? editAnn.body : "") + '</textarea>' +
+        '<button type="submit" class="btn-primary btn-sm" style="margin-top:8px;">' + (editAnn ? "Simpan Perubahan" : "Terbitkan Pengumuman") + '</button>' +
         '<div style="margin-top:12px;">' + st.announcements.map(function (a) {
-          return '<div class="sub-card" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:start;"><div><strong>' + S.esc(a.title) + '</strong><br><small>' + S.esc(a.body) + '</small></div>' +
-            '<button type="button" class="btn-danger btn-sm" data-del-ann="' + S.esc(a.id) + '">Hapus</button></div>';
+          return '<div class="sub-card" style="margin-bottom:6px;display:flex;justify-content:space-between;align-items:start;gap:8px;flex-wrap:wrap;"><div><strong>' + S.esc(a.title) + '</strong><br><small>' + S.esc(a.body) + '</small></div>' +
+            '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-ann="' + S.esc(a.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-ann="' + S.esc(a.id) + '">' + ico("trash", 13) + ' Hapus</button></div></div>';
         }).join("") + '</div></form>' +
         '<div class="panel-card"><h4>Audit Log Aktivitas (' + st.auditLogs.length + ')</h4>' +
         '<div style="max-height:280px;overflow-y:auto;">' +
@@ -946,18 +1545,30 @@
       alert("Pengajuan izin/sakit berhasil dikirim ke Guru & Wali Kelas!");
     });
 
+    var btnCancelAnn = root.querySelector("#btnCancelEditAnn");
+    if (btnCancelAnn) btnCancelAnn.addEventListener("click", function () { ctx.editAnnId = null; ctx.render(); });
+
     var annForm = root.querySelector("#annForm");
     if (annForm) annForm.addEventListener("submit", function (e) {
       e.preventDefault();
+      var aId = ctx.editAnnId;
+      ctx.editAnnId = null;
       S.mutate(function (s) {
-        s.announcements.unshift({ id: S.uid("ann"), date: S.todayIso(), title: root.querySelector("#anTitle").value.trim(), body: root.querySelector("#anBody").value.trim(), audience: "Semua", pinned: true });
-      }, "Terbitkan Pengumuman");
+        var rec = { id: aId || S.uid("ann"), date: S.todayIso(), title: root.querySelector("#anTitle").value.trim(), body: root.querySelector("#anBody").value.trim(), audience: "Semua", pinned: true };
+        if (aId) s.announcements = s.announcements.map(function (x) { return x.id === aId ? rec : x; });
+        else s.announcements.unshift(rec);
+      }, aId ? "Edit Pengumuman" : "Terbitkan Pengumuman");
+    });
+
+    root.querySelectorAll("[data-edit-ann]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editAnnId = b.getAttribute("data-edit-ann"); ctx.render(); });
     });
 
     root.querySelectorAll("[data-del-ann]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-ann");
-        S.mutate(function (s) { s.announcements = s.announcements.filter(function (x) { return x.id !== id; }); });
+        if (typeof confirm === "function" && !confirm("Hapus pengumuman ini?")) return;
+        S.mutate(function (s) { s.announcements = s.announcements.filter(function (x) { return x.id !== id; }); if (ctx.editAnnId === id) ctx.editAnnId = null; });
       });
     });
 
@@ -1022,17 +1633,17 @@
   // 44 COMPLETE CATALOG MENUS (100% WIRED TO LIVE WORKSPACES)
   // =========================================================================
   var ALL_MENUS = [
-    { ico: "globe", name: "Multi-Bahasa & Kesehatan Data v2.10", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Audit duplikat NIS/NISN/NIP, kontak kosong, bentrok jadwal, serta cetak laporan kesehatan data PDF.", ws: "governance", sub: "exec" },
+    { ico: "globe", name: "Multi-Bahasa & Kesehatan Data v2.11", cat: "Portal & Tata Kelola", badge: "BARU", isNew: true, desc: "Audit duplikat NIS/NISN/NIP, kontak kosong, bentrok jadwal, serta cetak laporan kesehatan data PDF.", ws: "governance", sub: "exec" },
     { ico: "palette", name: "Tema Sekolah & Eksekutif KPI", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "6 pilihan tema warna aksen sekolah yang sinkron dengan tampilan aplikasi & dokumen cetak.", ws: "governance", sub: "exec" },
     { ico: "shield", name: "Laporan Pimpinan & Audit Log", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Rekap KPI lembaga, riwayat aktivitas Audit Log & tutup tahun pelajaran berkode verifikasi QR.", ws: "governance", sub: "pengumuman" },
-    { ico: "clock", name: "Pengaturan Bel & Jadwal Mengajar", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Preset bel Normal/Khusus Jumat/Ramadan, durasi JP dan rekap JTM guru.", ws: "waka", sub: "jadwal" },
-    { ico: "cpu", name: "Jadwal Anti-Bentrok 3-Arah & SK JTM", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Cegah bentrok guru, kelas & ruang otomatis serta cetak SK Pembagian Tugas Mengajar PDF.", ws: "waka", sub: "jadwal" },
-    { ico: "calendar", name: "Waka Akademik & Guru Pengganti", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Pencari guru kosong otomatis berdasarkan hari dan JP saat ada guru berhalangan.", ws: "waka", sub: "jadwal" },
+    { ico: "clock", name: "Preset Bel Per Hari (Sen-Kam / Jumat / Sabtu)", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Pisahkan tabel jam Senin–Kamis, Jumat pendek, Sabtu, Mode Ramadan & sekolah 5/6 hari.", ws: "waka", sub: "bel" },
+    { ico: "cpu", name: "Auto-Solver Jadwal & Anti-Bentrok 3-Arah", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Susun jadwal otomatis bebas bentrok sekali klik (lock slot) serta Edit/Impor aSc Timetables.", ws: "waka", sub: "solver" },
+    { ico: "calendar", name: "Ekspor Excel .xlsx & SK Tugas JTM PDF", cat: "Portal & Tata Kelola", badge: "PRO", isNew: true, desc: "Unduh Matriks Jadwal Excel 4-Sheet (.xlsx) & cetak SK Pembagian Tugas Mengajar ber-QR.", ws: "waka", sub: "ekspor" },
     { ico: "shield", name: "Pusat Akses 5 Portal (PIN SHA-256)", cat: "Portal & Tata Kelola", badge: "5 Peran", isNew: false, desc: "Akses Admin, Kepala Sekolah, TAS/TU, Guru & Siswa/Ortu (NIS + Tgl Lahir).", href: "#portal-akses" },
     { ico: "search", name: "Pencarian Menu & Navigasi Cepat", cat: "Portal & Tata Kelola", badge: "Cepat", isNew: false, desc: "Filter instan seluruh 44 modul pembelajaran, asesmen, absensi & administrasi sekolah.", href: "#semua-menu" },
-    { ico: "award", name: "E-Poin BK & Surat Panggilan Ortu", cat: "Kesiswaan & Wali", badge: "BK", isNew: true, desc: "Catat poin prestasi/pelanggaran, ambang peringatan SP-1 & cetak Surat Panggilan Ortu PDF.", ws: "habits_wali", sub: "bk" },
-    { ico: "mail", name: "E-Disposisi & Nomor Surat Otomatis", cat: "Operasional & TU", badge: "TU", isNew: true, desc: "Generator nomor surat keluar dinas otomatis & pelacakan status disposisi surat masuk.", ws: "tu_ops", sub: "surat" },
-    { ico: "refresh", name: "Otomasi Guru Pengganti & Rekap JTM", cat: "Absensi Wajah & QR", badge: "JTM", isNew: false, desc: "Validasi beban JTM (24-40 JP) dan cari guru pengganti anti-jam kosong.", ws: "waka", sub: "jadwal" },
+    { ico: "award", name: "E-Poin BK & Surat Panggilan Ortu", cat: "Kesiswaan & Wali", badge: "BK", isNew: true, desc: "Catat/Edit poin prestasi & pelanggaran, ambang peringatan SP-1 & Surat Panggilan Ortu PDF.", ws: "habits_wali", sub: "bk" },
+    { ico: "mail", name: "E-Disposisi & Nomor Surat Otomatis", cat: "Operasional & TU", badge: "TU", isNew: true, desc: "Generator nomor surat keluar, Edit/Hapus surat & pelacakan disposisi surat masuk.", ws: "tu_ops", sub: "surat" },
+    { ico: "refresh", name: "Validasi JTM (24–40 JP) & Guru Pengganti", cat: "Absensi Wajah & QR", badge: "JTM", isNew: false, desc: "Indikator hijau/kuning/merah beban JTM, deteksi guru izin & penugasan pengganti via WA.", ws: "waka", sub: "jtm" },
     { ico: "checkCircle", name: "Dasbor Kesiapan Akreditasi (8 SNP)", cat: "Portal & Tata Kelola", badge: "8 SNP", isNew: true, desc: "Hitung otomatis persentase bukti fisik lintas 8 Standar Nasional Pendidikan + PDF asesor.", ws: "governance", sub: "exec" },
     { ico: "lock", name: "Backup JSON & Enkripsi AES-256", cat: "Portal & Tata Kelola", badge: "AES-256", isNew: true, desc: "Ekspor/pulihkan seluruh database browser dalam JSON maupun file terenkripsi sandi.", ws: "governance", sub: "backup" },
     { ico: "image", name: "Kartu Laporan & Watermark PDF", cat: "Absensi Wajah & QR", badge: "Watermark", isNew: true, desc: "Dokumen cetak PDF A4 dilengkapi kop resmi sekolah, watermark & QR verifikasi keaslian.", ws: "habits_wali", sub: "wali" },

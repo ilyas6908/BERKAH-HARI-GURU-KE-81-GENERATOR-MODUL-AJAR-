@@ -36,6 +36,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -111,9 +112,13 @@ fun DailyAdminScreen(
 
     var selectedTab by remember { mutableIntStateOf(0) }
     var showJournalDialog by remember { mutableStateOf(false) }
+    var editingJournal by remember { mutableStateOf<TeachingJournalItem?>(null) }
     var showAnecdoteDialog by remember { mutableStateOf(false) }
+    var editingAnecdote by remember { mutableStateOf<AnecdotalNoteItem?>(null) }
     var showAssignmentDialog by remember { mutableStateOf(false) }
+    var editingAssignment by remember { mutableStateOf<AssignmentTrackerItem?>(null) }
     var showDutyDialog by remember { mutableStateOf(false) }
+    var editingDuty by remember { mutableStateOf<DutyAgendaItem?>(null) }
     var pendingPhotoPath by remember { mutableStateOf("") }
 
     val photoPicker = rememberLauncherForActivityResult(
@@ -140,19 +145,20 @@ fun DailyAdminScreen(
         else absents.joinToString(", ") { "${it.studentName} (${it.status.code})" }
     }
 
-    if (showJournalDialog) {
-        var period by remember { mutableStateOf("Jam ke 1–2") }
-        var cls by remember { mutableStateOf(rosterStudents.firstOrNull()?.className ?: "Kelas 7A") }
-        var subject by remember { mutableStateOf(profile.defaultSubject.ifBlank { "IPA" }) }
-        var topic by remember { mutableStateOf("") }
-        var tp by remember { mutableStateOf("") }
-        var absent by remember { mutableStateOf(todayAbsentText) }
-        var challenge by remember { mutableStateOf("") }
-        var reflection by remember { mutableStateOf("") }
+    if (showJournalDialog || editingJournal != null) {
+        val target = editingJournal
+        var period by remember(target) { mutableStateOf(target?.periodLabel ?: "Jam ke 1–2") }
+        var cls by remember(target) { mutableStateOf(target?.className ?: (rosterStudents.firstOrNull()?.className ?: "Kelas 7A")) }
+        var subject by remember(target) { mutableStateOf(target?.subject ?: profile.defaultSubject.ifBlank { "IPA" }) }
+        var topic by remember(target) { mutableStateOf(target?.topic ?: "") }
+        var tp by remember(target) { mutableStateOf(target?.learningObjective ?: "") }
+        var absent by remember(target) { mutableStateOf(target?.absentSummary ?: todayAbsentText) }
+        var challenge by remember(target) { mutableStateOf(target?.challengeNote ?: "") }
+        var reflection by remember(target) { mutableStateOf(target?.reflectionNote ?: "") }
 
         AlertDialog(
-            onDismissRequest = { showJournalDialog = false; pendingPhotoPath = "" },
-            title = { Text("Catat Jurnal Mengajar") },
+            onDismissRequest = { showJournalDialog = false; editingJournal = null; pendingPhotoPath = "" },
+            title = { Text(if (target == null) "Catat Jurnal Mengajar" else "Edit Jurnal Mengajar") },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -171,7 +177,7 @@ fun DailyAdminScreen(
                     ) {
                         Icon(Icons.Filled.AddAPhoto, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text(if (pendingPhotoPath.isBlank()) "Lampirkan Foto Bukti Kegiatan" else "Foto Terlampir ✓ (Ganti)")
+                        Text(if (pendingPhotoPath.ifBlank { target?.photoPath.orEmpty() }.isBlank()) "Lampirkan Foto Bukti Kegiatan" else "Foto Terlampir ✓ (Ganti)")
                     }
                 }
             },
@@ -180,8 +186,8 @@ fun DailyAdminScreen(
                     onClick = {
                         if (topic.isNotBlank()) {
                             val item = TeachingJournalItem(
-                                id = "jrn_${System.currentTimeMillis()}",
-                                dateIso = CalendarDateUtils.todayIso(),
+                                id = target?.id ?: "jrn_${System.currentTimeMillis()}",
+                                dateIso = target?.dateIso ?: CalendarDateUtils.todayIso(),
                                 periodLabel = period.trim(),
                                 className = cls.trim(),
                                 subject = subject.trim(),
@@ -190,30 +196,34 @@ fun DailyAdminScreen(
                                 absentSummary = absent.trim(),
                                 challengeNote = challenge.trim(),
                                 reflectionNote = reflection.trim(),
-                                photoPath = pendingPhotoPath
+                                photoPath = pendingPhotoPath.ifBlank { target?.photoPath.orEmpty() }
                             )
-                            onUpdateSnapshot(snapshot.copy(journals = listOf(item) + snapshot.journals))
+                            val updated = if (target == null) listOf(item) + snapshot.journals
+                            else snapshot.journals.map { if (it.id == target.id) item else it }
+                            onUpdateSnapshot(snapshot.copy(journals = updated))
                             pendingPhotoPath = ""
                             showJournalDialog = false
+                            editingJournal = null
                         }
                     },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showJournalDialog = false; pendingPhotoPath = "" }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showJournalDialog = false; editingJournal = null; pendingPhotoPath = "" }) { Text("Batal") } }
         )
     }
 
-    if (showAnecdoteDialog) {
-        var student by remember { mutableStateOf(rosterStudents.firstOrNull()?.name ?: "") }
-        var cls by remember { mutableStateOf(rosterStudents.firstOrNull()?.className ?: "Kelas 7A") }
-        var category by remember { mutableStateOf(AnecdotalCategory.PRESTASI) }
-        var desc by remember { mutableStateOf("") }
-        var followUp by remember { mutableStateOf("") }
+    if (showAnecdoteDialog || editingAnecdote != null) {
+        val target = editingAnecdote
+        var student by remember(target) { mutableStateOf(target?.studentName ?: (rosterStudents.firstOrNull()?.name ?: "")) }
+        var cls by remember(target) { mutableStateOf(target?.className ?: (rosterStudents.firstOrNull()?.className ?: "Kelas 7A")) }
+        var category by remember(target) { mutableStateOf(target?.category ?: AnecdotalCategory.PRESTASI) }
+        var desc by remember(target) { mutableStateOf(target?.description ?: "") }
+        var followUp by remember(target) { mutableStateOf(target?.followUp ?: "") }
 
         AlertDialog(
-            onDismissRequest = { showAnecdoteDialog = false },
-            title = { Text("Catatan Anekdot / Bimbingan") },
+            onDismissRequest = { showAnecdoteDialog = false; editingAnecdote = null },
+            title = { Text(if (target == null) "Catatan Anekdot / Bimbingan" else "Edit Catatan Anekdot") },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(student, { student = it }, label = { Text("Nama Siswa") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -237,34 +247,38 @@ fun DailyAdminScreen(
                     onClick = {
                         if (student.isNotBlank() && desc.isNotBlank()) {
                             val item = AnecdotalNoteItem(
-                                id = "anc_${System.currentTimeMillis()}",
-                                dateIso = CalendarDateUtils.todayIso(),
+                                id = target?.id ?: "anc_${System.currentTimeMillis()}",
+                                dateIso = target?.dateIso ?: CalendarDateUtils.todayIso(),
                                 studentName = student.trim(),
                                 className = cls.trim(),
                                 category = category,
                                 description = desc.trim(),
                                 followUp = followUp.trim()
                             )
-                            onUpdateSnapshot(snapshot.copy(anecdotes = listOf(item) + snapshot.anecdotes))
+                            val updated = if (target == null) listOf(item) + snapshot.anecdotes
+                            else snapshot.anecdotes.map { if (it.id == target.id) item else it }
+                            onUpdateSnapshot(snapshot.copy(anecdotes = updated))
                             showAnecdoteDialog = false
+                            editingAnecdote = null
                         }
                     },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showAnecdoteDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showAnecdoteDialog = false; editingAnecdote = null }) { Text("Batal") } }
         )
     }
 
-    if (showAssignmentDialog) {
-        var title by remember { mutableStateOf("") }
-        var cls by remember { mutableStateOf(rosterStudents.firstOrNull()?.className ?: "Kelas 7A") }
-        var due by remember { mutableStateOf(CalendarDateUtils.todayIso()) }
-        var note by remember { mutableStateOf("") }
+    if (showAssignmentDialog || editingAssignment != null) {
+        val target = editingAssignment
+        var title by remember(target) { mutableStateOf(target?.title ?: "") }
+        var cls by remember(target) { mutableStateOf(target?.className ?: (rosterStudents.firstOrNull()?.className ?: "Kelas 7A")) }
+        var due by remember(target) { mutableStateOf(target?.dueDateIso ?: CalendarDateUtils.todayIso()) }
+        var note by remember(target) { mutableStateOf(target?.note ?: "") }
 
         AlertDialog(
-            onDismissRequest = { showAssignmentDialog = false },
-            title = { Text("Buat Tracker Tugas / PR") },
+            onDismissRequest = { showAssignmentDialog = false; editingAssignment = null },
+            title = { Text(if (target == null) "Buat Tracker Tugas / PR" else "Edit Tracker Tugas / PR") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(title, { title = it }, label = { Text("Judul Tugas / PR") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -273,50 +287,56 @@ fun DailyAdminScreen(
                         OutlinedTextField(due, { due = it }, label = { Text("Tenggat (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.weight(1f))
                     }
                     OutlinedTextField(note, { note = it }, label = { Text("Keterangan") }, modifier = Modifier.fillMaxWidth())
-                    Text(
-                        text = if (rosterStudents.isEmpty()) "Tip: impor Daftar Siswa agar daftar cek otomatis terisi."
-                        else "Otomatis memuat siswa kelas ${cls.trim()} dari Daftar Siswa.",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    if (target == null) {
+                        Text(
+                            text = if (rosterStudents.isEmpty()) "Tip: impor Daftar Siswa agar daftar cek otomatis terisi."
+                            else "Otomatis memuat siswa kelas ${cls.trim()} dari Daftar Siswa.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             },
             confirmButton = {
                 Button(
                     onClick = {
                         if (title.isNotBlank()) {
-                            val matching = rosterStudents.filter { it.className.equals(cls.trim(), ignoreCase = true) }
+                            val subs = target?.submissions ?: rosterStudents.filter { it.className.equals(cls.trim(), ignoreCase = true) }
                                 .ifEmpty { rosterStudents.take(20) }
                                 .map { StudentSubmissionState(it.name, AssignmentStatus.BELUM) }
                             val item = AssignmentTrackerItem(
-                                id = "asg_${System.currentTimeMillis()}",
+                                id = target?.id ?: "asg_${System.currentTimeMillis()}",
                                 title = title.trim(),
                                 className = cls.trim(),
                                 dueDateIso = due.trim().ifBlank { CalendarDateUtils.todayIso() },
                                 note = note.trim(),
-                                submissions = matching
+                                submissions = subs
                             )
-                            onUpdateSnapshot(snapshot.copy(assignments = listOf(item) + snapshot.assignments))
+                            val updated = if (target == null) listOf(item) + snapshot.assignments
+                            else snapshot.assignments.map { if (it.id == target.id) item else it }
+                            onUpdateSnapshot(snapshot.copy(assignments = updated))
                             showAssignmentDialog = false
+                            editingAssignment = null
                         }
                     },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showAssignmentDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showAssignmentDialog = false; editingAssignment = null }) { Text("Batal") } }
         )
     }
 
-    if (showDutyDialog) {
-        var type by remember { mutableStateOf(DutyAgendaType.PIKET) }
-        var title by remember { mutableStateOf("") }
-        var who by remember { mutableStateOf("") }
-        var summary by remember { mutableStateOf("") }
-        var actions by remember { mutableStateOf("") }
+    if (showDutyDialog || editingDuty != null) {
+        val target = editingDuty
+        var type by remember(target) { mutableStateOf(target?.type ?: DutyAgendaType.PIKET) }
+        var title by remember(target) { mutableStateOf(target?.title ?: "") }
+        var who by remember(target) { mutableStateOf(target?.participantsOrClass ?: "") }
+        var summary by remember(target) { mutableStateOf(target?.summary ?: "") }
+        var actions by remember(target) { mutableStateOf(target?.actionItems ?: "") }
 
         AlertDialog(
-            onDismissRequest = { showDutyDialog = false },
-            title = { Text("Agenda Piket / Berita Acara") },
+            onDismissRequest = { showDutyDialog = false; editingDuty = null },
+            title = { Text(if (target == null) "Agenda Piket / Berita Acara" else "Edit Agenda Piket / Berita Acara") },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -340,22 +360,25 @@ fun DailyAdminScreen(
                     onClick = {
                         if (title.isNotBlank()) {
                             val item = DutyAgendaItem(
-                                id = "dty_${System.currentTimeMillis()}",
-                                dateIso = CalendarDateUtils.todayIso(),
+                                id = target?.id ?: "dty_${System.currentTimeMillis()}",
+                                dateIso = target?.dateIso ?: CalendarDateUtils.todayIso(),
                                 type = type,
                                 title = title.trim(),
                                 participantsOrClass = who.trim(),
                                 summary = summary.trim(),
                                 actionItems = actions.trim()
                             )
-                            onUpdateSnapshot(snapshot.copy(duties = listOf(item) + snapshot.duties))
+                            val updated = if (target == null) listOf(item) + snapshot.duties
+                            else snapshot.duties.map { if (it.id == target.id) item else it }
+                            onUpdateSnapshot(snapshot.copy(duties = updated))
                             showDutyDialog = false
+                            editingDuty = null
                         }
                     },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showDutyDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showDutyDialog = false; editingDuty = null }) { Text("Batal") } }
         )
     }
 
@@ -442,6 +465,9 @@ fun DailyAdminScreen(
                                                 Text("${j.className} • ${j.periodLabel}", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                                                 Text("${CalendarDateUtils.formatDisplayDate(j.dateIso)} • ${j.subject}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
                                             }
+                                            IconButton(onClick = { editingJournal = j }, modifier = Modifier.size(48.dp)) {
+                                                Icon(Icons.Filled.Edit, contentDescription = "Edit jurnal")
+                                            }
                                             IconButton(onClick = { onUpdateSnapshot(snapshot.copy(journals = snapshot.journals.filterNot { it.id == j.id })) }, modifier = Modifier.size(48.dp)) {
                                                 Icon(Icons.Filled.Delete, contentDescription = "Hapus jurnal", tint = MaterialTheme.colorScheme.error)
                                             }
@@ -487,6 +513,9 @@ fun DailyAdminScreen(
                                             Text(a.description, style = MaterialTheme.typography.bodySmall)
                                             if (a.followUp.isNotBlank()) Text("Tindak lanjut: ${a.followUp}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
                                         }
+                                        IconButton(onClick = { editingAnecdote = a }, modifier = Modifier.size(48.dp)) {
+                                            Icon(Icons.Filled.Edit, contentDescription = "Edit catatan")
+                                        }
                                         IconButton(onClick = { onUpdateSnapshot(snapshot.copy(anecdotes = snapshot.anecdotes.filterNot { it.id == a.id })) }, modifier = Modifier.size(48.dp)) {
                                             Icon(Icons.Filled.Delete, contentDescription = "Hapus catatan", tint = MaterialTheme.colorScheme.error)
                                         }
@@ -515,6 +544,9 @@ fun DailyAdminScreen(
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(task.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                                                 Text("${task.className} • Tenggat ${task.dueDateIso} • Selesai $doneCount/${task.submissions.size}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                            }
+                                            IconButton(onClick = { editingAssignment = task }, modifier = Modifier.size(48.dp)) {
+                                                Icon(Icons.Filled.Edit, contentDescription = "Edit tugas")
                                             }
                                             IconButton(onClick = { onUpdateSnapshot(snapshot.copy(assignments = snapshot.assignments.filterNot { it.id == task.id })) }, modifier = Modifier.size(48.dp)) {
                                                 Icon(Icons.Filled.Delete, contentDescription = "Hapus tugas", tint = MaterialTheme.colorScheme.error)
@@ -595,6 +627,9 @@ fun DailyAdminScreen(
                                             Text("${CalendarDateUtils.formatDisplayDate(d.dateIso)} ${if (d.participantsOrClass.isNotBlank()) "• ${d.participantsOrClass}" else ""}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                             if (d.summary.isNotBlank()) Text(d.summary, style = MaterialTheme.typography.bodySmall)
                                             if (d.actionItems.isNotBlank()) Text("Tindak lanjut: ${d.actionItems}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                                        }
+                                        IconButton(onClick = { editingDuty = d }, modifier = Modifier.size(48.dp)) {
+                                            Icon(Icons.Filled.Edit, contentDescription = "Edit agenda")
                                         }
                                         IconButton(onClick = { onUpdateSnapshot(snapshot.copy(duties = snapshot.duties.filterNot { it.id == d.id })) }, modifier = Modifier.size(48.dp)) {
                                             Icon(Icons.Filled.Delete, contentDescription = "Hapus agenda", tint = MaterialTheme.colorScheme.error)

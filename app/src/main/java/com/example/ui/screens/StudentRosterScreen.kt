@@ -31,6 +31,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Groups
@@ -92,6 +93,7 @@ fun StudentRosterScreen(
     var selectedClassFilter by remember { mutableStateOf("Semua") }
     var isImporting by remember { mutableStateOf(false) }
     var showAddDialog by remember { mutableStateOf(false) }
+    var editingStudent by remember { mutableStateOf<RosterStudent?>(null) }
     var previewImport by remember { mutableStateOf<List<RosterStudent>?>(null) }
 
     val distinctClasses = remember(students) {
@@ -177,14 +179,15 @@ fun StudentRosterScreen(
         )
     }
 
-    if (showAddDialog) {
-        var name by remember { mutableStateOf("") }
-        var nisn by remember { mutableStateOf("") }
-        var cls by remember { mutableStateOf(if (selectedClassFilter != "Semua") selectedClassFilter else defaultClass) }
-        var jk by remember { mutableStateOf("L") }
+    if (showAddDialog || editingStudent != null) {
+        val target = editingStudent
+        var name by remember(target) { mutableStateOf(target?.name ?: "") }
+        var nisn by remember(target) { mutableStateOf(target?.nisn ?: "") }
+        var cls by remember(target) { mutableStateOf(target?.className ?: if (selectedClassFilter != "Semua") selectedClassFilter else defaultClass) }
+        var jk by remember(target) { mutableStateOf(target?.gender?.ifBlank { "L" } ?: "L") }
         AlertDialog(
-            onDismissRequest = { showAddDialog = false },
-            title = { Text("Tambah Siswa ke Daftar Bersama") },
+            onDismissRequest = { showAddDialog = false; editingStudent = null },
+            title = { Text(if (target == null) "Tambah Siswa ke Daftar Bersama" else "Edit Data Siswa") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
@@ -220,23 +223,25 @@ fun StudentRosterScreen(
                 Button(
                     onClick = {
                         if (name.isNotBlank()) {
-                            onSaveStudents(
-                                students + RosterStudent(
-                                    id = "rst_${System.currentTimeMillis()}_${students.size}",
-                                    name = StudentRosterParser.sanitizeCell(name),
-                                    nisn = StudentRosterParser.sanitizeCell(nisn, 24),
-                                    className = StudentRosterParser.sanitizeCell(cls, 40).ifBlank { "Kelas 7A" },
-                                    gender = jk
-                                )
+                            val item = RosterStudent(
+                                id = target?.id ?: "rst_${System.currentTimeMillis()}_${students.size}",
+                                name = StudentRosterParser.sanitizeCell(name),
+                                nisn = StudentRosterParser.sanitizeCell(nisn, 24),
+                                className = StudentRosterParser.sanitizeCell(cls, 40).ifBlank { "Kelas 7A" },
+                                gender = jk
                             )
+                            val updated = if (target == null) students + item
+                            else students.map { if (it.id == target.id) item else it }
+                            onSaveStudents(updated)
                             showAddDialog = false
+                            editingStudent = null
                         }
                     },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Simpan") }
             },
             dismissButton = {
-                TextButton(onClick = { showAddDialog = false }) { Text("Batal") }
+                TextButton(onClick = { showAddDialog = false; editingStudent = null }) { Text("Batal") }
             }
         )
     }
@@ -465,6 +470,12 @@ fun StudentRosterScreen(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                            }
+                            IconButton(
+                                onClick = { editingStudent = s },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Filled.Edit, contentDescription = "Edit siswa")
                             }
                             IconButton(
                                 onClick = { onSaveStudents(students.filterNot { it.id == s.id }) },

@@ -30,6 +30,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.ReceiptLong
@@ -108,8 +109,11 @@ fun SchoolOperationsScreen(
 
     var selectedTab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
     var showStudentDialog by remember { mutableStateOf(false) }
+    var editingMasterStudent by remember { mutableStateOf<StudentMasterRecord?>(null) }
     var showFinanceDialog by remember { mutableStateOf(false) }
+    var editingFinance by remember { mutableStateOf<FinanceEntry?>(null) }
     var showStaffAttDialog by remember { mutableStateOf(false) }
+    var editingStaffAtt by remember { mutableStateOf<StaffAttendanceRecord?>(null) }
     var qrCodeInput by remember { mutableStateOf("") }
 
     // Cloud state
@@ -126,19 +130,20 @@ fun SchoolOperationsScreen(
     val totalOut = remember(snapshot.financeEntries) { snapshot.financeEntries.filter { it.type == FinanceType.PENGELUARAN }.sumOf { it.amount } }
     val balance = totalIn - totalOut
 
-    if (showStudentDialog) {
-        var name by remember { mutableStateOf("") }
-        var nis by remember { mutableStateOf("") }
-        var nisn by remember { mutableStateOf("") }
-        var gender by remember { mutableStateOf("L") }
-        var cls by remember { mutableStateOf("Kelas 7A") }
-        var parent by remember { mutableStateOf("") }
-        var origin by remember { mutableStateOf("") }
-        var status by remember { mutableStateOf(StudentMasterStatus.BARU_PPDB) }
-        var note by remember { mutableStateOf("") }
+    if (showStudentDialog || editingMasterStudent != null) {
+        val target = editingMasterStudent
+        var name by remember(target) { mutableStateOf(target?.name ?: "") }
+        var nis by remember(target) { mutableStateOf(target?.nis ?: "") }
+        var nisn by remember(target) { mutableStateOf(target?.nisn ?: "") }
+        var gender by remember(target) { mutableStateOf(target?.gender ?: "L") }
+        var cls by remember(target) { mutableStateOf(target?.className ?: "Kelas 7A") }
+        var parent by remember(target) { mutableStateOf(target?.parentName ?: "") }
+        var origin by remember(target) { mutableStateOf(target?.originSchoolOrTarget ?: "") }
+        var status by remember(target) { mutableStateOf(target?.status ?: StudentMasterStatus.BARU_PPDB) }
+        var note by remember(target) { mutableStateOf(target?.note ?: "") }
         AlertDialog(
-            onDismissRequest = { showStudentDialog = false },
-            title = { Text("Tambah Buku Induk / PPDB / Mutasi") },
+            onDismissRequest = { showStudentDialog = false; editingMasterStudent = null },
+            title = { Text(if (target == null) "Tambah Buku Induk / PPDB / Mutasi" else "Edit Buku Induk Siswa") },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Nama Lengkap Siswa") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -163,25 +168,42 @@ fun SchoolOperationsScreen(
             confirmButton = {
                 Button(onClick = {
                     if (name.isBlank()) return@Button
-                    val rec = StudentMasterRecord("ms_${System.currentTimeMillis()}", name.trim(), nis.trim(), nisn.trim(), gender.ifBlank { "L" }, cls.trim().ifBlank { "Kelas 7A" }, "2026", origin.trim(), parent.trim(), "", status, note.trim())
-                    onUpdateSnapshot(snapshot.copy(masterStudents = listOf(rec) + snapshot.masterStudents))
+                    val rec = StudentMasterRecord(
+                        id = target?.id ?: "ms_${System.currentTimeMillis()}",
+                        name = name.trim(),
+                        nis = nis.trim(),
+                        nisn = nisn.trim(),
+                        gender = gender.ifBlank { "L" },
+                        className = cls.trim().ifBlank { "Kelas 7A" },
+                        entryYear = target?.entryYear ?: "2026",
+                        originSchoolOrTarget = origin.trim(),
+                        parentName = parent.trim(),
+                        parentPhone = target?.parentPhone ?: "",
+                        status = status,
+                        note = note.trim()
+                    )
+                    val updated = if (target == null) listOf(rec) + snapshot.masterStudents
+                    else snapshot.masterStudents.map { if (it.id == target.id) rec else it }
+                    onUpdateSnapshot(snapshot.copy(masterStudents = updated))
                     showStudentDialog = false
+                    editingMasterStudent = null
                 }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showStudentDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showStudentDialog = false; editingMasterStudent = null }) { Text("Batal") } }
         )
     }
 
-    if (showFinanceDialog) {
-        var type by remember { mutableStateOf(FinanceType.PEMASUKAN) }
-        var cat by remember { mutableStateOf(FinanceCategory.BOS) }
-        var desc by remember { mutableStateOf("") }
-        var party by remember { mutableStateOf("") }
-        var receipt by remember { mutableStateOf("") }
-        var amountStr by remember { mutableStateOf("") }
+    if (showFinanceDialog || editingFinance != null) {
+        val target = editingFinance
+        var type by remember(target) { mutableStateOf(target?.type ?: FinanceType.PEMASUKAN) }
+        var cat by remember(target) { mutableStateOf(target?.category ?: FinanceCategory.BOS) }
+        var desc by remember(target) { mutableStateOf(target?.description ?: "") }
+        var party by remember(target) { mutableStateOf(target?.partyName ?: "") }
+        var receipt by remember(target) { mutableStateOf(target?.receiptNumber ?: "") }
+        var amountStr by remember(target) { mutableStateOf(target?.amount?.toString() ?: "") }
         AlertDialog(
-            onDismissRequest = { showFinanceDialog = false },
-            title = { Text("Catat Transaksi Kas Sekolah") },
+            onDismissRequest = { showFinanceDialog = false; editingFinance = null },
+            title = { Text(if (target == null) "Catat Transaksi Kas Sekolah" else "Edit Transaksi Kas Sekolah") },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -204,24 +226,37 @@ fun SchoolOperationsScreen(
                 Button(onClick = {
                     val amt = amountStr.toLongOrNull() ?: 0L
                     if (desc.isBlank() || amt <= 0L) return@Button
-                    val rec = FinanceEntry("fin_${System.currentTimeMillis()}", type, cat, CalendarDateUtils.todayIso(), receipt.trim(), desc.trim(), party.trim(), amt)
-                    onUpdateSnapshot(snapshot.copy(financeEntries = listOf(rec) + snapshot.financeEntries))
+                    val rec = FinanceEntry(
+                        id = target?.id ?: "fin_${System.currentTimeMillis()}",
+                        type = type,
+                        category = cat,
+                        dateIso = target?.dateIso ?: CalendarDateUtils.todayIso(),
+                        receiptNumber = receipt.trim(),
+                        description = desc.trim(),
+                        partyName = party.trim(),
+                        amount = amt
+                    )
+                    val updated = if (target == null) listOf(rec) + snapshot.financeEntries
+                    else snapshot.financeEntries.map { if (it.id == target.id) rec else it }
+                    onUpdateSnapshot(snapshot.copy(financeEntries = updated))
                     showFinanceDialog = false
+                    editingFinance = null
                 }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showFinanceDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showFinanceDialog = false; editingFinance = null }) { Text("Batal") } }
         )
     }
 
-    if (showStaffAttDialog) {
-        var name by remember { mutableStateOf("") }
-        var roleLabel by remember { mutableStateOf("Guru / GTK") }
-        var status by remember { mutableStateOf(StaffAttendanceStatus.HADIR) }
-        var time by remember { mutableStateOf("07:00") }
-        var note by remember { mutableStateOf("") }
+    if (showStaffAttDialog || editingStaffAtt != null) {
+        val target = editingStaffAtt
+        var name by remember(target) { mutableStateOf(target?.staffName ?: "") }
+        var roleLabel by remember(target) { mutableStateOf(target?.roleLabel ?: "Guru / GTK") }
+        var status by remember(target) { mutableStateOf(target?.status ?: StaffAttendanceStatus.HADIR) }
+        var time by remember(target) { mutableStateOf(target?.checkInTime ?: "07:00") }
+        var note by remember(target) { mutableStateOf(target?.note ?: "") }
         AlertDialog(
-            onDismissRequest = { showStaffAttDialog = false },
-            title = { Text("Input Presensi Pegawai (GTK/TU)") },
+            onDismissRequest = { showStaffAttDialog = false; editingStaffAtt = null },
+            title = { Text(if (target == null) "Input Presensi Pegawai (GTK/TU)" else "Edit Presensi Pegawai") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(name, { name = it }, label = { Text("Nama Pegawai") }, singleLine = true, modifier = Modifier.fillMaxWidth())
@@ -240,12 +275,24 @@ fun SchoolOperationsScreen(
             confirmButton = {
                 Button(onClick = {
                     if (name.isBlank()) return@Button
-                    val rec = StaffAttendanceRecord("sa_${System.currentTimeMillis()}", CalendarDateUtils.todayIso(), "manual", name.trim(), roleLabel.trim(), time.trim(), status, note.trim())
-                    onUpdateSnapshot(snapshot.copy(staffAttendance = listOf(rec) + snapshot.staffAttendance))
+                    val rec = StaffAttendanceRecord(
+                        id = target?.id ?: "sa_${System.currentTimeMillis()}",
+                        dateIso = target?.dateIso ?: CalendarDateUtils.todayIso(),
+                        staffId = target?.staffId ?: "manual",
+                        staffName = name.trim(),
+                        roleLabel = roleLabel.trim(),
+                        checkInTime = time.trim(),
+                        status = status,
+                        note = note.trim()
+                    )
+                    val updated = if (target == null) listOf(rec) + snapshot.staffAttendance
+                    else snapshot.staffAttendance.map { if (it.id == target.id) rec else it }
+                    onUpdateSnapshot(snapshot.copy(staffAttendance = updated))
                     showStaffAttDialog = false
+                    editingStaffAtt = null
                 }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showStaffAttDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showStaffAttDialog = false; editingStaffAtt = null }) { Text("Batal") } }
         )
     }
 
@@ -332,6 +379,9 @@ fun SchoolOperationsScreen(
                                         }
                                         Text("${s.className} • NISN ${s.nisn.ifBlank { "-" }} • Ortu: ${s.parentName.ifBlank { "-" }}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
+                                    IconButton(onClick = { editingMasterStudent = s }, modifier = Modifier.size(48.dp)) {
+                                        Icon(Icons.Filled.Edit, contentDescription = "Edit siswa")
+                                    }
                                     IconButton(onClick = {
                                         DocumentExporter.printMarkdownDocumentPdf(context, "Surat Mutasi - ${s.name}", "Surat Mutasi", listOf("Siswa" to s.name, "NISN" to s.nisn.ifBlank { "-" }), SchoolOpsReportBuilder.buildMutationLetterMarkdown(profile, s), profile)
                                     }, modifier = Modifier.size(48.dp)) {
@@ -385,6 +435,9 @@ fun SchoolOperationsScreen(
                                         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
                                         color = if (f.type == FinanceType.PEMASUKAN) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
                                     )
+                                }
+                                IconButton(onClick = { editingFinance = f }, modifier = Modifier.size(48.dp)) {
+                                    Icon(Icons.Filled.Edit, contentDescription = "Edit transaksi")
                                 }
                                 IconButton(onClick = {
                                     DocumentExporter.printMarkdownDocumentPdf(context, "Kuitansi - ${f.description}", "Kuitansi Resmi", listOf("Nominal" to RupiahFormatter.format(f.amount)), SchoolOpsReportBuilder.buildReceiptMarkdown(profile, f), profile)
@@ -440,6 +493,9 @@ fun SchoolOperationsScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text("${a.staffName} (${a.roleLabel})", style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                                     Text("${CalendarDateUtils.formatDisplayDate(a.dateIso)} • ${a.checkInTime} • ${a.status.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                IconButton(onClick = { editingStaffAtt = a }, modifier = Modifier.size(48.dp)) {
+                                    Icon(Icons.Filled.Edit, contentDescription = "Edit presensi")
                                 }
                                 IconButton(onClick = { onUpdateSnapshot(snapshot.copy(staffAttendance = snapshot.staffAttendance.filterNot { it.id == a.id })) }, modifier = Modifier.size(48.dp)) {
                                     Icon(Icons.Filled.Delete, contentDescription = "Hapus", tint = MaterialTheme.colorScheme.error)

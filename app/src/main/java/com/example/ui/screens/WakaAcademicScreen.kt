@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -74,7 +76,9 @@ import com.example.data.model.MasterScheduleEntry
 import com.example.data.model.SchoolStaffMember
 import com.example.data.model.SubstituteTeacherRecord
 import com.example.data.model.TeacherProfile
+import com.example.data.model.TeacherUnavailability
 import com.example.data.model.TeachingJournalItem
+import com.example.data.model.TeachingLoadItem
 import com.example.data.model.TeachingScheduleSlot
 import com.example.data.model.WakaAcademicEngine
 import com.example.data.model.WakaAcademicSnapshot
@@ -118,6 +122,7 @@ fun WakaAcademicScreen(
     var selectedClassFilter by remember { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
     var editingEntry by remember { mutableStateOf<MasterScheduleEntry?>(null) }
+    var editingLoad by remember { mutableStateOf<TeachingLoadItem?>(null) }
 
     // Normal & per-day bell drafts
     var startHm by remember(snapshot.bellStartHm) { mutableStateOf(snapshot.bellStartHm) }
@@ -136,6 +141,13 @@ fun WakaAcademicScreen(
     var fridayTotalP by remember(snapshot.fridayTotalPeriods) { mutableStateOf(snapshot.fridayTotalPeriods.toString()) }
     var fridayBrkAfter by remember(snapshot.fridayBreakAfter) { mutableStateOf(snapshot.fridayBreakAfter.toString()) }
     var fridayBrkMin by remember(snapshot.fridayBreakMinutes) { mutableStateOf(snapshot.fridayBreakMinutes.toString()) }
+
+    // Saturday preset
+    var saturdayStart by remember(snapshot.saturdayStartHm) { mutableStateOf(snapshot.saturdayStartHm) }
+    var saturdayMin by remember(snapshot.saturdayLessonMinutes) { mutableStateOf(snapshot.saturdayLessonMinutes.toString()) }
+    var saturdayTotalP by remember(snapshot.saturdayTotalPeriods) { mutableStateOf(snapshot.saturdayTotalPeriods.toString()) }
+    var saturdayBrkAfter by remember(snapshot.saturdayBreakAfter) { mutableStateOf(snapshot.saturdayBreakAfter.toString()) }
+    var saturdayBrkMin by remember(snapshot.saturdayBreakMinutes) { mutableStateOf(snapshot.saturdayBreakMinutes.toString()) }
 
     // Ramadan preset
     var ramadanEnabled by remember(snapshot.ramadanModeEnabled) { mutableStateOf(snapshot.ramadanModeEnabled) }
@@ -207,6 +219,57 @@ fun WakaAcademicScreen(
                 showAddDialog = false
                 editingEntry = null
             }
+        )
+    }
+
+    editingLoad?.let { loadTarget ->
+        var lTeacher by remember(loadTarget) { mutableStateOf(loadTarget.teacherName) }
+        var lSubject by remember(loadTarget) { mutableStateOf(loadTarget.subject) }
+        var lClass by remember(loadTarget) { mutableStateOf(loadTarget.className) }
+        var lTotalJp by remember(loadTarget) { mutableStateOf(loadTarget.totalJpPerWeek.toString()) }
+        var lBlock by remember(loadTarget) { mutableIntStateOf(loadTarget.blockSize) }
+        var lRoom by remember(loadTarget) { mutableStateOf(loadTarget.preferredRoom) }
+        AlertDialog(
+            onDismissRequest = { editingLoad = null },
+            title = { Text("Edit Beban Mengajar") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(lTeacher, { lTeacher = it }, label = { Text("Nama Guru") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(lSubject, { lSubject = it }, label = { Text("Mapel") }, singleLine = true, modifier = Modifier.weight(1.2f))
+                        OutlinedTextField(lClass, { lClass = it }, label = { Text("Kelas") }, singleLine = true, modifier = Modifier.weight(0.8f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedTextField(lTotalJp, { lTotalJp = it.filter(Char::isDigit) }, label = { Text("JP/Mgg") }, singleLine = true, modifier = Modifier.weight(0.8f))
+                        OutlinedTextField(lRoom, { lRoom = it }, label = { Text("Ruang/Lab") }, singleLine = true, modifier = Modifier.weight(1.2f))
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Blok:", style = MaterialTheme.typography.labelMedium)
+                        listOf(1, 2, 3).forEach { sz ->
+                            FilterChip(selected = lBlock == sz, onClick = { lBlock = sz }, label = { Text("$sz JP") }, modifier = Modifier.heightIn(min = 48.dp))
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    if (lTeacher.isBlank() || lSubject.isBlank() || lClass.isBlank()) return@Button
+                    val upd = loadTarget.copy(
+                        teacherName = lTeacher.trim(),
+                        subject = lSubject.trim(),
+                        className = lClass.trim(),
+                        totalJpPerWeek = (lTotalJp.toIntOrNull() ?: 2).coerceIn(1, 20),
+                        blockSize = lBlock,
+                        preferredRoom = lRoom.trim()
+                    )
+                    val nextLoads = snapshot.teachingLoads.map { if (it.id == upd.id) upd else it }
+                    val nextClasses = (snapshot.classesList + upd.className).distinct().sorted()
+                    onUpdateSnapshot(snapshot.copy(teachingLoads = nextLoads, classesList = nextClasses))
+                    editingLoad = null
+                    Toast.makeText(context, "Beban mengajar diperbarui.", Toast.LENGTH_SHORT).show()
+                }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Simpan") }
+            },
+            dismissButton = { TextButton(onClick = { editingLoad = null }) { Text("Batal") } }
         )
     }
 
@@ -286,6 +349,16 @@ fun WakaAcademicScreen(
                                     OutlinedTextField(fridayBrkAfter, { fridayBrkAfter = it.filter(Char::isDigit) }, label = { Text("Ist. JP") }, singleLine = true, modifier = Modifier.weight(0.8f))
                                     OutlinedTextField(fridayBrkMin, { fridayBrkMin = it.filter(Char::isDigit) }, label = { Text("Mnt") }, singleLine = true, modifier = Modifier.weight(0.7f))
                                 }
+                                if (!fiveDayWeek) {
+                                    Text("Preset Khusus Hari Sabtu", style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold))
+                                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                        OutlinedTextField(saturdayStart, { saturdayStart = it }, label = { Text("Mulai Sabtu") }, singleLine = true, modifier = Modifier.weight(1f))
+                                        OutlinedTextField(saturdayMin, { saturdayMin = it.filter(Char::isDigit) }, label = { Text("Mnt/JP") }, singleLine = true, modifier = Modifier.weight(0.8f))
+                                        OutlinedTextField(saturdayTotalP, { saturdayTotalP = it.filter(Char::isDigit) }, label = { Text("JP") }, singleLine = true, modifier = Modifier.weight(0.7f))
+                                        OutlinedTextField(saturdayBrkAfter, { saturdayBrkAfter = it.filter(Char::isDigit) }, label = { Text("Ist. JP") }, singleLine = true, modifier = Modifier.weight(0.8f))
+                                        OutlinedTextField(saturdayBrkMin, { saturdayBrkMin = it.filter(Char::isDigit) }, label = { Text("Mnt") }, singleLine = true, modifier = Modifier.weight(0.7f))
+                                    }
+                                }
                                 Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                                     Text("Aktifkan Mode Ramadan (potong durasi JP)", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                                     Switch(checked = ramadanEnabled, onCheckedChange = { ramadanEnabled = it })
@@ -334,6 +407,11 @@ fun WakaAcademicScreen(
                                             fridayTotalPeriods = (fridayTotalP.toIntOrNull() ?: 5).coerceIn(3, 12),
                                             fridayBreakAfter = fridayBrkAfter.toIntOrNull() ?: 2,
                                             fridayBreakMinutes = fridayBrkMin.toIntOrNull() ?: 15,
+                                            saturdayStartHm = saturdayStart.trim().ifBlank { "07:00" },
+                                            saturdayLessonMinutes = (saturdayMin.toIntOrNull() ?: 35).coerceIn(20, 60),
+                                            saturdayTotalPeriods = (saturdayTotalP.toIntOrNull() ?: 6).coerceIn(3, 12),
+                                            saturdayBreakAfter = saturdayBrkAfter.toIntOrNull() ?: 3,
+                                            saturdayBreakMinutes = saturdayBrkMin.toIntOrNull() ?: 15,
                                             ramadanModeEnabled = ramadanEnabled,
                                             ramadanStartHm = ramadanStart.trim().ifBlank { "07:30" },
                                             ramadanLessonMinutes = (ramadanMin.toIntOrNull() ?: 30).coerceIn(20, 45),
@@ -507,6 +585,7 @@ fun WakaAcademicScreen(
                         snapshot = snapshot,
                         staffList = staffList,
                         onAuditLog = onAuditLog,
+                        onEditLoad = { editingLoad = it },
                         onUpdateSnapshot = onUpdateSnapshot
                     )
                 }

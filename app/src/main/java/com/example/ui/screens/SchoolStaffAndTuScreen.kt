@@ -110,7 +110,9 @@ fun SchoolStaffAndTuScreen(
     var showStaffDialog by remember { mutableStateOf(false) }
     var editingStaff by remember { mutableStateOf<SchoolStaffMember?>(null) }
     var showCorrDialog by remember { mutableStateOf(false) }
+    var editingCorr by remember { mutableStateOf<SchoolCorrespondenceItem?>(null) }
     var showInvDialog by remember { mutableStateOf(false) }
+    var editingInv by remember { mutableStateOf<SchoolInventoryItem?>(null) }
 
     val importLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -212,18 +214,19 @@ fun SchoolStaffAndTuScreen(
         )
     }
 
-    if (showCorrDialog) {
-        var type by remember { mutableStateOf(CorrespondenceType.MASUK) }
-        var number by remember { mutableStateOf("") }
-        var dateIso by remember { mutableStateOf(CalendarDateUtils.todayIso()) }
-        var sender by remember { mutableStateOf("") }
-        var subject by remember { mutableStateOf("") }
-        var disposition by remember { mutableStateOf("") }
-        var status by remember { mutableStateOf("Diproses") }
+    if (showCorrDialog || editingCorr != null) {
+        val target = editingCorr
+        var type by remember(target) { mutableStateOf(target?.type ?: CorrespondenceType.MASUK) }
+        var number by remember(target) { mutableStateOf(target?.letterNumber ?: "") }
+        var dateIso by remember(target) { mutableStateOf(target?.dateIso ?: CalendarDateUtils.todayIso()) }
+        var sender by remember(target) { mutableStateOf(target?.senderOrTarget ?: "") }
+        var subject by remember(target) { mutableStateOf(target?.subject ?: "") }
+        var disposition by remember(target) { mutableStateOf(target?.dispositionOrNote ?: "") }
+        var status by remember(target) { mutableStateOf(target?.status ?: "Diproses") }
 
         AlertDialog(
-            onDismissRequest = { showCorrDialog = false },
-            title = { Text("Catat Agenda Surat TU") },
+            onDismissRequest = { showCorrDialog = false; editingCorr = null },
+            title = { Text(if (target == null) "Catat Agenda Surat TU" else "Edit Agenda Surat TU") },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -244,7 +247,7 @@ fun SchoolStaffAndTuScreen(
                     onClick = {
                         if (subject.isBlank()) return@Button
                         val item = SchoolCorrespondenceItem(
-                            id = "cor_${System.currentTimeMillis()}",
+                            id = target?.id ?: "cor_${System.currentTimeMillis()}",
                             type = type,
                             letterNumber = number.trim().ifBlank { "421/${snapshot.correspondences.size + 1}/2026" },
                             dateIso = dateIso.trim().ifBlank { CalendarDateUtils.todayIso() },
@@ -253,27 +256,31 @@ fun SchoolStaffAndTuScreen(
                             dispositionOrNote = disposition.trim(),
                             status = status.trim().ifBlank { "Diproses" }
                         )
-                        onUpdateSnapshot(snapshot.copy(correspondences = listOf(item) + snapshot.correspondences))
+                        val updated = if (target == null) listOf(item) + snapshot.correspondences
+                        else snapshot.correspondences.map { if (it.id == target.id) item else it }
+                        onUpdateSnapshot(snapshot.copy(correspondences = updated))
                         showCorrDialog = false
+                        editingCorr = null
                     },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showCorrDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showCorrDialog = false; editingCorr = null }) { Text("Batal") } }
         )
     }
 
-    if (showInvDialog) {
-        var code by remember { mutableStateOf("") }
-        var name by remember { mutableStateOf("") }
-        var location by remember { mutableStateOf("Ruang Kelas 7A") }
-        var qty by remember { mutableStateOf("1") }
-        var cond by remember { mutableStateOf(InventoryCondition.BAIK) }
-        var note by remember { mutableStateOf("") }
+    if (showInvDialog || editingInv != null) {
+        val target = editingInv
+        var code by remember(target) { mutableStateOf(target?.code ?: "") }
+        var name by remember(target) { mutableStateOf(target?.name ?: "") }
+        var location by remember(target) { mutableStateOf(target?.location ?: "Ruang Kelas 7A") }
+        var qty by remember(target) { mutableStateOf(target?.quantity?.toString() ?: "1") }
+        var cond by remember(target) { mutableStateOf(target?.condition ?: InventoryCondition.BAIK) }
+        var note by remember(target) { mutableStateOf(target?.note ?: "") }
 
         AlertDialog(
-            onDismissRequest = { showInvDialog = false },
-            title = { Text("Tambah Inventaris Sarpras") },
+            onDismissRequest = { showInvDialog = false; editingInv = null },
+            title = { Text(if (target == null) "Tambah Inventaris Sarpras" else "Edit Inventaris Sarpras") },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -295,7 +302,7 @@ fun SchoolStaffAndTuScreen(
                     onClick = {
                         if (name.isBlank()) return@Button
                         val item = SchoolInventoryItem(
-                            id = "inv_${System.currentTimeMillis()}",
+                            id = target?.id ?: "inv_${System.currentTimeMillis()}",
                             code = code.trim(),
                             name = name.trim(),
                             location = location.trim().ifBlank { "Sekolah" },
@@ -303,13 +310,16 @@ fun SchoolStaffAndTuScreen(
                             condition = cond,
                             note = note.trim()
                         )
-                        onUpdateSnapshot(snapshot.copy(inventories = listOf(item) + snapshot.inventories))
+                        val updated = if (target == null) listOf(item) + snapshot.inventories
+                        else snapshot.inventories.map { if (it.id == target.id) item else it }
+                        onUpdateSnapshot(snapshot.copy(inventories = updated))
                         showInvDialog = false
+                        editingInv = null
                     },
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) { Text("Simpan") }
             },
-            dismissButton = { TextButton(onClick = { showInvDialog = false }) { Text("Batal") } }
+            dismissButton = { TextButton(onClick = { showInvDialog = false; editingInv = null }) { Text("Batal") } }
         )
     }
 
@@ -609,10 +619,13 @@ fun SchoolStaffAndTuScreen(
                                         (c.dispositionOrNote.takeIf { it.isNotBlank() }?.let { " • $it" } ?: ""),
                                         style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                IconButton(
-                                    onClick = { onUpdateSnapshot(snapshot.copy(correspondences = snapshot.correspondences.filterNot { it.id == c.id })) },
-                                    modifier = Modifier.size(48.dp)
-                                ) { Icon(Icons.Filled.Delete, contentDescription = "Hapus surat", tint = MaterialTheme.colorScheme.error) }
+                                    IconButton(onClick = { editingCorr = c }, modifier = Modifier.size(48.dp)) {
+                                        Icon(Icons.Filled.Edit, contentDescription = "Edit surat")
+                                    }
+                                    IconButton(
+                                        onClick = { onUpdateSnapshot(snapshot.copy(correspondences = snapshot.correspondences.filterNot { it.id == c.id })) },
+                                        modifier = Modifier.size(48.dp)
+                                    ) { Icon(Icons.Filled.Delete, contentDescription = "Hapus surat", tint = MaterialTheme.colorScheme.error) }
                             }
                         }
                     }
@@ -659,6 +672,9 @@ fun SchoolStaffAndTuScreen(
                                         Text(inv.name, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold))
                                     }
                                     Text("${inv.code.ifBlank { "-" }} • ${inv.quantity} unit • ${inv.location} • ${inv.condition.label}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                                IconButton(onClick = { editingInv = inv }, modifier = Modifier.size(48.dp)) {
+                                    Icon(Icons.Filled.Edit, contentDescription = "Edit aset")
                                 }
                                 IconButton(
                                     onClick = { onUpdateSnapshot(snapshot.copy(inventories = snapshot.inventories.filterNot { it.id == inv.id })) },

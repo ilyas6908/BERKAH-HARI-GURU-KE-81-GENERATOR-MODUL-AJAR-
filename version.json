@@ -1,9 +1,15 @@
 {
-  "version": "2.10.0",
-  "build": 26,
+  "version": "2.11.0",
+  "build": 27,
   "releasedAt": "2026-12-25",
-  "notes": "SIM Sekolah v2.10.0: Workspace Web Terpadu 44 Menu Aktif & Sinkron (RPP+/LKPD/KKA, Siswa & Kartu QR, Presensi Kiosk/Matriks 1-31, Nilai KKTP & Katrol 5 Metode, Koreksi LJK & Remedial, Bank Soal CBT, 7 Kebiasaan & e-Rapor, Waka Anti-Bentrok, GTK/BOS/Surat, Spin Wheel, Kesehatan Data, Backup AES-256) + Watermark/QR PDF & Arsip ZIP Tahun Ajaran.",
+  "notes": "SIM Sekolah v2.11.0: Aksi Edit & Hapus penuh di seluruh tabel Siswa, GTK/TU, Surat, Kas BOS, Sarpras, BK, Jurnal, Bank Soal, Nilai, LJK, Pengumuman & Agenda + Waka Akademik Pro Web (Auto-Solver 1-Klik, Preset Bel Sen-Kam/Jumat/Sabtu/Ramadan, Ekspor Excel .xlsx 4-Sheet, SK JTM PDF QR, Validasi JTM 24-40 JP, Impor aSc & Guru Pengganti WA).",
   "history": [
+    {
+      "version": "2.11.0",
+      "build": 27,
+      "date": "2026-12-25",
+      "notes": "CRUD Edit & Hapus menyeluruh di Web & Android (Siswa, GTK, Surat/Disposisi, Kas BOS, Sarpras, Jadwal, Beban Auto-Solver, Bank Soal, BK, Jurnal, LJK, Pengumuman, Agenda) + Waka Akademik Pro Web penuh (Auto-Solver, Preset Bel Senin-Kamis/Jumat/Sabtu/Ramadan, Ekspor .xlsx 4-Sheet offline, SK JTM PDF ber-QR, Validasi JTM 24-40 JP, Impor aSc CSV/.xlsx & Penugasan Pengganti WA)."
+    },
     {
       "version": "2.10.0",
       "build": 26,

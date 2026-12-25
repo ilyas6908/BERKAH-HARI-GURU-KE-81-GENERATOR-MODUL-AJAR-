@@ -304,26 +304,31 @@
   CoreModules.students = function (root, ctx) {
     var S = getStore();
     var st = S.getState();
+    var editStu = ctx.editStudentId ? st.students.find(function (x) { return x.id === ctx.editStudentId; }) : null;
+    if (ctx.editStudentId && !editStu) ctx.editStudentId = null;
 
     var html = '<div class="grid-kpi">' +
       '<div class="kpi-box"><div class="kpi-label">Total Siswa Terdata</div><div class="kpi-val">' + st.students.length + '</div></div>' +
       '<div class="kpi-box"><div class="kpi-label">Siswa Aktif / PPDB</div><div class="kpi-val">' + st.students.filter(function (x) { return x.status !== "Pindah/Lulus"; }).length + '</div></div>' +
       '<div class="kpi-box"><div class="kpi-label">Jumlah Kelas</div><div class="kpi-val">' + Array.from(new Set(st.students.map(function (x) { return x.className; }).filter(Boolean))).length + '</div></div>' +
       '</div>' +
-      '<form id="studentForm" class="sub-card" style="margin-bottom:14px;">' +
-      '<h4 style="margin-bottom:8px;">Tambah Siswa / Buku Induk (Otomatis Sinkron ke Nilai, Presensi &amp; 7 Kebiasaan)</h4>' +
+      '<form id="studentForm" class="sub-card ' + (editStu ? "edit-form-active" : "") + '" style="margin-bottom:14px;">' +
+      (editStu ? '<div class="edit-banner"><span>Sedang Mengedit Siswa: ' + S.esc(editStu.name) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditStu">Batal Edit</button></div>' : "") +
+      '<h4 style="margin-bottom:8px;">' + (editStu ? "Edit Data Siswa (Sinkron Otomatis ke Nilai, Presensi &amp; 7 Kebiasaan)" : "Tambah Siswa / Buku Induk (Otomatis Sinkron ke Nilai, Presensi &amp; 7 Kebiasaan)") + '</h4>' +
       '<div class="grid-3">' +
-      '<div class="field-group"><label class="field-label">Nama Lengkap Siswa</label><input id="stuName" class="input" required placeholder="Contoh: Aisyah Rahmawati" /></div>' +
-      '<div class="field-group"><label class="field-label">NIS</label><input id="stuNis" class="input" required placeholder="2401001" /></div>' +
-      '<div class="field-group"><label class="field-label">NISN</label><input id="stuNisn" class="input" placeholder="0091200001" /></div>' +
-      '<div class="field-group"><label class="field-label">Kelas / Rombel</label><input id="stuClass" class="input" value="VII-A" required /></div>' +
-      '<div class="field-group"><label class="field-label">Tgl Lahir (Login Ortu)</label><input id="stuDob" class="input" placeholder="15-08-2013" /></div>' +
-      '<div class="field-group"><label class="field-label">No. WA Orang Tua</label><input id="stuWa" class="input" placeholder="08xxxxxxxxxx" /></div>' +
+      '<div class="field-group"><label class="field-label">Nama Lengkap Siswa</label><input id="stuName" class="input" required value="' + S.esc(editStu ? editStu.name : "") + '" placeholder="Contoh: Aisyah Rahmawati" /></div>' +
+      '<div class="field-group"><label class="field-label">NIS</label><input id="stuNis" class="input" required value="' + S.esc(editStu ? editStu.nis : "") + '" placeholder="2401001" /></div>' +
+      '<div class="field-group"><label class="field-label">NISN</label><input id="stuNisn" class="input" value="' + S.esc(editStu ? editStu.nisn : "") + '" placeholder="0091200001" /></div>' +
+      '<div class="field-group"><label class="field-label">Kelas / Rombel</label><input id="stuClass" class="input" value="' + S.esc(editStu ? editStu.className : "VII-A") + '" required /></div>' +
+      '<div class="field-group"><label class="field-label">Tgl Lahir (Login Ortu)</label><input id="stuDob" class="input" value="' + S.esc(editStu ? editStu.birthDate : "") + '" placeholder="15-08-2013" /></div>' +
+      '<div class="field-group"><label class="field-label">No. WA Orang Tua</label><input id="stuWa" class="input" value="' + S.esc(editStu ? editStu.parentPhone : "") + '" placeholder="08xxxxxxxxxx" /></div>' +
       '</div>' +
       '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
-      '<select id="stuGender" class="select" style="width:90px;"><option value="L">L</option><option value="P">P</option></select>' +
-      '<select id="stuStatus" class="select" style="width:140px;"><option value="Aktif">Aktif</option><option value="PPDB Baru">PPDB Baru</option><option value="Pindah/Lulus">Pindah/Lulus</option></select>' +
-      '<button type="submit" class="btn-primary btn-sm">' + ico("plus", 14) + ' Simpan Siswa</button>' +
+      '<select id="stuGender" class="select" style="width:90px;"><option value="L" ' + (editStu && editStu.gender === "L" ? "selected" : "") + '>L</option><option value="P" ' + (editStu && editStu.gender === "P" ? "selected" : "") + '>P</option></select>' +
+      '<select id="stuStatus" class="select" style="width:140px;">' +
+      ["Aktif", "PPDB Baru", "Pindah/Lulus"].map(function (opt) { return '<option value="' + opt + '" ' + (editStu && editStu.status === opt ? "selected" : "") + '>' + opt + '</option>'; }).join("") +
+      '</select>' +
+      '<button type="submit" class="btn-primary btn-sm">' + ico(editStu ? "checkCircle" : "plus", 14) + (editStu ? " Simpan Perubahan" : " Simpan Siswa") + '</button>' +
       '<label class="btn-outline btn-sm" style="cursor:pointer;">' + ico("download", 14) + ' Impor CSV<input type="file" id="stuCsvInput" accept=".csv" style="display:none;" /></label>' +
       '<button type="button" class="btn-outline btn-sm" id="btnExportStuCsv">Ekspor CSV</button>' +
       '<button type="button" class="btn-outline btn-sm" id="btnPrintCardsQr">' + ico("idCard", 14) + ' Cetak Kartu QR 2x4 PDF</button>' +
@@ -335,19 +340,23 @@
           '<td><strong>' + S.esc(s.name) + '</strong></td><td>' + S.esc(s.gender) + '</td><td>' + S.esc(s.className) + '</td>' +
           '<td>' + S.esc(s.birthDate || "-") + '</td><td>' + S.esc(s.parentPhone || "-") + '</td>' +
           '<td><span class="badge">' + S.esc(s.status || "Aktif") + '</span></td>' +
-          '<td><div style="display:flex;gap:4px;flex-wrap:wrap;">' +
+          '<td><div class="action-row">' +
+          '<button type="button" class="btn-outline btn-sm" data-edit-stu="' + S.esc(s.id) + '">' + ico("edit", 13) + ' Edit</button>' +
           '<button type="button" class="btn-outline btn-sm" data-mutasi-stu="' + S.esc(s.id) + '">Mutasi PDF</button>' +
-          '<button type="button" class="btn-danger btn-sm" data-del-stu="' + S.esc(s.id) + '">Hapus</button>' +
+          '<button type="button" class="btn-danger btn-sm" data-del-stu="' + S.esc(s.id) + '">' + ico("trash", 13) + ' Hapus</button>' +
           '</div></td></tr>';
       }).join("") : '<tr><td colspan="8" style="text-align:center;color:var(--text-muted);padding:18px;">Belum ada data siswa. Tambah manual, impor CSV, atau klik "Muat Data Contoh" di header workspace.</td></tr>') +
       '</tbody></table></div>';
 
     root.innerHTML = html;
 
+    var btnCancelStu = root.querySelector("#btnCancelEditStu");
+    if (btnCancelStu) btnCancelStu.addEventListener("click", function () { ctx.editStudentId = null; ctx.render(); });
+
     root.querySelector("#studentForm").addEventListener("submit", function (e) {
       e.preventDefault();
       var rec = {
-        id: S.uid("stu"),
+        id: editStu ? editStu.id : S.uid("stu"),
         name: root.querySelector("#stuName").value.trim(),
         nis: root.querySelector("#stuNis").value.trim(),
         nisn: root.querySelector("#stuNisn").value.trim(),
@@ -357,10 +366,16 @@
         gender: root.querySelector("#stuGender").value,
         status: root.querySelector("#stuStatus").value
       };
+      ctx.editStudentId = null;
       S.mutate(function (s) {
-        s.students.push(rec);
-        S.syncStudentsToModules();
-      }, "Tambah Siswa", rec.name + " (" + rec.className + ")");
+        if (editStu) {
+          s.students = s.students.map(function (x) { return x.id === rec.id ? rec : x; });
+          S.updateStudentCascade(rec.id, rec);
+        } else {
+          s.students.push(rec);
+          S.syncStudentsToModules();
+        }
+      }, editStu ? "Edit Siswa" : "Tambah Siswa", rec.name + " (" + rec.className + ")");
     });
 
     root.querySelector("#stuCsvInput").addEventListener("change", function (e) {
@@ -436,10 +451,22 @@
       });
     });
 
+    root.querySelectorAll("[data-edit-stu]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        ctx.editStudentId = b.getAttribute("data-edit-stu");
+        ctx.render();
+      });
+    });
+
     root.querySelectorAll("[data-del-stu]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-stu");
-        S.mutate(function (s) { s.students = s.students.filter(function (x) { return x.id !== id; }); }, "Hapus Siswa", id);
+        var target = st.students.find(function (x) { return x.id === id; });
+        if (!target || (typeof confirm === "function" && !confirm("Hapus data siswa \"" + target.name + "\"?"))) return;
+        S.mutate(function (s) {
+          s.students = s.students.filter(function (x) { return x.id !== id; });
+          if (ctx.editStudentId === id) ctx.editStudentId = null;
+        }, "Hapus Siswa", target.name);
       });
     });
   };
@@ -680,21 +707,27 @@
       '</div>';
 
     if (sub === "harian") {
-      html += '<form id="fmtForm" class="sub-card" style="margin-bottom:12px;">' +
-        '<h4>Tambah Sesi Nilai Harian (Kuis / Tugas / UH)</h4>' +
+      var editFmt = ctx.editFmtId ? st.formativeSessions.find(function (x) { return x.id === ctx.editFmtId; }) : null;
+      if (ctx.editFmtId && !editFmt) ctx.editFmtId = null;
+      html += '<form id="fmtForm" class="sub-card ' + (editFmt ? "edit-form-active" : "") + '" style="margin-bottom:12px;">' +
+        (editFmt ? '<div class="edit-banner"><span>Mengedit Sesi: ' + S.esc(editFmt.title) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditFmt">Batal Edit</button></div>' : "") +
+        '<h4>' + (editFmt ? "Edit Sesi Nilai Harian" : "Tambah Sesi Nilai Harian (Kuis / Tugas / UH)") + '</h4>' +
         '<div class="grid-3">' +
-        '<div class="field-group"><label class="field-label">Judul Sesi</label><input id="fmtTitle" class="input" required placeholder="Kuis Bab 1" /></div>' +
-        '<div class="field-group"><label class="field-label">Kategori</label><select id="fmtCat" class="select"><option>Kuis</option><option>Tugas/PR</option><option>Ulangan Harian</option><option>Praktik</option></select></div>' +
-        '<div class="field-group"><label class="field-label">Nilai Default Kelas</label><input id="fmtDef" type="number" class="input" value="80" min="0" max="100" /></div>' +
+        '<div class="field-group"><label class="field-label">Judul Sesi</label><input id="fmtTitle" class="input" required value="' + S.esc(editFmt ? editFmt.title : "") + '" placeholder="Kuis Bab 1" /></div>' +
+        '<div class="field-group"><label class="field-label">Kategori</label><select id="fmtCat" class="select">' +
+        ["Kuis", "Tugas/PR", "Ulangan Harian", "Praktik"].map(function (c) { return '<option ' + (editFmt && editFmt.category === c ? "selected" : "") + '>' + c + '</option>'; }).join("") +
+        '</select></div>' +
+        '<div class="field-group"><label class="field-label">Nilai Default Kelas</label><input id="fmtDef" type="number" class="input" value="80" min="0" max="100" ' + (editFmt ? "disabled" : "") + ' /></div>' +
         '</div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-        '<button type="submit" class="btn-primary btn-sm">' + ico("plus", 14) + ' Buat Sesi Harian</button>' +
+        '<button type="submit" class="btn-primary btn-sm">' + ico(editFmt ? "checkCircle" : "plus", 14) + (editFmt ? " Simpan Perubahan Sesi" : " Buat Sesi Harian") + '</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnSyncFmtToGradebook">' + ico("refresh", 14) + ' Sinkron Rata-Rata ke Kolom Formatif</button>' +
         '</div></form>' +
         (st.formativeSessions.length ? st.formativeSessions.map(function (fs) {
-          return '<div class="panel-card" style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">' +
+          return '<div class="panel-card" style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">' +
             '<strong>' + S.esc(fs.title) + ' (' + S.esc(fs.category) + ' • ' + S.esc(fs.date) + ')</strong>' +
-            '<button type="button" class="btn-danger btn-sm" data-del-fmt="' + S.esc(fs.id) + '">Hapus</button></div>' +
+            '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-fmt="' + S.esc(fs.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-fmt="' + S.esc(fs.id) + '">' + ico("trash", 13) + ' Hapus</button></div></div>' +
             '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:6px;">' +
             st.students.map(function (stu) {
               var sc = fs.scores[stu.id] != null ? fs.scores[stu.id] : 80;
@@ -727,27 +760,32 @@
             '<td><span class="badge ' + (pass ? "badge-ok" : "badge-danger") + '">' + (pass ? "Tuntas" : "Remedial") + '</span></td></tr>';
         }).join("") + '</tbody></table></div>';
     } else if (sub === "ljk") {
+      var editLjk = ctx.editLjkId ? st.ljkSessions.find(function (x) { return x.id === ctx.editLjkId; }) : null;
+      if (ctx.editLjkId && !editLjk) ctx.editLjkId = null;
       html += '<div class="grid-2" style="margin-bottom:14px;">' +
-        '<form id="ljkForm" class="panel-card">' +
-        '<h4>Koreksi LJK Pintar &amp; Analisis Butir</h4>' +
-        '<div class="field-group"><label class="field-label">Kunci Jawaban PG (contoh 10 soal: ABCDABCDAB)</label><input id="ljkKey" class="input" value="' + S.esc(ctx.ljkKey || "ABCDABCDAB") + '" required /></div>' +
+        '<form id="ljkForm" class="panel-card ' + (editLjk ? "edit-form-active" : "") + '">' +
+        (editLjk ? '<div class="edit-banner"><span>Edit LJK: ' + S.esc(editLjk.studentName) + '</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditLjk">Batal</button></div>' : "") +
+        '<h4>' + (editLjk ? "Edit Lembar LJK Siswa" : "Koreksi LJK Pintar &amp; Analisis Butir") + '</h4>' +
+        '<div class="field-group"><label class="field-label">Kunci Jawaban PG (contoh 10 soal: ABCDABCDAB)</label><input id="ljkKey" class="input" value="' + S.esc(editLjk ? editLjk.key : (ctx.ljkKey || "ABCDABCDAB")) + '" required /></div>' +
         '<div class="field-group"><label class="field-label">Pilih Siswa</label><select id="ljkStu" class="select">' +
-        st.students.map(function (stu) { return '<option value="' + S.esc(stu.id) + '">' + S.esc(stu.name + " (" + stu.className + ")") + '</option>'; }).join("") +
+        st.students.map(function (stu) { return '<option value="' + S.esc(stu.id) + '" ' + (editLjk && editLjk.studentId === stu.id ? "selected" : "") + '>' + S.esc(stu.name + " (" + stu.className + ")") + '</option>'; }).join("") +
         '</select></div>' +
-        '<div class="field-group"><label class="field-label">Jawaban Siswa (Ketik / Scan)</label><input id="ljkAns" class="input" placeholder="ABCDABCCAB" required /></div>' +
+        '<div class="field-group"><label class="field-label">Jawaban Siswa (Ketik / Scan)</label><input id="ljkAns" class="input" value="' + S.esc(editLjk ? editLjk.answer : "") + '" placeholder="ABCDABCCAB" required /></div>' +
         '<div style="display:flex;gap:8px;flex-wrap:wrap;">' +
-        '<button type="submit" class="btn-primary btn-sm">Koreksi &amp; Simpan LJK</button>' +
+        '<button type="submit" class="btn-primary btn-sm">' + (editLjk ? "Simpan Koreksi LJK" : "Koreksi &amp; Simpan LJK") + '</button>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintLjkBlank">' + ico("printer", 14) + ' Cetak Template LJK Kosong A4</button>' +
         '</div></form>' +
         '<div class="panel-card"><h4>Ringkasan Program Remedial &amp; Pengayaan (MAX)</h4>' +
         '<p style="font-size:0.8rem;color:var(--text-muted);margin-bottom:8px;">Siswa di bawah KKTP (' + st.kktpThreshold + ') masuk daftar Remedial; nilai akhir menggunakan MAX(Awal, Remedial).</p>' +
         '<button type="button" class="btn-outline btn-sm" id="btnPrintRemedial">' + ico("printer", 14) + ' Cetak Analisis &amp; Remedial PDF</button> ' +
         '<button type="button" class="btn-outline btn-sm" id="btnSyncLjkToSas">' + ico("refresh", 14) + ' Sinkron Nilai LJK ke Kolom SAS</button>' +
-        '<div style="margin-top:10px;max-height:170px;overflow-y:auto;">' +
+        '<div style="margin-top:10px;max-height:220px;overflow-y:auto;">' +
         (st.ljkSessions.length ? st.ljkSessions.map(function (l) {
-          return '<div class="sub-card" style="padding:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;">' +
-            '<div><strong>' + S.esc(l.studentName) + '</strong> • Skor: <strong>' + l.score + '</strong> (' + l.correct + '/' + l.total + ')</div>' +
-            '<span class="badge ' + (l.score >= st.kktpThreshold ? "badge-ok" : "badge-warn") + '">' + (l.score >= st.kktpThreshold ? "Pengayaan/Tuntas" : "Remedial") + '</span></div>';
+          return '<div class="sub-card" style="padding:8px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">' +
+            '<div><strong>' + S.esc(l.studentName) + '</strong> • Skor: <strong>' + l.score + '</strong> (' + l.correct + '/' + l.total + ') ' +
+            '<span class="badge ' + (l.score >= st.kktpThreshold ? "badge-ok" : "badge-warn") + '">' + (l.score >= st.kktpThreshold ? "Tuntas" : "Remedial") + '</span></div>' +
+            '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-ljk="' + S.esc(l.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+            '<button type="button" class="btn-danger btn-sm" data-del-ljk="' + S.esc(l.id) + '">' + ico("trash", 13) + ' Hapus</button></div></div>';
         }).join("") : '<div style="font-size:0.8rem;color:var(--text-muted);">Belum ada lembar LJK dikoreksi.</div>') +
         '</div></div></div>';
     } else {
@@ -767,7 +805,7 @@
         '<button type="button" class="btn-outline btn-sm" id="btnExportGradeCsv">Ekspor CSV e-Rapor</button>' +
         '<button type="button" class="btn-primary btn-sm" id="btnPrintGradePdf">' + ico("printer", 14) + ' Cetak Leger Nilai PDF</button>' +
         '</div></div>' +
-        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Siswa</th><th>Kls</th><th>Fmt</th><th>Tgs</th><th>Prk</th><th>STS</th><th>SAS</th><th>Pry</th><th>Akhir</th><th>Status</th></tr></thead><tbody>' +
+        '<div class="table-wrap"><table class="data-table"><thead><tr><th>Siswa</th><th>Kls</th><th>Fmt</th><th>Tgs</th><th>Prk</th><th>STS</th><th>SAS</th><th>Pry</th><th>Akhir</th><th>Status</th><th>Aksi</th></tr></thead><tbody>' +
         (st.grades.length ? st.grades.map(function (g) {
           var fin = S.computeWeightedFinal(g);
           var pass = fin >= st.kktpThreshold;
@@ -775,8 +813,9 @@
             return '<td><input type="number" min="0" max="100" class="input" style="width:58px;padding:4px 6px;" data-grd-id="' + S.esc(g.id) + '" data-grd-col="' + k + '" value="' + S.esc(g[k] || 0) + '" /></td>';
           }).join("");
           return '<tr><td><strong>' + S.esc(g.name) + '</strong></td><td>' + S.esc(g.className) + '</td>' + cols +
-            '<td><strong>' + fin + '</strong></td><td><span class="badge ' + (pass ? "badge-ok" : "badge-danger") + '">' + (pass ? "Tuntas" : "Remedial") + '</span></td></tr>';
-        }).join("") : '<tr><td colspan="10" style="text-align:center;padding:16px;color:var(--text-muted);">Belum ada data nilai.</td></tr>') +
+            '<td><strong>' + fin + '</strong></td><td><span class="badge ' + (pass ? "badge-ok" : "badge-danger") + '">' + (pass ? "Tuntas" : "Remedial") + '</span></td>' +
+            '<td><button type="button" class="btn-danger btn-sm" data-del-grd="' + S.esc(g.id) + '">Hapus</button></td></tr>';
+        }).join("") : '<tr><td colspan="11" style="text-align:center;padding:16px;color:var(--text-muted);">Belum ada data nilai.</td></tr>') +
         '</tbody></table></div>';
     }
 
@@ -826,21 +865,38 @@
       S.openPrintReport({ title: "Rekap Daftar Nilai & Ketuntasan KKTP", docType: "BUKU NILAI PRO", bodyHtml: tbl });
     });
 
+    var btnCancelFmt = root.querySelector("#btnCancelEditFmt");
+    if (btnCancelFmt) btnCancelFmt.addEventListener("click", function () { ctx.editFmtId = null; ctx.render(); });
+
     var fmtForm = root.querySelector("#fmtForm");
     if (fmtForm) {
       fmtForm.addEventListener("submit", function (e) {
         e.preventDefault();
+        var title = root.querySelector("#fmtTitle").value.trim();
+        var cat = root.querySelector("#fmtCat").value;
+        if (ctx.editFmtId) {
+          var targetId = ctx.editFmtId;
+          ctx.editFmtId = null;
+          S.mutate(function (s) {
+            var fs = s.formativeSessions.find(function (x) { return x.id === targetId; });
+            if (fs) { fs.title = title; fs.category = cat; }
+          }, "Edit Sesi Formatif", title);
+          return;
+        }
         var def = Number(root.querySelector("#fmtDef").value) || 80;
         var scores = {};
         st.students.forEach(function (stu) { scores[stu.id] = def; });
         S.mutate(function (s) {
           s.formativeSessions.unshift({
-            id: S.uid("fmt"), title: root.querySelector("#fmtTitle").value.trim(),
-            category: root.querySelector("#fmtCat").value, date: S.todayIso(), scores: scores
+            id: S.uid("fmt"), title: title, category: cat, date: S.todayIso(), scores: scores
           });
-        }, "Buat Sesi Formatif", root.querySelector("#fmtTitle").value.trim());
+        }, "Buat Sesi Formatif", title);
       });
     }
+
+    root.querySelectorAll("[data-edit-fmt]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editFmtId = b.getAttribute("data-edit-fmt"); ctx.render(); });
+    });
 
     root.querySelectorAll("[data-fmt-sid]").forEach(function (inp) {
       inp.addEventListener("change", function () {
@@ -855,7 +911,16 @@
     root.querySelectorAll("[data-del-fmt]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-fmt");
-        S.mutate(function (s) { s.formativeSessions = s.formativeSessions.filter(function (x) { return x.id !== id; }); });
+        if (typeof confirm === "function" && !confirm("Hapus sesi nilai harian ini?")) return;
+        S.mutate(function (s) { s.formativeSessions = s.formativeSessions.filter(function (x) { return x.id !== id; }); if (ctx.editFmtId === id) ctx.editFmtId = null; }, "Hapus Sesi Formatif", id);
+      });
+    });
+
+    root.querySelectorAll("[data-del-grd]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-del-grd");
+        if (typeof confirm === "function" && !confirm("Hapus baris nilai siswa ini?")) return;
+        S.mutate(function (s) { s.grades = s.grades.filter(function (x) { return x.id !== id; }); }, "Hapus Baris Nilai", id);
       });
     });
 
@@ -912,6 +977,9 @@
       S.openPrintReport({ title: "Berita Acara Penyesuaian / Katrol Nilai Transparan", docType: "BERITA ACARA KATROL", bodyHtml: tbl });
     });
 
+    var btnCancelLjk = root.querySelector("#btnCancelEditLjk");
+    if (btnCancelLjk) btnCancelLjk.addEventListener("click", function () { ctx.editLjkId = null; ctx.render(); });
+
     var ljkForm = root.querySelector("#ljkForm");
     if (ljkForm) {
       ljkForm.addEventListener("submit", function (e) {
@@ -925,11 +993,27 @@
         var correct = 0;
         for (var i = 0; i < key.length; i++) if (ans[i] === key[i]) correct++;
         var score = Math.round((correct / key.length) * 1000) / 10;
+        var editId = ctx.editLjkId;
+        ctx.editLjkId = null;
         S.mutate(function (s) {
-          s.ljkSessions.unshift({ id: S.uid("ljk"), studentId: stu.id, studentName: stu.name, className: stu.className, key: key, answer: ans, correct: correct, total: key.length, score: score, date: S.todayIso() });
-        }, "Koreksi LJK", stu.name + ": " + score);
+          var rec = { id: editId || S.uid("ljk"), studentId: stu.id, studentName: stu.name, className: stu.className, key: key, answer: ans, correct: correct, total: key.length, score: score, date: S.todayIso() };
+          if (editId) s.ljkSessions = s.ljkSessions.map(function (x) { return x.id === editId ? rec : x; });
+          else s.ljkSessions.unshift(rec);
+        }, editId ? "Edit LJK" : "Koreksi LJK", stu.name + ": " + score);
       });
     }
+
+    root.querySelectorAll("[data-edit-ljk]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editLjkId = b.getAttribute("data-edit-ljk"); ctx.render(); });
+    });
+
+    root.querySelectorAll("[data-del-ljk]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var id = b.getAttribute("data-del-ljk");
+        if (typeof confirm === "function" && !confirm("Hapus hasil koreksi LJK ini?")) return;
+        S.mutate(function (s) { s.ljkSessions = s.ljkSessions.filter(function (x) { return x.id !== id; }); if (ctx.editLjkId === id) ctx.editLjkId = null; }, "Hapus LJK", id);
+      });
+    });
 
     var btnSyncLjk = root.querySelector("#btnSyncLjkToSas");
     if (btnSyncLjk) btnSyncLjk.addEventListener("click", function () {
@@ -967,19 +1051,26 @@
   CoreModules.questionbank = function (root, ctx) {
     var S = getStore();
     var st = S.getState();
+    var editQ = ctx.editQId ? st.questions.find(function (x) { return x.id === ctx.editQId; }) : null;
+    if (ctx.editQId && !editQ) ctx.editQId = null;
 
     var html = '<div class="grid-2" style="margin-bottom:14px;">' +
-      '<form id="qForm" class="panel-card">' +
-      '<h4>Tambah Butir Soal HOTS / AKM</h4>' +
+      '<form id="qForm" class="panel-card ' + (editQ ? "edit-form-active" : "") + '">' +
+      (editQ ? '<div class="edit-banner"><span>Sedang Mengedit Soal</span><button type="button" class="btn-outline btn-sm" id="btnCancelEditQ">Batal Edit</button></div>' : "") +
+      '<h4>' + (editQ ? "Sunting Butir Soal HOTS / AKM" : "Tambah Butir Soal HOTS / AKM") + '</h4>' +
       '<div class="grid-3">' +
-      '<div class="field-group"><label class="field-label">Tipe Soal</label><select id="qType" class="select"><option value="PG">Pilihan Ganda</option><option value="BENAR_SALAH">Benar-Salah</option><option value="ISIAN">Isian Singkat</option><option value="URAIAN">Uraian</option></select></div>' +
-      '<div class="field-group"><label class="field-label">Mapel</label><input id="qSubj" class="input" value="' + S.esc(st.school.defaultSubject || "IPA") + '" /></div>' +
-      '<div class="field-group"><label class="field-label">Level</label><input id="qLvl" class="input" value="C4 (HOTS)" /></div>' +
+      '<div class="field-group"><label class="field-label">Tipe Soal</label><select id="qType" class="select">' +
+      [["PG", "Pilihan Ganda"], ["BENAR_SALAH", "Benar-Salah"], ["ISIAN", "Isian Singkat"], ["URAIAN", "Uraian"]].map(function (t) {
+        return '<option value="' + t[0] + '" ' + (editQ && editQ.type === t[0] ? "selected" : "") + '>' + t[1] + '</option>';
+      }).join("") +
+      '</select></div>' +
+      '<div class="field-group"><label class="field-label">Mapel</label><input id="qSubj" class="input" value="' + S.esc(editQ ? editQ.subject : (st.school.defaultSubject || "IPA")) + '" /></div>' +
+      '<div class="field-group"><label class="field-label">Level</label><input id="qLvl" class="input" value="' + S.esc(editQ ? editQ.level : "C4 (HOTS)") + '" /></div>' +
       '</div>' +
-      '<div class="field-group"><label class="field-label">Pertanyaan / Stimulus Soal</label><textarea id="qPrompt" class="textarea" rows="2" required></textarea></div>' +
-      '<div class="field-group"><label class="field-label">Opsi PG (pisahkan dengan | mis: Opsi A | Opsi B | Opsi C | Opsi D)</label><input id="qOpts" class="input" placeholder="Jawaban A | Jawaban B | Jawaban C | Jawaban D" /></div>' +
-      '<div class="field-group"><label class="field-label">Kunci Jawaban (A/B/C/D atau Benar/Salah)</label><input id="qAns" class="input" value="A" required /></div>' +
-      '<button type="submit" class="btn-primary btn-sm">' + ico("plus", 14) + ' Simpan ke Bank Soal</button>' +
+      '<div class="field-group"><label class="field-label">Pertanyaan / Stimulus Soal</label><textarea id="qPrompt" class="textarea" rows="2" required>' + S.esc(editQ ? editQ.prompt : "") + '</textarea></div>' +
+      '<div class="field-group"><label class="field-label">Opsi PG (pisahkan dengan | mis: Opsi A | Opsi B | Opsi C | Opsi D)</label><input id="qOpts" class="input" value="' + S.esc(editQ && editQ.options ? editQ.options.join(" | ") : "") + '" placeholder="Jawaban A | Jawaban B | Jawaban C | Jawaban D" /></div>' +
+      '<div class="field-group"><label class="field-label">Kunci Jawaban (A/B/C/D atau Benar/Salah)</label><input id="qAns" class="input" value="' + S.esc(editQ ? editQ.answer : "A") + '" required /></div>' +
+      '<button type="submit" class="btn-primary btn-sm">' + ico(editQ ? "checkCircle" : "plus", 14) + (editQ ? " Simpan Perubahan Soal" : " Simpan ke Bank Soal") + '</button>' +
       '</form>' +
       '<div class="panel-card">' +
       '<h4>Rilis Paket Ujian Online CBT (Terhubung ke ujian.html)</h4>' +
@@ -999,24 +1090,32 @@
       '<div class="table-wrap"><table class="data-table"><thead><tr><th>No</th><th>Tipe / Level</th><th>Pertanyaan</th><th>Kunci</th><th>Aksi</th></tr></thead><tbody>' +
       (st.questions.length ? st.questions.map(function (q, i) {
         return '<tr><td>' + (i + 1) + '</td><td><span class="badge">' + S.esc(q.type) + '</span><br><small>' + S.esc(q.level || "") + '</small></td><td>' + S.esc(q.prompt) + '</td><td><strong>' + S.esc(q.answer) + '</strong></td>' +
-          '<td><button type="button" class="btn-danger btn-sm" data-del-q="' + S.esc(q.id) + '">Hapus</button></td></tr>';
+          '<td><div class="action-row"><button type="button" class="btn-outline btn-sm" data-edit-q="' + S.esc(q.id) + '">' + ico("edit", 13) + ' Edit</button>' +
+          '<button type="button" class="btn-danger btn-sm" data-del-q="' + S.esc(q.id) + '">' + ico("trash", 13) + ' Hapus</button></div></td></tr>';
       }).join("") : '<tr><td colspan="5" style="text-align:center;padding:16px;color:var(--text-muted);">Belum ada butir soal.</td></tr>') +
       '</tbody></table></div>';
 
     root.innerHTML = html;
+
+    var btnCancelQ = root.querySelector("#btnCancelEditQ");
+    if (btnCancelQ) btnCancelQ.addEventListener("click", function () { ctx.editQId = null; ctx.render(); });
 
     root.querySelector("#qForm").addEventListener("submit", function (e) {
       e.preventDefault();
       var optsRaw = root.querySelector("#qOpts").value.trim();
       var t = root.querySelector("#qType").value;
       var opts = t === "BENAR_SALAH" ? ["Benar", "Salah"] : (optsRaw ? optsRaw.split("|").map(function (s) { return s.trim(); }).filter(Boolean) : ["Opsi A", "Opsi B", "Opsi C", "Opsi D"]);
+      var qId = ctx.editQId;
+      ctx.editQId = null;
       S.mutate(function (s) {
-        s.questions.push({
-          id: S.uid("q"), type: t, subject: root.querySelector("#qSubj").value.trim(),
+        var rec = {
+          id: qId || S.uid("q"), type: t, subject: root.querySelector("#qSubj").value.trim(),
           level: root.querySelector("#qLvl").value.trim(), prompt: root.querySelector("#qPrompt").value.trim(),
           options: opts, answer: root.querySelector("#qAns").value.trim()
-        });
-      }, "Tambah Soal HOTS");
+        };
+        if (qId) s.questions = s.questions.map(function (x) { return x.id === qId ? rec : x; });
+        else s.questions.push(rec);
+      }, qId ? "Edit Soal HOTS" : "Tambah Soal HOTS");
     });
 
     function buildCbtPkg() {
@@ -1094,10 +1193,15 @@
       }));
     });
 
+    root.querySelectorAll("[data-edit-q]").forEach(function (b) {
+      b.addEventListener("click", function () { ctx.editQId = b.getAttribute("data-edit-q"); ctx.render(); });
+    });
+
     root.querySelectorAll("[data-del-q]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-del-q");
-        S.mutate(function (s) { s.questions = s.questions.filter(function (x) { return x.id !== id; }); });
+        if (typeof confirm === "function" && !confirm("Hapus butir soal ini dari Bank Soal?")) return;
+        S.mutate(function (s) { s.questions = s.questions.filter(function (x) { return x.id !== id; }); if (ctx.editQId === id) ctx.editQId = null; }, "Hapus Soal", id);
       });
     });
   };

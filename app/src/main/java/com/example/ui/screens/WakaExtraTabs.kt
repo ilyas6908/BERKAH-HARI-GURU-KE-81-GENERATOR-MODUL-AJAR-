@@ -21,6 +21,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Warning
@@ -66,6 +67,7 @@ fun LazyListScope.wakaAutoSolverItems(
     snapshot: WakaAcademicSnapshot,
     staffList: List<SchoolStaffMember>,
     onAuditLog: (String, String) -> Unit = { _, _ -> },
+    onEditLoad: (TeachingLoadItem) -> Unit = {},
     onUpdateSnapshot: (WakaAcademicSnapshot) -> Unit
 ) {
     item {
@@ -99,6 +101,9 @@ fun LazyListScope.wakaAutoSolverItems(
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    IconButton(onClick = { onEditLoad(load) }) {
+                        Icon(Icons.Filled.Edit, contentDescription = "Edit beban ajar")
                     }
                     IconButton(onClick = {
                         onUpdateSnapshot(snapshot.copy(teachingLoads = snapshot.teachingLoads.filterNot { it.id == load.id }))

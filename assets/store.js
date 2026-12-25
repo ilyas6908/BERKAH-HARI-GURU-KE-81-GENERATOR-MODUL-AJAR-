@@ -47,10 +47,40 @@
     return (prefix || "id") + "_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 6);
   }
 
+  function defaultWakaBell() {
+    return {
+      startHm: "07:00",
+      jpMinutes: 40,
+      totalPeriods: 8,
+      break1After: 4,
+      break1Min: 15,
+      break2After: 6,
+      break2Min: 15,
+      includeCeremony: true,
+      fridayStartHm: "07:00",
+      fridayJpMin: 35,
+      fridayTotalPeriods: 5,
+      fridayBreakAfter: 2,
+      fridayBreakMin: 15,
+      saturdayStartHm: "07:00",
+      saturdayJpMin: 35,
+      saturdayTotalPeriods: 6,
+      saturdayBreakAfter: 3,
+      saturdayBreakMin: 15,
+      ramadanEnabled: false,
+      ramadanStartHm: "07:30",
+      ramadanJpMin: 30,
+      ramadanBreakMin: 15,
+      fiveDayWeek: false,
+      classesList: ["VII-A", "VII-B", "VIII-A"],
+      mode: "Normal"
+    };
+  }
+
   function defaultState() {
     return {
-      version: "2.10.0",
-      build: 26,
+      version: "2.11.0",
+      build: 27,
       accentTheme: "teal",
       kktpThreshold: 75,
       weights: { formatif: 25, tugas: 15, praktik: 15, sts: 20, sas: 20, proyek: 5 },
@@ -83,8 +113,12 @@
       outgoingMailSeq: 1,
       financeEntries: [],
       sarpras: [],
-      wakaBell: { jpMinutes: 40, startHm: "07:00", break1After: 3, break1Min: 15, fridayShortMin: 30, mode: "Normal" },
+      wakaBell: defaultWakaBell(),
       wakaSchedule: [],
+      wakaLoads: [],
+      wakaUnavailabilities: [],
+      substitutes: [],
+      wakaConfig: { minJtm: 24, maxJtm: 40, skNumber: "" },
       announcements: [],
       archives: [],
       auditLogs: [],
@@ -111,9 +145,20 @@
     var saved = safeParse(STORE_KEY, null);
     if (saved && typeof saved === "object") {
       Object.keys(base).forEach(function (k) {
-        if (saved[k] !== undefined) base[k] = saved[k];
+        if (saved[k] !== undefined) {
+          if (k === "wakaBell" && saved[k] && typeof saved[k] === "object") {
+            base.wakaBell = Object.assign(defaultWakaBell(), saved[k]);
+          } else if (k === "wakaConfig" && saved[k] && typeof saved[k] === "object") {
+            base.wakaConfig = Object.assign({ minJtm: 24, maxJtm: 40, skNumber: "" }, saved[k]);
+          } else {
+            base[k] = saved[k];
+          }
+        }
       });
     }
+    base.version = "2.11.0";
+    base.build = 27;
+    if (base.wakaBell && base.wakaBell.mode === "Mode Ramadan") base.wakaBell.ramadanEnabled = true;
     var legacySchool = safeParse(SCHOOL_KEY, null);
     if (legacySchool && typeof legacySchool === "object") {
       base.school.schoolName = legacySchool.schoolName || base.school.schoolName;
@@ -233,25 +278,761 @@
     });
   }
 
+  function updateStudentCascade(studentId, nextStu) {
+    state.grades.forEach(function (g) {
+      if (g.studentId === studentId) {
+        g.name = nextStu.name;
+        g.nis = nextStu.nis;
+        g.className = nextStu.className;
+      }
+    });
+    state.attendance.forEach(function (a) {
+      if (a.studentId === studentId) {
+        a.name = nextStu.name;
+        a.nis = nextStu.nis;
+        a.className = nextStu.className;
+      }
+    });
+    state.habits.forEach(function (h) {
+      if (h.studentId === studentId) {
+        h.name = nextStu.name;
+        h.className = nextStu.className;
+      }
+    });
+    state.bkPoints.forEach(function (p) {
+      if (p.studentId === studentId) {
+        p.studentName = nextStu.name;
+        p.className = nextStu.className;
+      }
+    });
+    state.ljkSessions.forEach(function (l) {
+      if (l.studentId === studentId) {
+        l.studentName = nextStu.name;
+        l.className = nextStu.className;
+      }
+    });
+    syncStudentsToModules();
+  }
+
+  // =========================================================================
+  // WAKA AKADEMIK ENGINE: BELL PRESETS (SEN-KAM / JUMAT / SABTU / RAMADAN),
+  // 3-WAY CONFLICT DETECTION, AUTO-SOLVER, JTM VALIDATION, ASC IMPORTER, XLSX
+  // =========================================================================
+  function parseHmMin(hm) {
+    var parts = String(hm || "07:00").trim().replace(".", ":").split(":");
+    var h = Math.min(23, Math.max(0, Number(String(parts[0] || "7").replace(/\D/g, "")) || 7));
+    var m = Math.min(59, Math.max(0, Number(String(parts[1] || "0").replace(/\D/g, "")) || 0));
+    return h * 60 + m;
+  }
+
+  function formatMinHm(total) {
+    var wrapped = ((total % 1440) + 1440) % 1440;
+    return String(Math.floor(wrapped / 60)).padStart(2, "0") + ":" + String(wrapped % 60).padStart(2, "0");
+  }
+
+  function activeWakaDays(wb) {
+    var b = wb || state.wakaBell || defaultWakaBell();
+    return b.fiveDayWeek ? ["Senin", "Selasa", "Rabu", "Kamis", "Jumat"] : ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu"];
+  }
+
+  function buildBellSlotList(opts) {
+    var safeLesson = Math.min(60, Math.max(20, Number(opts.lessonMin) || 40));
+    var safeTotal = Math.min(12, Math.max(3, Number(opts.totalPeriods) || 8));
+    var cursor = parseHmMin(opts.startHm || "07:00");
+    var slots = [];
+    if (opts.includeCeremony) {
+      var cEnd = cursor + 30;
+      slots.push({ period: 0, label: opts.ceremonyLabel || "Upacara / Pembiasaan", startHm: formatMinHm(cursor), endHm: formatMinHm(cEnd), timeRange: formatMinHm(cursor) + "–" + formatMinHm(cEnd), type: "UPACARA" });
+      cursor = cEnd;
+    }
+    for (var p = 1; p <= safeTotal; p++) {
+      var end = cursor + safeLesson;
+      slots.push({ period: p, label: "Jam ke-" + p, startHm: formatMinHm(cursor), endHm: formatMinHm(end), timeRange: formatMinHm(cursor) + "–" + formatMinHm(end), type: "PELAJARAN" });
+      cursor = end;
+      var b1a = Number(opts.break1After) || 0, b1m = Number(opts.break1Min) || 0;
+      var b2a = Number(opts.break2After) || 0, b2m = Number(opts.break2Min) || 0;
+      if (b1m > 0 && p === b1a && p < safeTotal) {
+        var b1e = cursor + Math.min(45, Math.max(5, b1m));
+        slots.push({ period: 0, label: "Istirahat 1", startHm: formatMinHm(cursor), endHm: formatMinHm(b1e), timeRange: formatMinHm(cursor) + "–" + formatMinHm(b1e), type: "ISTIRAHAT" });
+        cursor = b1e;
+      }
+      if (b2m > 0 && p === b2a && b2a !== b1a && p < safeTotal) {
+        var b2e = cursor + Math.min(45, Math.max(5, b2m));
+        slots.push({ period: 0, label: "Istirahat 2", startHm: formatMinHm(cursor), endHm: formatMinHm(b2e), timeRange: formatMinHm(cursor) + "–" + formatMinHm(b2e), type: "ISTIRAHAT" });
+        cursor = b2e;
+      }
+    }
+    return slots;
+  }
+
+  function bellSlotsForPreset(wb, preset) {
+    var b = Object.assign(defaultWakaBell(), wb || state.wakaBell || {});
+    if (preset === "jumat") {
+      var fLesson = b.ramadanEnabled ? Math.min(Number(b.ramadanJpMin) || 30, Number(b.fridayJpMin) || 35) : (Number(b.fridayJpMin) || 35);
+      var fBrk = b.ramadanEnabled ? (Number(b.ramadanBreakMin) || 15) : (Number(b.fridayBreakMin) || 15);
+      return buildBellSlotList({ startHm: b.fridayStartHm, lessonMin: fLesson, totalPeriods: b.fridayTotalPeriods, break1After: b.fridayBreakAfter, break1Min: fBrk, includeCeremony: false });
+    }
+    if (preset === "sabtu") {
+      var sLesson = b.ramadanEnabled ? Math.min(Number(b.ramadanJpMin) || 30, Number(b.saturdayJpMin) || 35) : (Number(b.saturdayJpMin) || 35);
+      var sBrk = b.ramadanEnabled ? (Number(b.ramadanBreakMin) || 15) : (Number(b.saturdayBreakMin) || 15);
+      return buildBellSlotList({ startHm: b.saturdayStartHm, lessonMin: sLesson, totalPeriods: b.saturdayTotalPeriods, break1After: b.saturdayBreakAfter, break1Min: sBrk, includeCeremony: false });
+    }
+    if (preset === "ramadan") {
+      return buildBellSlotList({ startHm: b.ramadanStartHm, lessonMin: b.ramadanJpMin, totalPeriods: b.totalPeriods, break1After: b.break1After, break1Min: b.ramadanBreakMin, includeCeremony: false });
+    }
+    return buildBellSlotList({ startHm: b.startHm, lessonMin: b.jpMinutes, totalPeriods: b.totalPeriods, break1After: b.break1After, break1Min: b.break1Min, break2After: b.break2After, break2Min: b.break2Min, includeCeremony: b.includeCeremony });
+  }
+
+  function bellSlotsForDay(wb, day) {
+    var b = Object.assign(defaultWakaBell(), wb || state.wakaBell || {});
+    if (day === "Jumat") return bellSlotsForPreset(b, "jumat");
+    if (day === "Sabtu") return bellSlotsForPreset(b, "sabtu");
+    if (b.ramadanEnabled) return bellSlotsForPreset(b, "ramadan");
+    return bellSlotsForPreset(b, "normal");
+  }
+
+  function maxPeriodsForDay(wb, day) {
+    var b = Object.assign(defaultWakaBell(), wb || state.wakaBell || {});
+    if (day === "Jumat") return Math.min(12, Math.max(3, Number(b.fridayTotalPeriods) || 5));
+    if (day === "Sabtu") return Math.min(12, Math.max(3, Number(b.saturdayTotalPeriods) || 6));
+    return Math.min(12, Math.max(4, Number(b.totalPeriods) || 8));
+  }
+
+  function timeRangeForWakaEntry(entry, wb) {
+    var slots = bellSlotsForDay(wb, entry.day);
+    var pStart = Number(entry.period) || 1;
+    var pEnd = pStart + Math.max(1, Number(entry.jp) || 1) - 1;
+    var s1 = slots.find(function (x) { return x.type === "PELAJARAN" && x.period === pStart; });
+    var s2 = slots.find(function (x) { return x.type === "PELAJARAN" && x.period === pEnd; });
+    if (s1 && s2) return s1.startHm + "–" + s2.endHm;
+    if (s1) return s1.timeRange;
+    return "JP " + pStart + (pEnd > pStart ? "–" + pEnd : "");
+  }
+
+  function expandedWakaPeriods(entry) {
+    var start = Number(entry.period) || 1;
+    var count = Math.min(6, Math.max(1, Number(entry.jp) || 1));
+    var arr = [];
+    for (var k = 0; k < count; k++) arr.push(start + k);
+    return arr;
+  }
+
   function detectScheduleConflicts(entries) {
+    var list = entries || [];
     var conflicts = [];
-    for (var i = 0; i < entries.length; i++) {
-      for (var j = i + 1; j < entries.length; j++) {
-        var a = entries[i], b = entries[j];
-        if (a.day === b.day && Number(a.period) === Number(b.period)) {
-          if (a.teacher && b.teacher && a.teacher.toLowerCase() === b.teacher.toLowerCase()) {
-            conflicts.push("Bentrok Guru: " + a.teacher + " pada " + a.day + " JP " + a.period + " (" + a.className + " & " + b.className + ")");
-          }
-          if (a.className && b.className && a.className.toLowerCase() === b.className.toLowerCase()) {
-            conflicts.push("Bentrok Kelas: " + a.className + " pada " + a.day + " JP " + a.period);
-          }
-          if (a.room && b.room && a.room.toLowerCase() === b.room.toLowerCase()) {
-            conflicts.push("Bentrok Ruang: " + a.room + " pada " + a.day + " JP " + a.period);
-          }
+    var seen = {};
+    for (var i = 0; i < list.length; i++) {
+      var a = list[i];
+      var rA = expandedWakaPeriods(a);
+      for (var j = i + 1; j < list.length; j++) {
+        var b = list[j];
+        if (a.day !== b.day) continue;
+        var rB = expandedWakaPeriods(b);
+        var overlap = rA.find(function (p) { return rB.indexOf(p) >= 0; });
+        if (overlap == null) continue;
+        if (a.teacher && b.teacher && a.teacher.trim().toLowerCase() === b.teacher.trim().toLowerCase()) {
+          var kt = "T|" + a.day + "|" + overlap + "|" + a.id + "|" + b.id;
+          if (!seen[kt]) { seen[kt] = 1; conflicts.push("Bentrok Guru: " + a.teacher + " pada " + a.day + " JP " + overlap + " (" + a.className + " & " + b.className + ")"); }
+        }
+        if (a.className && b.className && a.className.trim().toLowerCase() === b.className.trim().toLowerCase()) {
+          var kc = "C|" + a.day + "|" + overlap + "|" + a.id + "|" + b.id;
+          if (!seen[kc]) { seen[kc] = 1; conflicts.push("Bentrok Kelas: " + a.className + " pada " + a.day + " JP " + overlap + " (" + a.subject + " & " + b.subject + ")"); }
+        }
+        if (a.room && b.room && a.room.trim().toLowerCase() === b.room.trim().toLowerCase()) {
+          var kr = "R|" + a.day + "|" + overlap + "|" + a.id + "|" + b.id;
+          if (!seen[kr]) { seen[kr] = 1; conflicts.push("Bentrok Ruang: " + a.room + " pada " + a.day + " JP " + overlap + " (" + a.className + " & " + b.className + ")"); }
         }
       }
     }
     return conflicts;
+  }
+
+  function conflictsForCandidate(candidate, existing) {
+    var pool = (existing || []).filter(function (x) { return x.id !== candidate.id; }).concat([candidate]);
+    var conflicts = [];
+    for (var i = 0; i < pool.length - 1; i++) {
+      var other = pool[i];
+      if (other.day !== candidate.day) continue;
+      var rA = expandedWakaPeriods(other);
+      var rB = expandedWakaPeriods(candidate);
+      var overlap = rA.find(function (p) { return rB.indexOf(p) >= 0; });
+      if (overlap == null) continue;
+      if (other.teacher && candidate.teacher && other.teacher.trim().toLowerCase() === candidate.teacher.trim().toLowerCase()) {
+        conflicts.push("Bentrok Guru: " + candidate.teacher + " (" + candidate.day + " JP " + overlap + " dengan " + other.className + ")");
+      }
+      if (other.className && candidate.className && other.className.trim().toLowerCase() === candidate.className.trim().toLowerCase()) {
+        conflicts.push("Bentrok Kelas: " + candidate.className + " (" + candidate.day + " JP " + overlap + " dengan " + other.subject + ")");
+      }
+      if (other.room && candidate.room && other.room.trim().toLowerCase() === candidate.room.trim().toLowerCase()) {
+        conflicts.push("Bentrok Ruang: " + candidate.room + " (" + candidate.day + " JP " + overlap + " dipakai " + other.className + ")");
+      }
+    }
+    return conflicts;
+  }
+
+  function solveWakaTimetable(loads, keepLocked) {
+    var wb = state.wakaBell || defaultWakaBell();
+    var days = activeWakaDays(wb);
+    var unav = state.wakaUnavailabilities || [];
+    var placed = keepLocked ? (state.wakaSchedule || []).filter(function (e) { return !!e.locked; }).map(function (e) { return Object.assign({}, e); }) : [];
+
+    var teacherTot = {};
+    (loads || []).forEach(function (l) {
+      var k = String(l.teacher || "").trim().toLowerCase();
+      teacherTot[k] = (teacherTot[k] || 0) + Math.max(1, Number(l.totalJp) || 2);
+    });
+
+    var blocks = [];
+    (loads || []).forEach(function (l) {
+      if (!l.teacher || !l.subject || !l.className) return;
+      var rem = Math.min(20, Math.max(1, Number(l.totalJp) || 2));
+      var bSize = Math.min(4, Math.max(1, Number(l.blockSize) || 2));
+      var tTot = teacherTot[l.teacher.trim().toLowerCase()] || rem;
+      while (rem > 0) {
+        var chunk = Math.min(bSize, rem);
+        blocks.push({ load: l, jp: chunk, teacherTotal: tTot });
+        rem -= chunk;
+      }
+    });
+
+    blocks.sort(function (a, b) {
+      if (b.jp !== a.jp) return b.jp - a.jp;
+      if (b.teacherTotal !== a.teacherTotal) return b.teacherTotal - a.teacherTotal;
+      return String(a.load.className).localeCompare(String(b.load.className));
+    });
+
+    function isUnavailable(teacher, day, pStart, jp) {
+      var tLow = String(teacher || "").trim().toLowerCase();
+      return unav.some(function (u) {
+        if (String(u.teacher || "").trim().toLowerCase() !== tLow || u.day !== day) return false;
+        var up = Number(u.period) || 0;
+        return up === 0 || (up >= pStart && up <= pStart + jp - 1);
+      });
+    }
+
+    function tryPlace(block, pool) {
+      var best = null, bestScore = 1e9;
+      days.forEach(function (d) {
+        var maxP = maxPeriodsForDay(wb, d);
+        var sameDay = pool.filter(function (e) {
+          return e.day === d && e.className.toLowerCase() === block.load.className.trim().toLowerCase() && e.subject.toLowerCase() === block.load.subject.trim().toLowerCase();
+        }).length;
+        var tLoadDay = pool.filter(function (e) { return e.day === d && e.teacher.toLowerCase() === block.load.teacher.trim().toLowerCase(); })
+          .reduce(function (acc, e) { return acc + (Number(e.jp) || 1); }, 0);
+        var cLoadDay = pool.filter(function (e) { return e.day === d && e.className.toLowerCase() === block.load.className.trim().toLowerCase(); })
+          .reduce(function (acc, e) { return acc + (Number(e.jp) || 1); }, 0);
+        for (var p = 1; p <= maxP - block.jp + 1; p++) {
+          if (isUnavailable(block.load.teacher, d, p, block.jp)) continue;
+          var cand = {
+            id: uid("auto"),
+            day: d,
+            period: p,
+            jp: block.jp,
+            teacher: block.load.teacher.trim(),
+            subject: block.load.subject.trim(),
+            className: block.load.className.trim(),
+            room: (block.load.room || "").trim(),
+            locked: false
+          };
+          if (conflictsForCandidate(cand, pool).length === 0) {
+            var score = sameDay * 100 + tLoadDay * 8 + cLoadDay * 4 + p;
+            if (score < bestScore) { bestScore = score; best = cand; }
+          }
+        }
+      });
+      return best;
+    }
+
+    var unplaced = [], placedCount = 0;
+    blocks.forEach(function (b) {
+      var slot = tryPlace(b, placed);
+      if (slot) {
+        placed.push(slot);
+        placedCount++;
+      } else {
+        var repaired = false;
+        for (var idx = 0; idx < placed.length; idx++) {
+          var blk = placed[idx];
+          if (blk.locked) continue;
+          var without = placed.filter(function (_, k) { return k !== idx; });
+          var candSlot = tryPlace(b, without);
+          if (!candSlot) continue;
+          var movedBlk = tryPlace({ load: { teacher: blk.teacher, subject: blk.subject, className: blk.className, room: blk.room }, jp: blk.jp, teacherTotal: blk.jp }, without.concat([candSlot]));
+          if (movedBlk) {
+            placed[idx] = Object.assign({}, movedBlk, { id: blk.id });
+            placed.push(candSlot);
+            placedCount++;
+            repaired = true;
+            break;
+          }
+        }
+        if (!repaired) unplaced.push(b.load.subject + " (" + b.load.className + ", " + b.load.teacher + ", " + b.jp + " JP)");
+      }
+    });
+
+    var dayOrd = { Senin: 1, Selasa: 2, Rabu: 3, Kamis: 4, Jumat: 5, Sabtu: 6 };
+    placed.sort(function (a, b) {
+      return (dayOrd[a.day] || 9) - (dayOrd[b.day] || 9) || Number(a.period) - Number(b.period) || String(a.className).localeCompare(String(b.className));
+    });
+    return { generatedEntries: placed, placedBlocks: placedCount, totalBlocks: blocks.length, unplacedLoads: unplaced };
+  }
+
+  function buildJtmSummaries() {
+    var byTeacher = {};
+    var staffByName = {};
+    (state.staff || []).forEach(function (s) {
+      if (s.name) staffByName[s.name.trim().toLowerCase()] = s;
+    });
+    (state.wakaSchedule || []).forEach(function (w) {
+      if (!w.teacher) return;
+      var k = w.teacher.trim().toLowerCase();
+      if (!byTeacher[k]) {
+        var meta = staffByName[k] || {};
+        byTeacher[k] = { teacher: w.teacher.trim(), nip: meta.nip || "", phone: meta.phone || "", totalJp: 0, classes: [], subjects: [] };
+      }
+      byTeacher[k].totalJp += Number(w.jp) || 1;
+      if (w.className && byTeacher[k].classes.indexOf(w.className) < 0) byTeacher[k].classes.push(w.className);
+      if (w.subject && byTeacher[k].subjects.indexOf(w.subject) < 0) byTeacher[k].subjects.push(w.subject);
+    });
+    return Object.keys(byTeacher).map(function (k) {
+      var item = byTeacher[k];
+      item.classes.sort();
+      item.subjects.sort();
+      return item;
+    }).sort(function (a, b) { return b.totalJp - a.totalJp; });
+  }
+
+  function findFreeTeachersForSlot(day, startPeriod, jpCount, excludeTeacher, targetSubject) {
+    var endPeriod = Number(startPeriod) + Math.max(1, Number(jpCount) || 1) - 1;
+    var busy = {};
+    (state.wakaSchedule || []).forEach(function (w) {
+      if (w.day !== day) return;
+      var overlap = expandedWakaPeriods(w).some(function (p) { return p >= startPeriod && p <= endPeriod; });
+      if (overlap && w.teacher) busy[w.teacher.trim().toLowerCase()] = true;
+    });
+    var roster = {};
+    (state.staff || []).forEach(function (st) {
+      if (st.name) roster[st.name.trim().toLowerCase()] = { teacher: st.name.trim(), phone: st.phone || "", subject: st.subject || "", role: st.role || "Guru" };
+    });
+    (state.wakaSchedule || []).forEach(function (w) {
+      if (w.teacher) {
+        var k = w.teacher.trim().toLowerCase();
+        if (!roster[k]) roster[k] = { teacher: w.teacher.trim(), phone: "", subject: w.subject || "", role: "Guru Mapel" };
+      }
+    });
+    var exclLow = String(excludeTeacher || "").trim().toLowerCase();
+    var subLow = String(targetSubject || "").trim().toLowerCase();
+    return Object.keys(roster)
+      .filter(function (k) { return k !== exclLow && !busy[k]; })
+      .map(function (k) {
+        var r = roster[k];
+        return {
+          teacher: r.teacher,
+          phone: r.phone,
+          subject: r.subject,
+          role: r.role,
+          sameSubject: Boolean(subLow && r.subject.toLowerCase().indexOf(subLow) >= 0)
+        };
+      })
+      .sort(function (a, b) {
+        if (b.sameSubject !== a.sameSubject) return b.sameSubject ? 1 : -1;
+        return a.teacher.localeCompare(b.teacher);
+      });
+  }
+
+  function normalizeWakaDay(raw) {
+    var v = String(raw || "").trim().toLowerCase();
+    if (/^(sen|mon|1$)/.test(v) || v.indexOf("senin") >= 0 || v.indexOf("monday") >= 0) return "Senin";
+    if (/^(sel|tue|2$)/.test(v) || v.indexOf("selasa") >= 0 || v.indexOf("tuesday") >= 0) return "Selasa";
+    if (/^(rab|wed|3$)/.test(v) || v.indexOf("rabu") >= 0 || v.indexOf("wednesday") >= 0) return "Rabu";
+    if (/^(kam|thu|4$)/.test(v) || v.indexOf("kamis") >= 0 || v.indexOf("thursday") >= 0) return "Kamis";
+    if (/^(jum|fri|5$)/.test(v) || v.indexOf("jumat") >= 0 || v.indexOf("jum'at") >= 0 || v.indexOf("friday") >= 0) return "Jumat";
+    if (/^(sab|sat|6$)/.test(v) || v.indexOf("sabtu") >= 0 || v.indexOf("saturday") >= 0) return "Sabtu";
+    return null;
+  }
+
+  function parseWakaScheduleRows(rows) {
+    if (!Array.isArray(rows) || !rows.length) return { entries: [], skipped: 0 };
+    var first = rows[0].map(function (c) { return String(c || "").trim().toLowerCase(); });
+    var hasHeader = first.some(function (h) { return /hari|day|guru|teacher|mapel|subject|kelas|class|jam|period/.test(h); });
+    var colMap = { day: 0, period: 1, jp: 2, className: 3, subject: 4, teacher: 5, room: 6 };
+    if (hasHeader) {
+      var found = { day: -1, period: -1, jp: -1, className: -1, subject: -1, teacher: -1, room: -1 };
+      first.forEach(function (h, i) {
+        if (found.day < 0 && /(hari|day)/.test(h)) found.day = i;
+        else if (found.period < 0 && /(jam|period|ke)/.test(h) && !/jumlah|jp/.test(h)) found.period = i;
+        else if (found.jp < 0 && /(^jp$|jumlah|durasi|lessons)/.test(h)) found.jp = i;
+        else if (found.className < 0 && /(kelas|class|rombel)/.test(h)) found.className = i;
+        else if (found.subject < 0 && /(mapel|pelajaran|subject)/.test(h)) found.subject = i;
+        else if (found.teacher < 0 && /(guru|pengampu|teacher)/.test(h)) found.teacher = i;
+        else if (found.room < 0 && /(ruang|room|lab)/.test(h)) found.room = i;
+      });
+      if (found.day >= 0 && found.teacher >= 0) colMap = found;
+    }
+    var entries = [], skipped = 0;
+    for (var r = hasHeader ? 1 : 0; r < rows.length; r++) {
+      var row = rows[r];
+      if (!row || row.every(function (c) { return !String(c || "").trim(); })) continue;
+      var get = function (idx) { return idx >= 0 && row[idx] != null ? String(row[idx]).replace(/^"|"$/g, "").trim() : ""; };
+      var day = normalizeWakaDay(get(colMap.day));
+      var teacher = get(colMap.teacher);
+      var className = get(colMap.className);
+      var subject = get(colMap.subject);
+      if (!day || !teacher || (!className && !subject)) { skipped++; continue; }
+      var rawP = get(colMap.period) || "1";
+      var nums = rawP.match(/\d+/g) || ["1"];
+      var pStart = Math.min(12, Math.max(1, Number(nums[0]) || 1));
+      var rawJp = Number(get(colMap.jp));
+      var jp = rawJp > 0 ? Math.min(6, rawJp) : (nums.length >= 2 && Number(nums[1]) >= pStart ? Math.min(6, Number(nums[1]) - pStart + 1) : 1);
+      entries.push({
+        id: uid("imp"),
+        day: day,
+        period: pStart,
+        jp: jp,
+        className: className || "Umum",
+        subject: subject || "Mata Pelajaran",
+        teacher: teacher,
+        room: get(colMap.room),
+        locked: false
+      });
+    }
+    return { entries: entries, skipped: skipped };
+  }
+
+  function parseWakaScheduleCsv(text) {
+    var lines = String(text || "").split(/\r?\n/).filter(function (l) { return l.trim().length > 0; });
+    if (!lines.length) return { entries: [], skipped: 0 };
+    var sep = lines[0].indexOf("\t") >= 0 ? "\t" : (lines[0].indexOf(";") >= 0 ? ";" : ",");
+    var rows = lines.map(function (ln) {
+      var out = [], cur = "", inQ = false;
+      for (var i = 0; i < ln.length; i++) {
+        var ch = ln[i];
+        if (ch === '"') { inQ = !inQ; continue; }
+        if (ch === sep && !inQ) { out.push(cur.trim()); cur = ""; }
+        else cur += ch;
+      }
+      out.push(cur.trim());
+      return out;
+    });
+    return parseWakaScheduleRows(rows);
+  }
+
+  function sampleWakaCsvTemplate() {
+    return "Hari;Jam;JP;Kelas;Mapel;Guru;Ruang\n" +
+      "Senin;1;2;VII-A;IPA;Ilyas, S.Pd.;Lab IPA\n" +
+      "Senin;3;2;VII-B;Bahasa Indonesia;Siti Aminah, S.Pd.;R. VII-B\n" +
+      "Jumat;1;2;VII-A;KKA;Ilyas, S.Pd.;Lab Komputer\n";
+  }
+
+  async function readXlsxRowsFromArrayBuffer(buf) {
+    var u8 = new Uint8Array(buf);
+    var dv = new DataView(buf);
+    var entries = {};
+    var pos = -1;
+    for (var i = u8.length - 22; i >= Math.max(0, u8.length - 65536); i--) {
+      if (u8[i] === 0x50 && u8[i + 1] === 0x4b && u8[i + 2] === 0x05 && u8[i + 3] === 0x06) { pos = i; break; }
+    }
+    if (pos < 0) throw new Error("Berkas bukan arsip ZIP/.xlsx yang valid.");
+    var cdOffset = dv.getUint32(pos + 16, true);
+    var totalEntries = dv.getUint16(pos + 10, true);
+    var ptr = cdOffset;
+    var dec = new TextDecoder("utf-8");
+    for (var k = 0; k < totalEntries && ptr + 46 <= u8.length; k++) {
+      if (dv.getUint32(ptr, true) !== 0x02014b50) break;
+      var compMethod = dv.getUint16(ptr + 10, true);
+      var compSize = dv.getUint32(ptr + 20, true);
+      var nameLen = dv.getUint16(ptr + 28, true);
+      var extraLen = dv.getUint16(ptr + 30, true);
+      var cmtLen = dv.getUint16(ptr + 32, true);
+      var lhOff = dv.getUint32(ptr + 42, true);
+      var name = dec.decode(u8.subarray(ptr + 46, ptr + 46 + nameLen));
+      ptr += 46 + nameLen + extraLen + cmtLen;
+      var lhNameLen = dv.getUint16(lhOff + 26, true);
+      var lhExtraLen = dv.getUint16(lhOff + 28, true);
+      var dataStart = lhOff + 30 + lhNameLen + lhExtraLen;
+      entries[name] = { method: compMethod, bytes: u8.subarray(dataStart, dataStart + compSize) };
+    }
+    async function extractText(entry) {
+      if (!entry) return "";
+      if (entry.method === 0) return dec.decode(entry.bytes);
+      if (entry.method === 8) {
+        if (typeof DecompressionStream !== "function") throw new Error("Browser ini belum mendukung dekompresi .xlsx langsung. Simpan sebagai .csv dari Excel/aSc Timetables lalu impor ulang.");
+        var ds = new DecompressionStream("deflate-raw");
+        var w = ds.writable.getWriter();
+        w.write(entry.bytes);
+        w.close();
+        var ab = await new Response(ds.readable).arrayBuffer();
+        return dec.decode(ab);
+      }
+      throw new Error("Metode kompresi ZIP (" + entry.method + ") tidak didukung.");
+    }
+    var sstXml = await extractText(entries["xl/sharedStrings.xml"]);
+    var shared = [];
+    if (sstXml) {
+      var sis = sstXml.match(/<si[\s\S]*?<\/si>/g) || [];
+      shared = sis.map(function (si) {
+        return (si.match(/<t[^>]*>([\s\S]*?)<\/t>/g) || []).map(function (t) {
+          return t.replace(/<[^>]+>/g, "").replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"');
+        }).join("");
+      });
+    }
+    var sheetName = Object.keys(entries).filter(function (n) { return /^xl\/worksheets\/sheet\d+\.xml$/i.test(n); }).sort()[0];
+    if (!sheetName) throw new Error("Worksheet tidak ditemukan dalam file .xlsx.");
+    var shXml = await extractText(entries[sheetName]);
+    var rowMatches = shXml.match(/<row[\s\S]*?<\/row>/g) || [];
+    return rowMatches.map(function (rm) {
+      var cells = [], cMatches = rm.match(/<c\b[\s\S]*?(?:<\/c>|\/>)/g) || [];
+      cMatches.forEach(function (cm) {
+        var refM = cm.match(/\br="([A-Z]+)\d+"/);
+        var colIdx = cells.length;
+        if (refM) {
+          colIdx = 0;
+          for (var ci = 0; ci < refM[1].length; ci++) colIdx = colIdx * 26 + (refM[1].charCodeAt(ci) - 64);
+          colIdx -= 1;
+        }
+        var typeM = cm.match(/\bt="([^"]+)"/);
+        var tp = typeM ? typeM[1] : "";
+        var val = "";
+        if (tp === "s") {
+          var vm = cm.match(/<v>([^<]*)<\/v>/);
+          val = vm ? (shared[Number(vm[1])] || "") : "";
+        } else if (tp === "inlineStr") {
+          var tm = cm.match(/<t[^>]*>([\s\S]*?)<\/t>/);
+          val = tm ? tm[1] : "";
+        } else {
+          var vm2 = cm.match(/<v>([^<]*)<\/v>/);
+          val = vm2 ? vm2[1] : "";
+        }
+        while (cells.length <= colIdx) cells.push("");
+        cells[colIdx] = val.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+      });
+      return cells;
+    });
+  }
+
+  // Offline Native OpenXML Multi-Sheet .xlsx Builder (PKZIP Store Method 0)
+  var CRC_TABLE = null;
+  function crc32Bytes(u8) {
+    if (!CRC_TABLE) {
+      CRC_TABLE = new Uint32Array(256);
+      for (var n = 0; n < 256; n++) {
+        var c = n;
+        for (var k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+        CRC_TABLE[n] = c >>> 0;
+      }
+    }
+    var crc = 0xffffffff;
+    for (var i = 0; i < u8.length; i++) crc = CRC_TABLE[(crc ^ u8[i]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  function buildZipStoreBytes(files) {
+    var enc = new TextEncoder();
+    var locals = [], centrals = [], offset = 0;
+    files.forEach(function (f) {
+      var nb = enc.encode(f.name);
+      var db = typeof f.content === "string" ? enc.encode(f.content) : f.content;
+      var crc = crc32Bytes(db);
+      var lh = new Uint8Array(30 + nb.length);
+      var ldv = new DataView(lh.buffer);
+      ldv.setUint32(0, 0x04034b50, true); ldv.setUint16(4, 20, true); ldv.setUint16(6, 0x0800, true);
+      ldv.setUint16(8, 0, true); ldv.setUint16(10, 0, true); ldv.setUint16(12, 0x5421, true);
+      ldv.setUint32(14, crc, true); ldv.setUint32(18, db.length, true); ldv.setUint32(22, db.length, true);
+      ldv.setUint16(26, nb.length, true); ldv.setUint16(28, 0, true);
+      lh.set(nb, 30);
+      locals.push(lh, db);
+
+      var ch = new Uint8Array(46 + nb.length);
+      var cdv = new DataView(ch.buffer);
+      cdv.setUint32(0, 0x02014b50, true); cdv.setUint16(4, 20, true); cdv.setUint16(6, 20, true);
+      cdv.setUint16(8, 0x0800, true); cdv.setUint16(10, 0, true); cdv.setUint16(12, 0, true);
+      cdv.setUint16(14, 0x5421, true); cdv.setUint32(16, crc, true); cdv.setUint32(20, db.length, true);
+      cdv.setUint32(24, db.length, true); cdv.setUint16(28, nb.length, true);
+      cdv.setUint32(42, offset, true);
+      ch.set(nb, 46);
+      centrals.push(ch);
+      offset += lh.length + db.length;
+    });
+    var cdSize = centrals.reduce(function (a, b) { return a + b.length; }, 0);
+    var eocd = new Uint8Array(22);
+    var edv = new DataView(eocd.buffer);
+    edv.setUint32(0, 0x06054b50, true);
+    edv.setUint16(8, files.length, true); edv.setUint16(10, files.length, true);
+    edv.setUint32(12, cdSize, true); edv.setUint32(16, offset, true);
+    var total = offset + cdSize + 22;
+    var out = new Uint8Array(total), p = 0;
+    locals.forEach(function (a) { out.set(a, p); p += a.length; });
+    centrals.forEach(function (a) { out.set(a, p); p += a.length; });
+    out.set(eocd, p);
+    return out;
+  }
+
+  function xlsxCol(n) {
+    var s = "";
+    while (n > 0) { var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+
+  function xlsxEsc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+
+  function buildWorksheetXml(title, rows, widths) {
+    var xml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><cols>' +
+      (widths || [14, 10, 16, 22, 22, 22, 22]).map(function (w, i) {
+        return '<col min="' + (i + 1) + '" max="' + (i + 1) + '" width="' + w + '" customWidth="1"/>';
+      }).join("") +
+      '</cols><sheetData>' +
+      '<row r="1"><c r="A1" t="inlineStr" s="2"><is><t>' + xlsxEsc(title) + '</t></is></c></row>';
+    rows.forEach(function (rVals, idx) {
+      var rNum = idx + 3;
+      var styleId = idx === 0 ? 1 : 3;
+      xml += '<row r="' + rNum + '">';
+      rVals.forEach(function (val, cIdx) {
+        var ref = xlsxCol(cIdx + 1) + rNum;
+        if (typeof val === "number" && isFinite(val) && idx > 0) {
+          xml += '<c r="' + ref + '" s="' + styleId + '"><v>' + val + '</v></c>';
+        } else {
+          var txt = String(val == null ? "" : val);
+          if (/^[=+\-@\t\r]/.test(txt)) txt = "'" + txt;
+          xml += '<c r="' + ref + '" t="inlineStr" s="' + styleId + '"><is><t>' + xlsxEsc(txt) + '</t></is></c>';
+        }
+      });
+      xml += '</row>';
+    });
+    return xml + '</sheetData></worksheet>';
+  }
+
+  function buildWakaXlsxBytes() {
+    var sc = state.school || {};
+    var schoolName = sc.schoolName || "SIM Sekolah";
+    var wb = state.wakaBell || defaultWakaBell();
+    var days = activeWakaDays(wb);
+    var entries = state.wakaSchedule || [];
+    var clsSet = {};
+    (wb.classesList || []).forEach(function (c) { if (c) clsSet[c] = true; });
+    entries.forEach(function (e) { if (e.className) clsSet[e.className] = true; });
+    var classes = Object.keys(clsSet).sort();
+    if (!classes.length) classes = ["VII-A"];
+    var jtm = buildJtmSummaries();
+    var teachers = jtm.map(function (t) { return t.teacher; });
+    var cfg = state.wakaConfig || { minJtm: 24, maxJtm: 40 };
+
+    // Sheet 1: Matriks Per Kelas
+    var s1Rows = [["Hari", "Jam", "Waktu"].concat(classes)];
+    days.forEach(function (d) {
+      var maxP = maxPeriodsForDay(wb, d);
+      var slots = bellSlotsForDay(wb, d);
+      for (var p = 1; p <= maxP; p++) {
+        var sl = slots.find(function (x) { return x.type === "PELAJARAN" && x.period === p; });
+        var row = [d, "JP " + p, sl ? sl.timeRange : "-"];
+        classes.forEach(function (cls) {
+          var match = entries.find(function (e) {
+            return e.day === d && e.className.toLowerCase() === cls.toLowerCase() && p >= Number(e.period) && p <= Number(e.period) + (Number(e.jp) || 1) - 1;
+          });
+          row.push(match ? (match.subject + " (" + match.teacher + (match.room ? " - " + match.room : "") + ")") : "-");
+        });
+        s1Rows.push(row);
+      }
+    });
+
+    // Sheet 2: Matriks Per Guru
+    var tHeaders = teachers.length ? teachers : [sc.teacherName || "Guru"];
+    var s2Rows = [["Hari", "Jam", "Waktu"].concat(tHeaders)];
+    days.forEach(function (d) {
+      var maxP = maxPeriodsForDay(wb, d);
+      var slots = bellSlotsForDay(wb, d);
+      for (var p = 1; p <= maxP; p++) {
+        var sl = slots.find(function (x) { return x.type === "PELAJARAN" && x.period === p; });
+        var row = [d, "JP " + p, sl ? sl.timeRange : "-"];
+        tHeaders.forEach(function (tName) {
+          var match = entries.find(function (e) {
+            return e.day === d && e.teacher.toLowerCase() === tName.toLowerCase() && p >= Number(e.period) && p <= Number(e.period) + (Number(e.jp) || 1) - 1;
+          });
+          row.push(match ? (match.className + " • " + match.subject + (match.room ? " [" + match.room + "]" : "")) : "-");
+        });
+        s2Rows.push(row);
+      }
+    });
+
+    // Sheet 3: Rekap JTM Guru
+    var s3Rows = [["No", "Nama Guru", "NIP", "Total JTM", "Status (" + cfg.minJtm + "-" + cfg.maxJtm + " JP)", "Kelas Diampu", "Mata Pelajaran"]];
+    jtm.forEach(function (item, idx) {
+      var stTxt = item.totalJp < cfg.minJtm ? "Kurang" : item.totalJp > cfg.maxJtm ? "Kelebihan" : "Ideal";
+      s3Rows.push([idx + 1, item.teacher, item.nip || "-", item.totalJp, stTxt, item.classes.join(", "), item.subjects.join(", ")]);
+    });
+
+    // Sheet 4: Preset Bel
+    var s4Rows = [["Preset Hari", "Waktu", "Kegiatan / Jam", "Jenis"]];
+    [
+      ["Senin–Kamis (Normal)", bellSlotsForPreset(wb, "normal")],
+      ["Khusus Jumat", bellSlotsForPreset(wb, "jumat")],
+      ["Khusus Sabtu", bellSlotsForPreset(wb, "sabtu")]
+    ].concat(wb.ramadanEnabled ? [["Mode Ramadan", bellSlotsForPreset(wb, "ramadan")]] : []).forEach(function (pair) {
+      pair[1].forEach(function (sl) { s4Rows.push([pair[0], sl.timeRange, sl.label, sl.type]); });
+    });
+
+    var sheets = [
+      { name: "Matriks Per Kelas", xml: buildWorksheetXml("MATRIKS JADWAL PER KELAS — " + schoolName, s1Rows, [12, 8, 14].concat(classes.map(function () { return 24; }))) },
+      { name: "Matriks Per Guru", xml: buildWorksheetXml("MATRIKS JADWAL PER GURU — " + schoolName, s2Rows, [12, 8, 14].concat(tHeaders.map(function () { return 24; }))) },
+      { name: "Rekap JTM Guru", xml: buildWorksheetXml("REKAP BEBAN JTM GURU — " + schoolName, s3Rows, [6, 26, 20, 12, 18, 22, 24]) },
+      { name: "Preset Bel", xml: buildWorksheetXml("STRUKTUR BEL PER HARI — " + schoolName, s4Rows, [22, 15, 26, 14]) }
+    ];
+
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      sheets.map(function (_, i) { return '<Override PartName="/xl/worksheets/sheet' + (i + 1) + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'; }).join("") +
+      '</Types>';
+
+    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>';
+
+    var wbXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' +
+      sheets.map(function (sh, i) { return '<sheet name="' + xlsxEsc(sh.name) + '" sheetId="' + (i + 1) + '" r:id="rId' + (i + 1) + '"/>'; }).join("") +
+      '</sheets></workbook>';
+
+    var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      sheets.map(function (_, i) { return '<Relationship Id="rId' + (i + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet' + (i + 1) + '.xml"/>'; }).join("") +
+      '<Relationship Id="rId' + (sheets.length + 1) + '" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+
+    var stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<fonts count="3"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="12"/><color rgb="FF0D6E66"/><name val="Calibri"/></font></fonts>' +
+      '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF0D6E66"/></patternFill></fill></fills>' +
+      '<borders count="2"><border/><border><left style="thin"><color rgb="FFCBD5E1"/></left><right style="thin"><color rgb="FFCBD5E1"/></right><top style="thin"><color rgb="FFCBD5E1"/></top><bottom style="thin"><color rgb="FFCBD5E1"/></bottom></border></borders>' +
+      '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+      '<cellXfs count="4">' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
+      '<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>' +
+      '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
+      '<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>' +
+      '</cellXfs></styleSheet>';
+
+    var zipFiles = [
+      { name: "[Content_Types].xml", content: contentTypes },
+      { name: "_rels/.rels", content: rootRels },
+      { name: "xl/workbook.xml", content: wbXml },
+      { name: "xl/_rels/workbook.xml.rels", content: wbRels },
+      { name: "xl/styles.xml", content: stylesXml }
+    ].concat(sheets.map(function (sh, i) { return { name: "xl/worksheets/sheet" + (i + 1) + ".xml", content: sh.xml }; }));
+
+    return buildZipStoreBytes(zipFiles);
+  }
+
+  function exportWakaXlsx() {
+    var bytes = buildWakaXlsxBytes();
+    var schoolSafe = String((state.school && state.school.schoolName) || "SIM_Sekolah").replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 28);
+    downloadBlob("Matriks_Jadwal_" + schoolSafe + "_" + todayIso() + ".xlsx", bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
   }
 
   function computeDataHealth() {
@@ -559,9 +1340,15 @@
       }
       if (s.wakaSchedule.length === 0) {
         s.wakaSchedule = [
-          { id: "wk_1", day: "Senin", period: 1, teacher: "Ilyas, S.Pd.", subject: "IPA", className: "VII-A", room: "Lab IPA", jp: 2 },
-          { id: "wk_2", day: "Selasa", period: 2, teacher: "Siti Aminah, S.Pd.", subject: "Bahasa Indonesia", className: "VII-B", room: "R. VII-B", jp: 2 },
-          { id: "wk_3", day: "Rabu", period: 1, teacher: "Ilyas, S.Pd.", subject: "KKA", className: "VII-A", room: "Lab Komputer", jp: 2 }
+          { id: "wk_1", day: "Senin", period: 1, teacher: "Ilyas, S.Pd.", subject: "IPA", className: "VII-A", room: "Lab IPA", jp: 2, locked: false },
+          { id: "wk_2", day: "Selasa", period: 2, teacher: "Siti Aminah, S.Pd.", subject: "Bahasa Indonesia", className: "VII-B", room: "R. VII-B", jp: 2, locked: false },
+          { id: "wk_3", day: "Rabu", period: 1, teacher: "Ilyas, S.Pd.", subject: "KKA", className: "VII-A", room: "Lab Komputer", jp: 2, locked: false }
+        ];
+      }
+      if (s.wakaLoads.length === 0) {
+        s.wakaLoads = [
+          { id: "ld_1", teacher: "Ilyas, S.Pd.", subject: "IPA", className: "VII-A", totalJp: 4, blockSize: 2, room: "Lab IPA" },
+          { id: "ld_2", teacher: "Siti Aminah, S.Pd.", subject: "Bahasa Indonesia", className: "VII-B", totalJp: 4, blockSize: 2, room: "R. VII-B" }
         ];
       }
       if (s.financeEntries.length === 0) {
@@ -623,7 +1410,23 @@
     computeRawFinal: computeRawFinal,
     computeWeightedFinal: computeWeightedFinal,
     syncStudentsToModules: syncStudentsToModules,
+    updateStudentCascade: updateStudentCascade,
+    activeWakaDays: activeWakaDays,
+    bellSlotsForPreset: bellSlotsForPreset,
+    bellSlotsForDay: bellSlotsForDay,
+    maxPeriodsForDay: maxPeriodsForDay,
+    timeRangeForWakaEntry: timeRangeForWakaEntry,
     detectScheduleConflicts: detectScheduleConflicts,
+    conflictsForCandidate: conflictsForCandidate,
+    solveWakaTimetable: solveWakaTimetable,
+    buildJtmSummaries: buildJtmSummaries,
+    findFreeTeachersForSlot: findFreeTeachersForSlot,
+    parseWakaScheduleRows: parseWakaScheduleRows,
+    parseWakaScheduleCsv: parseWakaScheduleCsv,
+    sampleWakaCsvTemplate: sampleWakaCsvTemplate,
+    readXlsxRowsFromArrayBuffer: readXlsxRowsFromArrayBuffer,
+    buildWakaXlsxBytes: buildWakaXlsxBytes,
+    exportWakaXlsx: exportWakaXlsx,
     computeDataHealth: computeDataHealth,
     computeAccreditation8Snp: computeAccreditation8Snp,
     formatRupiah: formatRupiah,

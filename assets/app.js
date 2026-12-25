@@ -6,8 +6,8 @@
   var Core = global.SimCoreModules;
   var Ops = global.SimOpsModules;
 
-  var APP_VERSION = "2.10.0";
-  var APP_BUILD = 26;
+  var APP_VERSION = "2.11.0";
+  var APP_BUILD = 27;
   var APP_SERIES = "v" + APP_VERSION + " • Build " + APP_BUILD;
   var MAX_IMG_BYTES = 10 * 1024 * 1024;
 
@@ -52,7 +52,7 @@
   function openWorkspace(wsId, subTab, scrollToIt) {
     wsCtx.activeId = wsId || "rpp";
     if (subTab) wsCtx.subTab = subTab;
-    else wsCtx.subTab = wsId === "rpp" ? "editor" : wsId === "attendance" ? "daily" : wsId === "gradebook" ? "rekap" : wsId === "habits_wali" ? "habits" : wsId === "tu_ops" ? "gtk" : wsId === "toolkit" ? "wheel" : wsId === "governance" ? "exec" : "main";
+    else wsCtx.subTab = wsId === "rpp" ? "editor" : wsId === "attendance" ? "daily" : wsId === "gradebook" ? "rekap" : wsId === "habits_wali" ? "habits" : wsId === "waka" ? "jadwal" : wsId === "tu_ops" ? "gtk" : wsId === "toolkit" ? "wheel" : wsId === "governance" ? "exec" : "main";
     renderWorkspace();
     if (scrollToIt !== false) {
       var el = document.getElementById("workspace-aktif");
@@ -572,6 +572,7 @@
   var monthNames = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
   var today = new Date(), viewY = today.getFullYear(), viewM = today.getMonth(), selectedIso = S.todayIso();
   var agendas = S.safeParse(S.AGENDA_KEY, []);
+  var editAgendaId = null;
 
   function saveAgendas() { try { localStorage.setItem(S.AGENDA_KEY, JSON.stringify(agendas)); } catch (e) {} }
   function renderCalendar() {
@@ -610,9 +611,21 @@
       row.innerHTML = '<div><span class="agenda-badge ' + (item.type === "pengumuman" ? "pengumuman" : "agenda") + '">' + S.esc(item.type) + '</span>' +
         '<div style="font-weight:700;font-size:0.88rem;">' + S.esc(item.title) + '</div>' +
         '<div style="font-size:0.76rem;color:var(--text-muted);">' + S.esc(item.date + (item.note ? " • " + item.note : "")) + '</div></div>' +
-        '<button type="button" class="btn-danger btn-sm">Hapus</button>';
-      row.querySelector("button").addEventListener("click", function () {
+        '<div class="action-row"><button type="button" class="btn-outline btn-sm" data-ag-edit="1">Edit</button><button type="button" class="btn-danger btn-sm" data-ag-del="1">Hapus</button></div>';
+      row.querySelector("[data-ag-edit]").addEventListener("click", function () {
+        editAgendaId = item.id;
+        selectedIso = item.date;
+        document.getElementById("agendaTitleInput").value = item.title || "";
+        document.getElementById("agendaNoteInput").value = item.note || "";
+        document.getElementById("agendaTypeSelect").value = item.type || "agenda";
+        var subBtn = document.querySelector("#agendaForm button[type=submit]");
+        if (subBtn) subBtn.textContent = "Simpan Perubahan Agenda";
+        renderCalendar(); renderAgendas();
+      });
+      row.querySelector("[data-ag-del]").addEventListener("click", function () {
+        if (typeof confirm === "function" && !confirm("Hapus agenda ini?")) return;
         agendas = agendas.filter(function (a) { return a.id !== item.id; });
+        if (editAgendaId === item.id) editAgendaId = null;
         saveAgendas(); renderCalendar(); renderAgendas();
       });
       list.appendChild(row);
@@ -624,7 +637,14 @@
     e.preventDefault();
     var tInp = document.getElementById("agendaTitleInput"), nInp = document.getElementById("agendaNoteInput"), ty = document.getElementById("agendaTypeSelect");
     var t = tInp.value.trim(); if (!t) return;
-    agendas.push({ id: S.uid("evt"), date: selectedIso, type: ty.value, title: t, note: nInp.value.trim() });
+    if (editAgendaId) {
+      agendas = agendas.map(function (a) { return a.id === editAgendaId ? { id: a.id, date: selectedIso, type: ty.value, title: t, note: nInp.value.trim() } : a; });
+      editAgendaId = null;
+      var subBtn = document.querySelector("#agendaForm button[type=submit]");
+      if (subBtn) subBtn.textContent = "Simpan Agenda";
+    } else {
+      agendas.push({ id: S.uid("evt"), date: selectedIso, type: ty.value, title: t, note: nInp.value.trim() });
+    }
     saveAgendas(); tInp.value = ""; nInp.value = ""; renderCalendar(); renderAgendas();
   });
 

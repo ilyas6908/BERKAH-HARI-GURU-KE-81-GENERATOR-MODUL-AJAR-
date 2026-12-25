@@ -715,12 +715,18 @@ object ExcelXlsxExporter {
         )
         var r = 5
         normal.forEach { b ->
-            sb.append("""<row r="$r">${textCell("A$r", "Normal (Sen-Kam/Sab)", 3)}${textCell("B$r", b.timeRange, 3)}${textCell("C$r", b.label, 3)}${textCell("D$r", b.type.label, 3)}</row>""")
+            sb.append("""<row r="$r">${textCell("A$r", "Senin–Kamis", 3)}${textCell("B$r", b.timeRange, 3)}${textCell("C$r", b.label, 3)}${textCell("D$r", b.type.label, 3)}</row>""")
             r++
         }
         friday.forEach { b ->
             sb.append("""<row r="$r">${textCell("A$r", "Khusus Jumat", 3)}${textCell("B$r", b.timeRange, 3)}${textCell("C$r", b.label, 3)}${textCell("D$r", b.type.label, 3)}</row>""")
             r++
+        }
+        if (!snapshot.fiveDayWeek) {
+            WakaAcademicEngine.bellPeriodsForPreset(snapshot, BellPresetMode.SABTU).forEach { b ->
+                sb.append("""<row r="$r">${textCell("A$r", "Khusus Sabtu", 3)}${textCell("B$r", b.timeRange, 3)}${textCell("C$r", b.label, 3)}${textCell("D$r", b.type.label, 3)}</row>""")
+                r++
+            }
         }
         if (snapshot.ramadanModeEnabled) {
             WakaAcademicEngine.bellPeriodsForPreset(snapshot, BellPresetMode.RAMADAN).forEach { b ->
